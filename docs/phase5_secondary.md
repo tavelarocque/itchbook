@@ -282,3 +282,52 @@ Every other secondary, descriptive or robustness item of the registered plan (pa
 - Planned, not run in Phase 5: The venue-thinning experiment: observed shares {1.0, 0.46, 0.26, 0.17}, hidden share 0.17, random and router-like thinning, kappa in {1, 4, 16} (plan page 8).
 - Planned, not run in Phase 5: The NASDAQ-share dose-response check, after the consolidated-volume vendor is reconciled on about ten names (plan page 8).
 - Planned, not run in Phase 5: The nine replication days, with the same frozen code (plan pages 2 and 8).
+
+## P-M power with beta floored at 0 (post hoc, after author correction)
+
+Post hoc and descriptive. This section is not part of the registered analysis, was not in the plan registered on OSF, and changes no Phase 3d-2, Phase 4 or Phase 5 result. It is a simulation: real exploration-stock signs, sizes and timestamps with synthetic price responses of known truth. It is not a test of the paper. It is written by `tools/est/power_pm_floor.py`, not by `tools/est/phase5.py`; `phase5.py render` rewrites this file without it and `power_pm_floor.py note` puts it back. The words "rejection" and "Holm" in this section refer to the simulated panels' own family of eight tests, not to a decision on the real data.
+
+- **Measurement. Why this was run.** The power world for P-M in Phase 3d-2 (WB, `tools/est/worlds3d2.py`) sets each order's decay exponent beta(q) linear in log size, 0.6 at the median log size of the stock's bottom size quintile and -0.3 at the median of its top quintile, clipped to [-0.3, 0.6]. In Nov 2026 the authors of the model under test pointed out that this world is outside their model: beta_hat(a) = beta_m - (a + 1/2) lambda' sigma_l^2 declines with order size and never goes below 0.
+- **Choice: Floored world.** WB-floor0 is beta(q) = max(0, WB's beta(q)): the same 0.6 at small sizes, the same slope in log size, and 0 from two thirds of the way between the two anchors upward. Nothing else changes: the exploration stocks, the panel construction, 100 panels, B = 200, the P-M design b3_l16_L128_m50, the four tests in Q-T1 and Q-T3 as one Holm family at family-wise 0.05. No frozen file is modified; the floor is applied by replacing `worlds3d2.wb_beta` for the duration of one panel's generation, and each panel checks that it was applied.
+- **Choice: Paired panels.** Both worlds use the registered generator of WB's panel i (seed 20261031), so panel i has the same resampled stocks, burn-in stretches, random walk and bootstrap draws in both; only the kernel differs.
+- **Choice: What is reported.** Rates are shares of the panels, with Monte Carlo standard error sqrt(r (1 - r) / n) in brackets (0 when the rate is 0 or 1, so a Wilson 95 % interval is given beside the main rate). A condition's rate counts the panels in which the registered sub-condition holds, whether or not anything is rejected.
+- **Measurement. Reproduction of the registered world.** WB rerun with this script, 100 panels: P-M after Holm with both conditions Q-T1 0.02 (0.014) against the registered 0.02 (difference +0.00, bound 2 SE = 0.040); Q-T3 0.22 (0.041) against the registered 0.22 (difference +0.00, bound 2 SE = 0.117). Of 300 saved panel records of the registered study (three tick bins), 300 are equal number for number to the rerun's.
+
+Rates over the panels, MC SE in brackets. Rejection after Holm with both conditions is the rate the Phase 3d-2 report and the paper give for WB.
+
+| world | tick bin | panels | before Holm | rejection after Holm | after Holm, both conditions (Wilson 95 %) | beta-hat declines across size bins | top bin upper bound below 0 | both conditions |
+|---|---|---|---|---|---|---|---|---|
+| WB | Q-T1 | 100 | 0.25 (0.043) | 0.02 (0.014) | 0.02 (0.014) [0.006, 0.070] | 0.30 (0.046) | 1.00 (0.000) | 0.30 (0.046) |
+| WB | Q-T3 | 100 | 0.90 (0.030) | 0.22 (0.041) | 0.22 (0.041) [0.150, 0.311] | 0.93 (0.026) | 1.00 (0.000) | 0.93 (0.026) |
+| WB-floor0 | Q-T1 | 100 | 0.01 (0.010) | 0.00 (0.000) | 0.00 (0.000) [0.000, 0.037] | 0.65 (0.048) | 0.28 (0.045) | 0.24 (0.043) |
+| WB-floor0 | Q-T3 | 100 | 0.00 (0.000) | 0.00 (0.000) | 0.00 (0.000) [0.000, 0.037] | 0.16 (0.037) | 0.00 (0.000) | 0.00 (0.000) |
+
+P-M's test value is the larger of two one-sided values (slope below 0, top bin below 0), each the largest of three methods'. A condition instead reads the upper bound of the widest of the three methods' 90 % intervals, so the two need not agree. Share of the panels in which each one-sided value is at most 0.05:
+
+| world | tick bin | slope, one-sided test at 0.05 | top bin, one-sided test at 0.05 |
+|---|---|---|---|
+| WB | Q-T1 | 0.25 (0.043) | 1.00 (0.000) |
+| WB | Q-T3 | 0.90 (0.030) | 1.00 (0.000) |
+| WB-floor0 | Q-T1 | 0.55 (0.050) | 0.02 (0.014) |
+| WB-floor0 | Q-T3 | 0.16 (0.037) | 0.00 (0.000) |
+
+Mean over the panels (SD over the panels in brackets) of the estimates the two conditions are read from.
+
+| world | tick bin | beta-hat, bottom size bin | middle | top | slope of beta-hat in log size |
+|---|---|---|---|---|---|
+| WB | Q-T1 | +0.64 (0.45) | -0.28 (0.03) | -0.33 (0.01) | -0.31 (0.15) |
+| WB | Q-T3 | +0.37 (0.09) | +0.17 (0.06) | -0.27 (0.01) | -0.20 (0.03) |
+| WB-floor0 | Q-T1 | +0.34 (0.10) | +0.18 (0.25) | -0.11 (0.15) | -0.13 (0.05) |
+| WB-floor0 | Q-T3 | +0.29 (0.04) | +0.08 (0.02) | +0.09 (0.17) | -0.07 (0.05) |
+
+The truth each world puts in the estimator's three size bins, on the exploration flow itself (every exploration stock once, stock-days with three realised bins): mean per-order beta, and in brackets the share of the bin's orders with beta at or below 0.
+
+| world | tick bin | stock-days | true beta, bottom size bin | middle | top |
+|---|---|---|---|---|---|
+| WB | Q-T1 | 821 | +0.39 (0.05) | -0.08 (0.73) | -0.29 (0.99) |
+| WB | Q-T3 | 321 | +0.40 (0.03) | +0.05 (0.48) | -0.20 (0.95) |
+| WB-floor0 | Q-T1 | 821 | +0.39 (0.05) | +0.04 (0.73) | +0.00 (0.99) |
+| WB-floor0 | Q-T3 | 321 | +0.40 (0.03) | +0.09 (0.48) | +0.01 (0.95) |
+
+- **Measurement. Reading the floored world.** In WB-floor0 the largest orders' true beta is 0, so the second registered condition (top bin upper bound below 0) is false in truth there: the rate at which it holds is an error rate, and a rejection with both conditions is a false one on that condition. The first condition (beta-hat declines across the size bins) is true in both worlds. `worlds3d2.BY_CONSTRUCTION` records the same point for the Paper II preset, which also clips beta at 0.
+- **Measurement. Where the numbers are.** `data/phase5/power_pm_floor.json` (per-panel values included), generated 2026-11-27 22:45:17 -0700 at git HEAD 6ea5cfd787d420c12dfd40efd7c4411c28337a56 with `tools/est/power_pm_floor.py` (SHA-256 e039596e1aba18f3ad09f32e55d202d22b36cac183e9875fcb76e90d62be2a98).

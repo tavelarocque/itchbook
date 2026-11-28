@@ -1,0 +1,8616 @@
+{
+ "label": "POST HOC AND DESCRIPTIVE. Not part of the registered analysis.",
+ "what": "Power of the registered P-M test on real exploration flow with synthetic responses, in a world where beta declines with log size and is floored at 0, beside the registered world WB rerun.",
+ "why": "The authors of the model under test pointed out (Nov 2026) that WB, where beta falls to -0.3 for the largest orders, is outside their model: beta_hat(a) = beta_m - (a + 1/2) lambda' sigma_l^2 declines with order size and never goes below 0.",
+ "generated": "2026-11-27 22:45:17 -0700",
+ "git_head": "6ea5cfd787d420c12dfd40efd7c4411c28337a56",
+ "script": "tools/est/power_pm_floor.py",
+ "script_sha256": "e039596e1aba18f3ad09f32e55d202d22b36cac183e9875fcb76e90d62be2a98",
+ "settings": {
+  "seed": 20261031,
+  "panel_generator": "phase3d2.panel_rng('WB', tick bin, i) in both worlds (paired panels)",
+  "panels_planned": 100,
+  "pm_design": "b3_l16_L128_m50",
+  "n_boot": 200,
+  "family": "the four primary tests in Q-T1 and Q-T3 (up to 8 pairs), Holm at family-wise 0.05",
+  "floor": 0.0,
+  "wb_anchors_beta": [
+   0.6,
+   -0.3
+  ]
+ },
+ "worlds": {
+  "WB": "frozen worlds3d2 WB: beta(q) linear in log q from 0.6 (median log size of the stock's bottom size quintile) to -0.3 (median of its top quintile), clipped to [-0.3, 0.6]",
+  "WB-floor0": "max(0, WB's beta(q)): 0.6 at and below the bottom-quintile anchor, the same slope in log q, 0 from two thirds of the way between the two anchors upward"
+ },
+ "conditions": {
+  "slope_declines_with_log_q": "beta-hat declines across the size bins: the upper bound of the slope's interval is below 0",
+  "top_bin_upper_below_0": "the upper bound of the top size bin's beta-hat is below 0"
+ },
+ "reproduction": {
+  "panels": 100,
+  "by_tick_bin": {
+   "Q-T1": {
+    "registered": 0.02,
+    "rerun": 0.02,
+    "mc_se": 0.014,
+    "difference": 0.0,
+    "bound_2se": 0.03959797974644666,
+    "within_mc_error": true
+   },
+   "Q-T3": {
+    "registered": 0.22,
+    "rerun": 0.22,
+    "mc_se": 0.04142463035441596,
+    "difference": 0.0,
+    "bound_2se": 0.11716654812701448,
+    "within_mc_error": true
+   }
+  },
+  "ok": true,
+  "saved_records": {
+   "compared": 300,
+   "identical": 300,
+   "different": []
+  }
+ },
+ "results": {
+  "WB": {
+   "panels": 100,
+   "family_size_mean": 8.0,
+   "by_tick_bin": {
+    "Q-T1": {
+     "evaluable": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "before_holm": {
+      "rate": 0.25,
+      "mc_se": 0.04330127018922193,
+      "count": 25,
+      "n": 100,
+      "wilson95": [
+       0.17545211362287674,
+       0.34304463548061603
+      ]
+     },
+     "rejected": {
+      "rate": 0.02,
+      "mc_se": 0.014,
+      "count": 2,
+      "n": 100,
+      "wilson95": [
+       0.00550196755016235,
+       0.0700117907285439
+      ]
+     },
+     "passed": {
+      "rate": 0.02,
+      "mc_se": 0.014,
+      "count": 2,
+      "n": 100,
+      "wilson95": [
+       0.00550196755016235,
+       0.0700117907285439
+      ]
+     },
+     "slope_declines_with_log_q": {
+      "rate": 0.3,
+      "mc_se": 0.0458257569495584,
+      "count": 30,
+      "n": 100,
+      "wilson95": [
+       0.21894885294932756,
+       0.3958485463334666
+      ]
+     },
+     "top_bin_upper_below_0": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "both_conditions": {
+      "rate": 0.3,
+      "mc_se": 0.0458257569495584,
+      "count": 30,
+      "n": 100,
+      "wilson95": [
+       0.21894885294932756,
+       0.3958485463334666
+      ]
+     },
+     "p_slope_le_alpha": {
+      "rate": 0.25,
+      "mc_se": 0.04330127018922193,
+      "count": 25,
+      "n": 100,
+      "wilson95": [
+       0.17545211362287674,
+       0.34304463548061603
+      ]
+     },
+     "p_top_le_alpha": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "beta_hat_by_bin": [
+      {
+       "mean": 0.6431,
+       "sd": 0.44577408555627746,
+       "n": 100
+      },
+      {
+       "mean": -0.2765,
+       "sd": 0.03418236889734741,
+       "n": 100
+      },
+      {
+       "mean": -0.32899999999999996,
+       "sd": 0.010200019805882933,
+       "n": 100
+      }
+     ],
+     "slope": {
+      "mean": -0.31439798555574144,
+      "sd": 0.14783999556149877,
+      "n": 100
+     },
+     "top": {
+      "mean": -0.32899999999999996,
+      "sd": 0.010200019805882933,
+      "n": 100
+     }
+    },
+    "Q-T3": {
+     "evaluable": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "before_holm": {
+      "rate": 0.9,
+      "mc_se": 0.03,
+      "count": 90,
+      "n": 100,
+      "wilson95": [
+       0.8256343384950866,
+       0.9447708629393249
+      ]
+     },
+     "rejected": {
+      "rate": 0.22,
+      "mc_se": 0.04142463035441596,
+      "count": 22,
+      "n": 100,
+      "wilson95": [
+       0.150012823846054,
+       0.310703535149858
+      ]
+     },
+     "passed": {
+      "rate": 0.22,
+      "mc_se": 0.04142463035441596,
+      "count": 22,
+      "n": 100,
+      "wilson95": [
+       0.150012823846054,
+       0.310703535149858
+      ]
+     },
+     "slope_declines_with_log_q": {
+      "rate": 0.93,
+      "mc_se": 0.02551470164434614,
+      "count": 93,
+      "n": 100,
+      "wilson95": [
+       0.862504852609265,
+       0.9656807389327274
+      ]
+     },
+     "top_bin_upper_below_0": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "both_conditions": {
+      "rate": 0.93,
+      "mc_se": 0.02551470164434614,
+      "count": 93,
+      "n": 100,
+      "wilson95": [
+       0.862504852609265,
+       0.9656807389327274
+      ]
+     },
+     "p_slope_le_alpha": {
+      "rate": 0.9,
+      "mc_se": 0.03,
+      "count": 90,
+      "n": 100,
+      "wilson95": [
+       0.8256343384950866,
+       0.9447708629393249
+      ]
+     },
+     "p_top_le_alpha": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "beta_hat_by_bin": [
+      {
+       "mean": 0.3697000000000001,
+       "sd": 0.08551041049504032,
+       "n": 100
+      },
+      {
+       "mean": 0.17229999999999998,
+       "sd": 0.05981207945294035,
+       "n": 100
+      },
+      {
+       "mean": -0.26960000000000006,
+       "sd": 0.01053325661652155,
+       "n": 100
+      }
+     ],
+     "slope": {
+      "mean": -0.19888416109972606,
+      "sd": 0.029344748388023367,
+      "n": 100
+     },
+     "top": {
+      "mean": -0.26960000000000006,
+      "sd": 0.01053325661652155,
+      "n": 100
+     }
+    }
+   },
+   "per_panel": {
+    "Q-T1": [
+     {
+      "panel": 0,
+      "evaluable": true,
+      "p": 0.15689982862093882,
+      "p_slope": 0.15689982862093882,
+      "p_top": 3.271372718947678e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.84,
+       -0.33,
+       -0.31
+      ],
+      "slope": -0.3812116094389496,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 1,
+      "evaluable": true,
+      "p": 0.050216988611708126,
+      "p_slope": 0.050216988611708126,
+      "p_top": 1.1983136918994152e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.5,
+       -0.3,
+       -0.33
+      ],
+      "slope": -0.6167305734660499,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 2,
+      "evaluable": true,
+      "p": 0.26922578704250055,
+      "p_slope": 0.26922578704250055,
+      "p_top": 1.6939726194784608e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       -0.22,
+       -0.34
+      ],
+      "slope": -0.23549403951012057,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 3,
+      "evaluable": true,
+      "p": 0.05268414044724483,
+      "p_slope": 0.05268414044724483,
+      "p_top": 1.4353932874018014e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.44,
+       -0.33,
+       -0.3
+      ],
+      "slope": -0.5674590274846624,
+      "top": -0.3,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 4,
+      "evaluable": true,
+      "p": 0.11626158199975084,
+      "p_slope": 0.11626158199975084,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.59,
+       -0.33,
+       -0.33
+      ],
+      "slope": -0.29929669036891005,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 5,
+      "evaluable": true,
+      "p": 0.2431373516040014,
+      "p_slope": 0.2431373516040014,
+      "p_top": 7.562266695729793e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.52,
+       -0.28,
+       -0.34
+      ],
+      "slope": -0.2787832526186001,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 6,
+      "evaluable": true,
+      "p": 0.06943040242949852,
+      "p_slope": 0.06943040242949852,
+      "p_top": 1.6939726194784878e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       -0.28,
+       -0.34
+      ],
+      "slope": -0.24176254148723197,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 7,
+      "evaluable": true,
+      "p": 0.035,
+      "p_slope": 0.035,
+      "p_top": 1.7249714446588454e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.48,
+       -0.3,
+       -0.34
+      ],
+      "slope": -0.5848998407136041,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 8,
+      "evaluable": true,
+      "p": 0.1372942583417911,
+      "p_slope": 0.1372942583417911,
+      "p_top": 7.818852202784849e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.97,
+       -0.36,
+       -0.33
+      ],
+      "slope": -0.42941839533565346,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 9,
+      "evaluable": true,
+      "p": 0.011361115511353506,
+      "p_slope": 0.011361115511353506,
+      "p_top": 1.7249714446588818e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.22,
+       -0.28,
+       -0.34
+      ],
+      "slope": -0.17801265245140863,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 10,
+      "evaluable": true,
+      "p": 0.13048294171916358,
+      "p_slope": 0.13048294171916358,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.28,
+       -0.29,
+       -0.33
+      ],
+      "slope": -0.19614231254065118,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 11,
+      "evaluable": true,
+      "p": 0.2346494605367121,
+      "p_slope": 0.2346494605367121,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.59,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.29698025811265427,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 12,
+      "evaluable": true,
+      "p": 0.04612218860310874,
+      "p_slope": 0.04612218860310874,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       -0.25,
+       -0.33
+      ],
+      "slope": -0.21853942784519984,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 13,
+      "evaluable": true,
+      "p": 0.21952634263936704,
+      "p_slope": 0.21952634263936704,
+      "p_top": 2.568667752088548e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.47,
+       -0.29,
+       -0.32
+      ],
+      "slope": -0.2551381719918339,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 14,
+      "evaluable": true,
+      "p": 0.19992629524920058,
+      "p_slope": 0.19992629524920058,
+      "p_top": 9.731936752315382e-10,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.46,
+       -0.22,
+       -0.34
+      ],
+      "slope": -0.2539596388684456,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 15,
+      "evaluable": true,
+      "p": 0.065,
+      "p_slope": 0.065,
+      "p_top": 3.1931544922998293e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.21,
+       -0.27,
+       -0.31
+      ],
+      "slope": -0.16580536030813323,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 16,
+      "evaluable": true,
+      "p": 0.145,
+      "p_slope": 0.145,
+      "p_top": 1.4657819102477202e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.12,
+       -0.22,
+       -0.33
+      ],
+      "slope": -0.13432256554378466,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 17,
+      "evaluable": true,
+      "p": 2.3097978643943637e-05,
+      "p_slope": 2.3097978643943637e-05,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.45,
+       -0.34,
+       -0.33
+      ],
+      "slope": -0.5801238983201252,
+      "top": -0.33,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 18,
+      "evaluable": true,
+      "p": 0.02855392258739543,
+      "p_slope": 0.02855392258739543,
+      "p_top": 4.9572683651546714e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.43,
+       -0.29,
+       -0.35
+      ],
+      "slope": -0.5687745974659036,
+      "top": -0.35,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 19,
+      "evaluable": true,
+      "p": 0.05429701509145973,
+      "p_slope": 0.05429701509145973,
+      "p_top": 1.3790097401695132e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.4,
+       -0.24,
+       -0.34
+      ],
+      "slope": -0.23281297193378933,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 20,
+      "evaluable": true,
+      "p": 0.095,
+      "p_slope": 0.095,
+      "p_top": 3.5598221864173655e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.18,
+       -0.26,
+       -0.31
+      ],
+      "slope": -0.1553690974026674,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 21,
+      "evaluable": true,
+      "p": 0.1819330964672386,
+      "p_slope": 0.1819330964672386,
+      "p_top": 1.127697009734477e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.75,
+       -0.23,
+       -0.35
+      ],
+      "slope": -0.34828159831464095,
+      "top": -0.35,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 22,
+      "evaluable": true,
+      "p": 0.045,
+      "p_slope": 0.045,
+      "p_top": 1.8111802918227455e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.24,
+       -0.27,
+       -0.32
+      ],
+      "slope": -0.18239131340510992,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 23,
+      "evaluable": true,
+      "p": 0.14447496881346722,
+      "p_slope": 0.14447496881346722,
+      "p_top": 7.818852202784849e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.33,
+       -0.31,
+       -0.33
+      ],
+      "slope": -0.2148259442934264,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 24,
+      "evaluable": true,
+      "p": 0.16095074151160116,
+      "p_slope": 0.16095074151160116,
+      "p_top": 2.0997004375435595e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.7,
+       -0.33,
+       -0.32
+      ],
+      "slope": -0.3395887912799222,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 25,
+      "evaluable": true,
+      "p": 0.11051288678408727,
+      "p_slope": 0.11051288678408727,
+      "p_top": 2.0050325365158983e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.91,
+       -0.3,
+       -0.34
+      ],
+      "slope": -0.40052337318485154,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 26,
+      "evaluable": true,
+      "p": 0.21266672869361264,
+      "p_slope": 0.21266672869361264,
+      "p_top": 1.3877623044243581e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.4,
+       -0.23,
+       -0.35
+      ],
+      "slope": -0.2284977495309054,
+      "top": -0.35,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 27,
+      "evaluable": true,
+      "p": 0.22871770454244839,
+      "p_slope": 0.22871770454244839,
+      "p_top": 2.0796447339983594e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.51,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.2752685513081322,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 28,
+      "evaluable": true,
+      "p": 0.18068181332676458,
+      "p_slope": 0.18068181332676458,
+      "p_top": 4.067785938836109e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.15,
+       -0.2,
+       -0.34
+      ],
+      "slope": -0.14655177422983082,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 29,
+      "evaluable": true,
+      "p": 0.1003919390974497,
+      "p_slope": 0.1003919390974497,
+      "p_top": 1.4657819102477413e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.23,
+       -0.22,
+       -0.33
+      ],
+      "slope": -0.17472597673218562,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 30,
+      "evaluable": true,
+      "p": 0.23102957209368413,
+      "p_slope": 0.23102957209368413,
+      "p_top": 3.1931544922998235e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.53,
+       -0.28,
+       -0.31
+      ],
+      "slope": -0.2695375793226534,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 31,
+      "evaluable": true,
+      "p": 0.235,
+      "p_slope": 0.235,
+      "p_top": 1.4657819102477413e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.09,
+       -0.25,
+       -0.33
+      ],
+      "slope": -0.13076425485069978,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 32,
+      "evaluable": true,
+      "p": 0.07845142339940007,
+      "p_slope": 0.07845142339940007,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       -0.25,
+       -0.33
+      ],
+      "slope": -0.22046759008956293,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 33,
+      "evaluable": true,
+      "p": 0.18526876251478153,
+      "p_slope": 0.18526876251478153,
+      "p_top": 1.4657819102477413e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.61,
+       -0.3,
+       -0.33
+      ],
+      "slope": -0.30828204617289273,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 34,
+      "evaluable": true,
+      "p": 0.135,
+      "p_slope": 0.135,
+      "p_top": 1.4657819102477413e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.11,
+       -0.25,
+       -0.33
+      ],
+      "slope": -0.13926903091572132,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 35,
+      "evaluable": true,
+      "p": 0.08252306550743412,
+      "p_slope": 0.08252306550743412,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.4,
+       -0.26,
+       -0.33
+      ],
+      "slope": -0.2302651472863923,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 36,
+      "evaluable": true,
+      "p": 0.12939758615742802,
+      "p_slope": 0.12939758615742802,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.23454371695014978,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 37,
+      "evaluable": true,
+      "p": 0.019567106002223632,
+      "p_slope": 0.019567106002223632,
+      "p_top": 5.194215918362994e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       -0.28,
+       -0.35
+      ],
+      "slope": -0.21032228444248596,
+      "top": -0.35,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 38,
+      "evaluable": true,
+      "p": 0.16582083372078682,
+      "p_slope": 0.16582083372078682,
+      "p_top": 1.4701093472798159e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.69,
+       -0.28,
+       -0.33
+      ],
+      "slope": -0.3265806866177291,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 39,
+      "evaluable": true,
+      "p": 0.12356890276888033,
+      "p_slope": 0.12356890276888033,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.09,
+       -0.24,
+       -0.33
+      ],
+      "slope": -0.45790824510156647,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 40,
+      "evaluable": true,
+      "p": 0.09029869280022207,
+      "p_slope": 0.09029869280022207,
+      "p_top": 3.271372718947678e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.24,
+       -0.28,
+       -0.31
+      ],
+      "slope": -0.1815801335895938,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 41,
+      "evaluable": true,
+      "p": 0.0640720942050649,
+      "p_slope": 0.0640720942050649,
+      "p_top": 9.202683807902909e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.2,
+       -0.27,
+       -0.32
+      ],
+      "slope": -0.5017304285320056,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 42,
+      "evaluable": true,
+      "p": 0.04155902554113715,
+      "p_slope": 0.04155902554113715,
+      "p_top": 2.625783964248728e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.24,
+       -0.26,
+       -0.32
+      ],
+      "slope": -0.1796519484030784,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 43,
+      "evaluable": true,
+      "p": 0.19356430625382987,
+      "p_slope": 0.19356430625382987,
+      "p_top": 1.8111802918227455e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       -0.29,
+       -0.32
+      ],
+      "slope": -0.23240722635627764,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 44,
+      "evaluable": true,
+      "p": 0.055,
+      "p_slope": 0.055,
+      "p_top": 2.0997004375435595e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.15,
+       -0.26,
+       -0.32
+      ],
+      "slope": -0.1500962825158643,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 45,
+      "evaluable": true,
+      "p": 0.025,
+      "p_slope": 0.025,
+      "p_top": 1.1935146460242067e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.47,
+       -0.33,
+       -0.34
+      ],
+      "slope": -0.5874951820178214,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 46,
+      "evaluable": true,
+      "p": 0.02,
+      "p_slope": 0.02,
+      "p_top": 7.442713788806912e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.5,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.6031464808650138,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 47,
+      "evaluable": true,
+      "p": 0.1838987053385669,
+      "p_slope": 0.1838987053385669,
+      "p_top": 6.056525991345124e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.23,
+       -0.3,
+       -0.34
+      ],
+      "slope": -0.18387535167089122,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 48,
+      "evaluable": true,
+      "p": 0.0860583296066697,
+      "p_slope": 0.0860583296066697,
+      "p_top": 2.2524947383425125e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.05,
+       -0.3,
+       -0.31
+      ],
+      "slope": -0.44742279259351825,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 49,
+      "evaluable": true,
+      "p": 0.21568414824062443,
+      "p_slope": 0.21568414824062443,
+      "p_top": 0.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.47,
+       -0.29,
+       -0.32
+      ],
+      "slope": -0.2583872680903836,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 50,
+      "evaluable": true,
+      "p": 0.14,
+      "p_slope": 0.14,
+      "p_top": 1.4657819102477413e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.13,
+       -0.22,
+       -0.33
+      ],
+      "slope": -0.1408659908893884,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 51,
+      "evaluable": true,
+      "p": 0.01,
+      "p_slope": 0.01,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.5,
+       -0.31,
+       -0.33
+      ],
+      "slope": -0.6106465090966254,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 52,
+      "evaluable": true,
+      "p": 0.13860634097124114,
+      "p_slope": 0.13860634097124114,
+      "p_top": 1.4657819102477202e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.68,
+       -0.33,
+       -0.33
+      ],
+      "slope": -0.3359559999032136,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 53,
+      "evaluable": true,
+      "p": 0.02330468899485382,
+      "p_slope": 0.02330468899485382,
+      "p_top": 1.1935146460242175e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.42,
+       -0.28,
+       -0.34
+      ],
+      "slope": -0.5622610918143811,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 54,
+      "evaluable": true,
+      "p": 0.105,
+      "p_slope": 0.105,
+      "p_top": 1.1983136918994152e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.17,
+       -0.24,
+       -0.33
+      ],
+      "slope": -0.15624249364102966,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 55,
+      "evaluable": true,
+      "p": 0.1970192806471568,
+      "p_slope": 0.1970192806471568,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.48,
+       -0.26,
+       -0.33
+      ],
+      "slope": -0.2597375705447505,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 56,
+      "evaluable": true,
+      "p": 0.23885529421823692,
+      "p_slope": 0.23885529421823692,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       -0.23,
+       -0.33
+      ],
+      "slope": -0.20743243392838906,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 57,
+      "evaluable": true,
+      "p": 0.15,
+      "p_slope": 0.15,
+      "p_top": 8.496585475009944e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.14,
+       -0.27,
+       -0.32
+      ],
+      "slope": -0.14670714815341498,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 58,
+      "evaluable": true,
+      "p": 0.055086129211050036,
+      "p_slope": 0.055086129211050036,
+      "p_top": 4.9572683651546714e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       -0.24,
+       -0.35
+      ],
+      "slope": -0.1884357358660702,
+      "top": -0.35,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 59,
+      "evaluable": true,
+      "p": 0.1503338231919768,
+      "p_slope": 0.1503338231919768,
+      "p_top": 1.7249714446588454e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.84,
+       -0.34,
+       -0.34
+      ],
+      "slope": -0.38064990378885283,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 60,
+      "evaluable": true,
+      "p": 0.02404054185303104,
+      "p_slope": 0.02404054185303104,
+      "p_top": 9.202683807902909e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.26,
+       -0.28,
+       -0.32
+      ],
+      "slope": -0.5037690105049197,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 61,
+      "evaluable": true,
+      "p": 0.21235586609239449,
+      "p_slope": 0.21235586609239449,
+      "p_top": 2.625783964248728e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.59,
+       -0.31,
+       -0.32
+      ],
+      "slope": -0.3045639990693041,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 62,
+      "evaluable": true,
+      "p": 0.2105639085114251,
+      "p_slope": 0.2105639085114251,
+      "p_top": 9.265018981657385e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.29,
+       -0.24,
+       -0.33
+      ],
+      "slope": -0.20071675951074577,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 63,
+      "evaluable": true,
+      "p": 0.20502477946420178,
+      "p_slope": 0.20502477946420178,
+      "p_top": 3.271372718947678e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       -0.26,
+       -0.31
+      ],
+      "slope": -0.23411252611691835,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 64,
+      "evaluable": true,
+      "p": 0.025,
+      "p_slope": 0.025,
+      "p_top": 2.0997004375435595e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.2,
+       -0.24,
+       -0.32
+      ],
+      "slope": -0.16174535709625698,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 65,
+      "evaluable": true,
+      "p": 0.07439796316191363,
+      "p_slope": 0.07439796316191363,
+      "p_top": 1.3790097401695132e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.28,
+       -0.22,
+       -0.34
+      ],
+      "slope": -0.19647234113279818,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 66,
+      "evaluable": true,
+      "p": 0.03583130241547946,
+      "p_slope": 0.03583130241547946,
+      "p_top": 1.1983136918994152e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       -0.33,
+       -0.33
+      ],
+      "slope": -0.19106958036936053,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 67,
+      "evaluable": true,
+      "p": 0.22188473888721494,
+      "p_slope": 0.22188473888721494,
+      "p_top": 5.621701481921772e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.61,
+       -0.28,
+       -0.34
+      ],
+      "slope": -0.3108249135567508,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 68,
+      "evaluable": true,
+      "p": 0.025,
+      "p_slope": 0.025,
+      "p_top": 2.0050325365158834e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.46,
+       -0.28,
+       -0.34
+      ],
+      "slope": -0.583028296562875,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 69,
+      "evaluable": true,
+      "p": 0.15233651696991096,
+      "p_slope": 0.15233651696991096,
+      "p_top": 6.890795879457653e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.23301204183640925,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 70,
+      "evaluable": true,
+      "p": 0.19985492644851988,
+      "p_slope": 0.19985492644851988,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.73,
+       -0.22,
+       -0.33
+      ],
+      "slope": -0.33447222619264,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 71,
+      "evaluable": true,
+      "p": 0.18936883875534893,
+      "p_slope": 0.18936883875534893,
+      "p_top": 1.4849035899955998e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.54,
+       -0.26,
+       -0.32
+      ],
+      "slope": -0.2791908420740424,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 72,
+      "evaluable": true,
+      "p": 0.27919394862667124,
+      "p_slope": 0.27919394862667124,
+      "p_top": 1.0542467895780873e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.46,
+       -0.27,
+       -0.31
+      ],
+      "slope": -0.2559830909741088,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 73,
+      "evaluable": true,
+      "p": 0.04307715353080199,
+      "p_slope": 0.04307715353080199,
+      "p_top": 7.442713788806912e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.2088516132496067,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 74,
+      "evaluable": true,
+      "p": 0.005,
+      "p_slope": 0.005,
+      "p_top": 7.442713788806912e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.46,
+       -0.34,
+       -0.33
+      ],
+      "slope": -0.5829628337889432,
+      "top": -0.33,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 75,
+      "evaluable": true,
+      "p": 0.015,
+      "p_slope": 0.015,
+      "p_top": 6.056525991345124e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       -0.24,
+       -0.34
+      ],
+      "slope": -0.2221201719141578,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 76,
+      "evaluable": true,
+      "p": 0.14189999524834218,
+      "p_slope": 0.14189999524834218,
+      "p_top": 1.1935146460242175e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.94,
+       -0.31,
+       -0.34
+      ],
+      "slope": -0.41413758461321654,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 77,
+      "evaluable": true,
+      "p": 0.05926845442634747,
+      "p_slope": 0.05926845442634747,
+      "p_top": 6.056525991345124e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.45,
+       -0.22,
+       -0.34
+      ],
+      "slope": -0.25062857317680837,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 78,
+      "evaluable": true,
+      "p": 0.255,
+      "p_slope": 0.255,
+      "p_top": 2.3190942168115974e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.1,
+       -0.24,
+       -0.33
+      ],
+      "slope": -0.13248610369718472,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 79,
+      "evaluable": true,
+      "p": 0.04749956209793663,
+      "p_slope": 0.04749956209793663,
+      "p_top": 2.0796447339983668e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.1,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.4677105940570349,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 80,
+      "evaluable": true,
+      "p": 0.17558232040156208,
+      "p_slope": 0.17558232040156208,
+      "p_top": 6.056525991345124e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.68,
+       -0.3,
+       -0.34
+      ],
+      "slope": -0.3274871480013161,
+      "top": -0.34,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 81,
+      "evaluable": true,
+      "p": 0.1324861990544532,
+      "p_slope": 0.1324861990544532,
+      "p_top": 2.8600990320679323e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.33,
+       -0.29,
+       -0.32
+      ],
+      "slope": -0.21170490160120245,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 82,
+      "evaluable": true,
+      "p": 0.02569268843069678,
+      "p_slope": 0.02569268843069678,
+      "p_top": 2.86404269942964e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.43,
+       -0.28,
+       -0.32
+      ],
+      "slope": -0.5778148308625699,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 83,
+      "evaluable": true,
+      "p": 0.22581125944802483,
+      "p_slope": 0.22581125944802483,
+      "p_top": 6.890795879457612e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.44,
+       -0.28,
+       -0.33
+      ],
+      "slope": -0.2460313580239397,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 84,
+      "evaluable": true,
+      "p": 0.07787162378791126,
+      "p_slope": 0.07787162378791126,
+      "p_top": 2.625783964248728e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.98,
+       -0.32,
+       -0.32
+      ],
+      "slope": -0.42116691634382103,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 85,
+      "evaluable": true,
+      "p": 0.015,
+      "p_slope": 0.015,
+      "p_top": 2.0796447339983925e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.49,
+       -0.33,
+       -0.33
+      ],
+      "slope": -0.6041731596192619,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 86,
+      "evaluable": true,
+      "p": 0.15139329071737145,
+      "p_slope": 0.15139329071737145,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.49,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.26046896632006056,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 87,
+      "evaluable": true,
+      "p": 0.12553554100977732,
+      "p_slope": 0.12553554100977732,
+      "p_top": 7.818852202784849e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       -0.28,
+       -0.33
+      ],
+      "slope": -0.2092290359773799,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 88,
+      "evaluable": true,
+      "p": 0.12210105290791529,
+      "p_slope": 0.12210105290791529,
+      "p_top": 2.86404269942964e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.01,
+       -0.3,
+       -0.32
+      ],
+      "slope": -0.4379256620175164,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 89,
+      "evaluable": true,
+      "p": 0.06711006797717146,
+      "p_slope": 0.06711006797717146,
+      "p_top": 1.1983136918994152e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.24,
+       -0.25,
+       -0.33
+      ],
+      "slope": -0.18243560151673882,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 90,
+      "evaluable": true,
+      "p": 0.254459831736378,
+      "p_slope": 0.254459831736378,
+      "p_top": 1.1983136918994152e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.5,
+       -0.3,
+       -0.33
+      ],
+      "slope": -0.27159133892484233,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 91,
+      "evaluable": true,
+      "p": 0.16795116469474042,
+      "p_slope": 0.16795116469474042,
+      "p_top": 2.1216081736962414e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       -0.29,
+       -0.33
+      ],
+      "slope": -0.21468372629445528,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 92,
+      "evaluable": true,
+      "p": 0.06767921704031916,
+      "p_slope": 0.06767921704031916,
+      "p_top": 7.818852202784849e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       -0.25,
+       -0.33
+      ],
+      "slope": -0.21418424056579385,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 93,
+      "evaluable": true,
+      "p": 0.015,
+      "p_slope": 0.015,
+      "p_top": 9.682182832836484e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.5,
+       -0.32,
+       -0.32
+      ],
+      "slope": -0.6052578544847821,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 94,
+      "evaluable": true,
+      "p": 0.04483972757542266,
+      "p_slope": 0.04483972757542266,
+      "p_top": 2.86404269942964e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.42,
+       -0.27,
+       -0.32
+      ],
+      "slope": -0.5619041794847317,
+      "top": -0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 95,
+      "evaluable": true,
+      "p": 0.019152527554988353,
+      "p_slope": 0.019152527554988353,
+      "p_top": 8.625103656451862e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.44,
+       -0.33,
+       -0.33
+      ],
+      "slope": -0.5788352899701121,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 96,
+      "evaluable": true,
+      "p": 0.06613622405224208,
+      "p_slope": 0.06613622405224208,
+      "p_top": 1.4657819102477413e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       1.15,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.47479799348953444,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 97,
+      "evaluable": true,
+      "p": 0.15904814423280206,
+      "p_slope": 0.15904814423280206,
+      "p_top": 1.6963073178592835e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.7,
+       -0.27,
+       -0.33
+      ],
+      "slope": -0.3299628102857657,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 98,
+      "evaluable": true,
+      "p": 0.1033060700937678,
+      "p_slope": 0.1033060700937678,
+      "p_top": 3.1931544922998293e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.45,
+       -0.26,
+       -0.31
+      ],
+      "slope": -0.24726105835787784,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 99,
+      "evaluable": true,
+      "p": 0.07919680136241668,
+      "p_slope": 0.07919680136241668,
+      "p_top": 7.818852202784849e-09,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.79,
+       -0.3,
+       -0.33
+      ],
+      "slope": -0.3706634744405583,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     }
+    ],
+    "Q-T3": [
+     {
+      "panel": 0,
+      "evaluable": true,
+      "p": 0.02322930328203529,
+      "p_slope": 0.02322930328203529,
+      "p_top": 2.9593901249743276e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       0.18,
+       -0.27
+      ],
+      "slope": -0.18006587318390574,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 1,
+      "evaluable": true,
+      "p": 0.019997837676016643,
+      "p_slope": 0.019997837676016643,
+      "p_top": 8.824685073968168e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       0.19,
+       -0.26
+      ],
+      "slope": -0.19306186301488285,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 2,
+      "evaluable": true,
+      "p": 0.016013585066335153,
+      "p_slope": 0.016013585066335153,
+      "p_top": 2.9593901249743276e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       0.2,
+       -0.27
+      ],
+      "slope": -0.20285588718649078,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 3,
+      "evaluable": true,
+      "p": 0.01527002846482955,
+      "p_slope": 0.01527002846482955,
+      "p_top": 5.798212738333331e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       0.12,
+       -0.27
+      ],
+      "slope": -0.19701066526333857,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 4,
+      "evaluable": true,
+      "p": 0.07385647498951887,
+      "p_slope": 0.07385647498951887,
+      "p_top": 5.3554092084287634e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.5,
+       0.19,
+       -0.25
+      ],
+      "slope": -0.24116273283396292,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 5,
+      "evaluable": true,
+      "p": 0.009028118218961838,
+      "p_slope": 0.009028118218961838,
+      "p_top": 6.801563853509693e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.46,
+       0.21,
+       -0.27
+      ],
+      "slope": -0.2303045530035924,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 6,
+      "evaluable": true,
+      "p": 0.05676606838964122,
+      "p_slope": 0.05676606838964122,
+      "p_top": 4.083544099986495e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.67,
+       0.12,
+       -0.26
+      ],
+      "slope": -0.30491956348296734,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 7,
+      "evaluable": true,
+      "p": 0.009444803906150637,
+      "p_slope": 0.009444803906150637,
+      "p_top": 4.8457130408288454e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       0.21,
+       -0.27
+      ],
+      "slope": -0.19663271315091718,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 8,
+      "evaluable": true,
+      "p": 0.0071713236800914825,
+      "p_slope": 0.0071713236800914825,
+      "p_top": 1.5153734020100293e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.21,
+       0.22,
+       -0.3
+      ],
+      "slope": -0.15015710419948367,
+      "top": -0.3,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 9,
+      "evaluable": true,
+      "p": 0.0505630877351783,
+      "p_slope": 0.0505630877351783,
+      "p_top": 9.136077700761903e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.16,
+       -0.27
+      ],
+      "slope": -0.19001757802842542,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 10,
+      "evaluable": true,
+      "p": 0.0004260383276274532,
+      "p_slope": 0.0004260383276274532,
+      "p_top": 1.1022886723541365e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.26,
+       -0.26
+      ],
+      "slope": -0.17427902719064114,
+      "top": -0.26,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 11,
+      "evaluable": true,
+      "p": 0.12349702283675795,
+      "p_slope": 0.12349702283675795,
+      "p_top": 8.881424156069234e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.6,
+       0.16,
+       -0.27
+      ],
+      "slope": -0.2810285310556493,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 12,
+      "evaluable": true,
+      "p": 0.022161899600981277,
+      "p_slope": 0.022161899600981277,
+      "p_top": 2.444798822361529e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.3,
+       0.19,
+       -0.28
+      ],
+      "slope": -0.17541115577509042,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 13,
+      "evaluable": true,
+      "p": 0.018686457461093115,
+      "p_slope": 0.018686457461093115,
+      "p_top": 7.133249417334585e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       0.15,
+       -0.28
+      ],
+      "slope": -0.18494404912755977,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 14,
+      "evaluable": true,
+      "p": 0.0011963197006462985,
+      "p_slope": 0.0011963197006462985,
+      "p_top": 8.824685073968168e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.33,
+       0.11,
+       -0.26
+      ],
+      "slope": -0.1859789428516076,
+      "top": -0.26,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 15,
+      "evaluable": true,
+      "p": 0.01568291490505887,
+      "p_slope": 0.01568291490505887,
+      "p_top": 8.201159807581876e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.29,
+       0.15,
+       -0.27
+      ],
+      "slope": -0.17129212561238763,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 16,
+      "evaluable": true,
+      "p": 0.0032174816045708854,
+      "p_slope": 0.0032174816045708854,
+      "p_top": 1.1022886723541365e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       0.3,
+       -0.26
+      ],
+      "slope": -0.18825268758559,
+      "top": -0.26,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 17,
+      "evaluable": true,
+      "p": 0.030477254399982223,
+      "p_slope": 0.030477254399982223,
+      "p_top": 6.801563853509693e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       0.1,
+       -0.27
+      ],
+      "slope": -0.21035713270903328,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 18,
+      "evaluable": true,
+      "p": 0.06403759734195154,
+      "p_slope": 0.06403759734195154,
+      "p_top": 4.5232049369828624e-07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.57,
+       0.2,
+       -0.28
+      ],
+      "slope": -0.2712534724970219,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 19,
+      "evaluable": true,
+      "p": 0.007557386648939866,
+      "p_slope": 0.007557386648939866,
+      "p_top": 4.8457130408288454e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.33,
+       0.25,
+       -0.27
+      ],
+      "slope": -0.18151326211989607,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 20,
+      "evaluable": true,
+      "p": 0.004864809963194083,
+      "p_slope": 0.004864809963194083,
+      "p_top": 8.497918578496798e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       0.15,
+       -0.27
+      ],
+      "slope": -0.1627995828035129,
+      "top": -0.27,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 21,
+      "evaluable": true,
+      "p": 0.06393731423150095,
+      "p_slope": 0.06393731423150095,
+      "p_top": 1.3965470714897164e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.46,
+       0.12,
+       -0.28
+      ],
+      "slope": -0.23771347503959586,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 22,
+      "evaluable": true,
+      "p": 0.012978754051082722,
+      "p_slope": 0.012978754051082722,
+      "p_top": 6.801563853509693e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.44,
+       0.28,
+       -0.27
+      ],
+      "slope": -0.21990505226507717,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 23,
+      "evaluable": true,
+      "p": 0.026414970283031313,
+      "p_slope": 0.026414970283031313,
+      "p_top": 0.0,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.44,
+       0.16,
+       -0.28
+      ],
+      "slope": -0.22641443203484357,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 24,
+      "evaluable": true,
+      "p": 0.015301587029580501,
+      "p_slope": 0.015301587029580501,
+      "p_top": 6.801563853509693e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.15,
+       -0.27
+      ],
+      "slope": -0.19577812545829476,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 25,
+      "evaluable": true,
+      "p": 0.06077686911242657,
+      "p_slope": 0.06077686911242657,
+      "p_top": 1.0599122540286712e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.46,
+       0.12,
+       -0.26
+      ],
+      "slope": -0.22915981613005532,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 26,
+      "evaluable": true,
+      "p": 0.006894364610584173,
+      "p_slope": 0.006894364610584173,
+      "p_top": 1.1393273157107758e-05,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.03,
+       -0.26
+      ],
+      "slope": -0.2161853608592611,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 27,
+      "evaluable": true,
+      "p": 0.049545837814325415,
+      "p_slope": 0.049545837814325415,
+      "p_top": 5.798212738333331e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.4,
+       0.17,
+       -0.27
+      ],
+      "slope": -0.20937082198667198,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 28,
+      "evaluable": true,
+      "p": 0.014348857367221161,
+      "p_slope": 0.014348857367221161,
+      "p_top": 1.180457339355145e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.38,
+       0.2,
+       -0.26
+      ],
+      "slope": -0.19784799651058516,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 29,
+      "evaluable": true,
+      "p": 0.001468649284896286,
+      "p_slope": 0.001468649284896286,
+      "p_top": 4.5232049369829185e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.25,
+       0.15,
+       -0.28
+      ],
+      "slope": -0.16023769403559776,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 30,
+      "evaluable": true,
+      "p": 0.007722167506257912,
+      "p_slope": 0.007722167506257912,
+      "p_top": 8.201159807581994e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.1,
+       -0.27
+      ],
+      "slope": -0.19548613661262726,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 31,
+      "evaluable": true,
+      "p": 0.006880694380858939,
+      "p_slope": 0.006880694380858939,
+      "p_top": 5.2907864013386134e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.15,
+       -0.28
+      ],
+      "slope": -0.1818670568048442,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 32,
+      "evaluable": true,
+      "p": 0.04105858841695702,
+      "p_slope": 0.04105858841695702,
+      "p_top": 5.2907864013386134e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.58,
+       0.19,
+       -0.28
+      ],
+      "slope": -0.2744466128977496,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 33,
+      "evaluable": true,
+      "p": 0.0353541349688176,
+      "p_slope": 0.0353541349688176,
+      "p_top": 8.497918578496798e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.43,
+       0.24,
+       -0.27
+      ],
+      "slope": -0.21856762560510645,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 34,
+      "evaluable": true,
+      "p": 0.017970833863719247,
+      "p_slope": 0.017970833863719247,
+      "p_top": 2.4447988223614287e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       0.17,
+       -0.28
+      ],
+      "slope": -0.20181692882744057,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 35,
+      "evaluable": true,
+      "p": 0.005,
+      "p_slope": 0.005,
+      "p_top": 4.8457130408288454e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       0.17,
+       -0.27
+      ],
+      "slope": -0.16274652523729388,
+      "top": -0.27,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 36,
+      "evaluable": true,
+      "p": 0.01875783756702566,
+      "p_slope": 0.01875783756702566,
+      "p_top": 6.401906017730133e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.22,
+       0.19,
+       -0.28
+      ],
+      "slope": -0.1487774915752828,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 37,
+      "evaluable": true,
+      "p": 0.012954263861816738,
+      "p_slope": 0.012954263861816738,
+      "p_top": 1.180457339355145e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.45,
+       0.21,
+       -0.26
+      ],
+      "slope": -0.22201876506209467,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 38,
+      "evaluable": true,
+      "p": 0.018110786877870183,
+      "p_slope": 0.018110786877870183,
+      "p_top": 2.9473524007939247e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.2,
+       -0.29
+      ],
+      "slope": -0.21610122729274472,
+      "top": -0.29,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 39,
+      "evaluable": true,
+      "p": 0.021799608397308108,
+      "p_slope": 0.021799608397308108,
+      "p_top": 2.9593901249743276e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.08,
+       -0.27
+      ],
+      "slope": -0.19735720671032694,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 40,
+      "evaluable": true,
+      "p": 0.00260609674524998,
+      "p_slope": 0.00260609674524998,
+      "p_top": 6.611813110849556e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.17,
+       -0.28
+      ],
+      "slope": -0.18220354080058393,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 41,
+      "evaluable": true,
+      "p": 0.025801715869995582,
+      "p_slope": 0.025801715869995582,
+      "p_top": 9.136077700761903e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.45,
+       0.19,
+       -0.27
+      ],
+      "slope": -0.2267701624263053,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 42,
+      "evaluable": true,
+      "p": 0.0075207363957894,
+      "p_slope": 0.0075207363957894,
+      "p_top": 5.010410800113933e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.27,
+       0.11,
+       -0.25
+      ],
+      "slope": -0.15893849966454945,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 43,
+      "evaluable": true,
+      "p": 0.026819754734965062,
+      "p_slope": 0.026819754734965062,
+      "p_top": 5.3554092084287634e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.2,
+       -0.25
+      ],
+      "slope": -0.1819101743537684,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 44,
+      "evaluable": true,
+      "p": 0.002446877099943684,
+      "p_slope": 0.002446877099943684,
+      "p_top": 8.201159807581994e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       0.14,
+       -0.27
+      ],
+      "slope": -0.16117006873475878,
+      "top": -0.27,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 45,
+      "evaluable": true,
+      "p": 0.03131237010687597,
+      "p_slope": 0.03131237010687597,
+      "p_top": 4.083544099986495e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.19,
+       -0.26
+      ],
+      "slope": -0.20715664088866984,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 46,
+      "evaluable": true,
+      "p": 0.02575605151885847,
+      "p_slope": 0.02575605151885847,
+      "p_top": 5.798212738333331e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       0.08,
+       -0.27
+      ],
+      "slope": -0.2017878347219902,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 47,
+      "evaluable": true,
+      "p": 0.010801819664694444,
+      "p_slope": 0.010801819664694444,
+      "p_top": 8.497918578496798e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       0.27,
+       -0.27
+      ],
+      "slope": -0.19252031319739496,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 48,
+      "evaluable": true,
+      "p": 0.008329538414695263,
+      "p_slope": 0.008329538414695263,
+      "p_top": 5.798212738333331e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       0.18,
+       -0.27
+      ],
+      "slope": -0.22143399031135555,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 49,
+      "evaluable": true,
+      "p": 0.007104409735111658,
+      "p_slope": 0.007104409735111658,
+      "p_top": 2.9593901249743276e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       0.24,
+       -0.27
+      ],
+      "slope": -0.1930316546160845,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 50,
+      "evaluable": true,
+      "p": 0.007363902075946711,
+      "p_slope": 0.007363902075946711,
+      "p_top": 3.8321075134313064e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.33,
+       0.23,
+       -0.26
+      ],
+      "slope": -0.18026536657641548,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 51,
+      "evaluable": true,
+      "p": 0.022446866098275696,
+      "p_slope": 0.022446866098275696,
+      "p_top": 1.785984639070264e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       0.22,
+       -0.27
+      ],
+      "slope": -0.21317368319664043,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 52,
+      "evaluable": true,
+      "p": 0.03789685402829481,
+      "p_slope": 0.03789685402829481,
+      "p_top": 1.1022886723541365e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.2,
+       -0.26
+      ],
+      "slope": -0.21422135411484636,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 53,
+      "evaluable": true,
+      "p": 0.016270835871643897,
+      "p_slope": 0.016270835871643897,
+      "p_top": 5.010410800113933e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.33,
+       0.18,
+       -0.25
+      ],
+      "slope": -0.17993630811920477,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 54,
+      "evaluable": true,
+      "p": 0.025615761248316788,
+      "p_slope": 0.025615761248316788,
+      "p_top": 3.8321075134313064e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.15,
+       -0.26
+      ],
+      "slope": -0.18428944839653869,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 55,
+      "evaluable": true,
+      "p": 0.0005615754650400582,
+      "p_slope": 0.0005615754650400582,
+      "p_top": 8.273397703932546e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       0.17,
+       -0.25
+      ],
+      "slope": -0.1928366384022684,
+      "top": -0.25,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 56,
+      "evaluable": true,
+      "p": 0.0007302121342357309,
+      "p_slope": 0.0007302121342357309,
+      "p_top": 4.1511034454354175e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.29,
+       0.11,
+       -0.29
+      ],
+      "slope": -0.1812494103139353,
+      "top": -0.29,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 57,
+      "evaluable": true,
+      "p": 0.034821076323052855,
+      "p_slope": 0.034821076323052855,
+      "p_top": 3.1450132456656376e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.4,
+       0.1,
+       -0.27
+      ],
+      "slope": -0.21234938648782234,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 58,
+      "evaluable": true,
+      "p": 0.0010812494517220834,
+      "p_slope": 0.0010812494517220834,
+      "p_top": 6.401906017730133e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.16,
+       -0.28
+      ],
+      "slope": -0.17957847628686716,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 59,
+      "evaluable": true,
+      "p": 0.012013009310165999,
+      "p_slope": 0.012013009310165999,
+      "p_top": 2.3061144728559813e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.09,
+       -0.28
+      ],
+      "slope": -0.18715326445526245,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 60,
+      "evaluable": true,
+      "p": 0.0027414869912989028,
+      "p_slope": 0.0027414869912989028,
+      "p_top": 6.611813110849556e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.25,
+       0.12,
+       -0.28
+      ],
+      "slope": -0.16092477847130238,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 61,
+      "evaluable": true,
+      "p": 0.04084532935044549,
+      "p_slope": 0.04084532935044549,
+      "p_top": 8.824685073968168e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       0.21,
+       -0.26
+      ],
+      "slope": -0.21153540277857358,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 62,
+      "evaluable": true,
+      "p": 0.028011486129451618,
+      "p_slope": 0.028011486129451618,
+      "p_top": 1.3965470714897196e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.17,
+       -0.28
+      ],
+      "slope": -0.21653842020953384,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 63,
+      "evaluable": true,
+      "p": 0.008746898620808814,
+      "p_slope": 0.008746898620808814,
+      "p_top": 5.2907864013386134e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       0.16,
+       -0.28
+      ],
+      "slope": -0.20216999392162227,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 64,
+      "evaluable": true,
+      "p": 0.007117802397741047,
+      "p_slope": 0.007117802397741047,
+      "p_top": 4.083544099986495e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.3,
+       0.26,
+       -0.26
+      ],
+      "slope": -0.16622982556073748,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 65,
+      "evaluable": true,
+      "p": 0.008518459592613166,
+      "p_slope": 0.008518459592613166,
+      "p_top": 4.083544099986495e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.15,
+       -0.26
+      ],
+      "slope": -0.1746302770404297,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 66,
+      "evaluable": true,
+      "p": 0.014002409026307295,
+      "p_slope": 0.014002409026307295,
+      "p_top": 8.824685073968168e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.47,
+       0.12,
+       -0.26
+      ],
+      "slope": -0.23140915305398096,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 67,
+      "evaluable": true,
+      "p": 0.019726149608265128,
+      "p_slope": 0.019726149608265128,
+      "p_top": 5.2907864013386134e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.23,
+       -0.28
+      ],
+      "slope": -0.18840767853469995,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 68,
+      "evaluable": true,
+      "p": 0.007767911472094631,
+      "p_slope": 0.007767911472094631,
+      "p_top": 2.6818302043531583e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.2,
+       -0.27
+      ],
+      "slope": -0.1789221936790596,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 69,
+      "evaluable": true,
+      "p": 0.026650910442335946,
+      "p_slope": 0.026650910442335946,
+      "p_top": 1.4439994758790216e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.45,
+       0.27,
+       -0.25
+      ],
+      "slope": -0.2175666039576546,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 70,
+      "evaluable": true,
+      "p": 0.00037421700194305085,
+      "p_slope": 0.00037421700194305085,
+      "p_top": 2.9593901249743276e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.27,
+       0.15,
+       -0.27
+      ],
+      "slope": -0.16639142132691362,
+      "top": -0.27,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 71,
+      "evaluable": true,
+      "p": 0.0032305378459611123,
+      "p_slope": 0.0032305378459611123,
+      "p_top": 1.917011590662813e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       0.18,
+       -0.29
+      ],
+      "slope": -0.16893356849435145,
+      "top": -0.29,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 72,
+      "evaluable": true,
+      "p": 0.020222831579616046,
+      "p_slope": 0.020222831579616046,
+      "p_top": 6.611813110849401e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.37,
+       0.22,
+       -0.28
+      ],
+      "slope": -0.20039904713426132,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 73,
+      "evaluable": true,
+      "p": 0.03990423551525772,
+      "p_slope": 0.03990423551525772,
+      "p_top": 2.3038029166510717e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.52,
+       0.16,
+       -0.26
+      ],
+      "slope": -0.24717305414446486,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 74,
+      "evaluable": true,
+      "p": 0.0018521312906768484,
+      "p_slope": 0.0018521312906768484,
+      "p_top": 5.798212738333248e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       0.11,
+       -0.27
+      ],
+      "slope": -0.21902304532737582,
+      "top": -0.27,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 75,
+      "evaluable": true,
+      "p": 0.04508500306850883,
+      "p_slope": 0.04508500306850883,
+      "p_top": 3.8321075134313064e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.5,
+       0.12,
+       -0.26
+      ],
+      "slope": -0.23926779603342146,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 76,
+      "evaluable": true,
+      "p": 0.013783026328179768,
+      "p_slope": 0.013783026328179768,
+      "p_top": 8.497918578496798e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.13,
+       -0.27
+      ],
+      "slope": -0.17823916145957358,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 77,
+      "evaluable": true,
+      "p": 0.06449687981637238,
+      "p_slope": 0.06449687981637238,
+      "p_top": 8.497918578496632e-08,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.58,
+       0.31,
+       -0.27
+      ],
+      "slope": -0.2656787576597732,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 78,
+      "evaluable": true,
+      "p": 0.014803589882103918,
+      "p_slope": 0.014803589882103918,
+      "p_top": 2.444798822361529e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.11,
+       -0.28
+      ],
+      "slope": -0.197549293896345,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 79,
+      "evaluable": true,
+      "p": 0.03231794424429214,
+      "p_slope": 0.03231794424429214,
+      "p_top": 2.3038029166510717e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.44,
+       0.18,
+       -0.26
+      ],
+      "slope": -0.2204790806865717,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 80,
+      "evaluable": true,
+      "p": 0.0032079419287204063,
+      "p_slope": 0.0032079419287204063,
+      "p_top": 2.0992699809381312e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.23,
+       0.17,
+       -0.28
+      ],
+      "slope": -0.1519263606048141,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 81,
+      "evaluable": true,
+      "p": 0.02297655428270657,
+      "p_slope": 0.02297655428270657,
+      "p_top": 2.9593901249743276e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.43,
+       0.08,
+       -0.27
+      ],
+      "slope": -0.2256465432466581,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 82,
+      "evaluable": true,
+      "p": 0.0013424313877802786,
+      "p_slope": 0.0013424313877802786,
+      "p_top": 1.180457339355145e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.15,
+       -0.26
+      ],
+      "slope": -0.18642831842627922,
+      "top": -0.26,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 83,
+      "evaluable": true,
+      "p": 0.08706800954819294,
+      "p_slope": 0.08706800954819294,
+      "p_top": 6.40190601773005e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.17,
+       -0.28
+      ],
+      "slope": -0.19262976504800025,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 84,
+      "evaluable": true,
+      "p": 0.029922477896470796,
+      "p_slope": 0.029922477896470796,
+      "p_top": 8.824685073968168e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.12,
+       -0.26
+      ],
+      "slope": -0.18772054862098095,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 85,
+      "evaluable": true,
+      "p": 0.031156981270382918,
+      "p_slope": 0.031156981270382918,
+      "p_top": 6.611813110849401e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.26,
+       -0.28
+      ],
+      "slope": -0.18941530666683457,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 86,
+      "evaluable": true,
+      "p": 0.02321254204632004,
+      "p_slope": 0.02321254204632004,
+      "p_top": 2.444798822361529e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.17,
+       -0.28
+      ],
+      "slope": -0.19198461243000578,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 87,
+      "evaluable": true,
+      "p": 0.012093338484506807,
+      "p_slope": 0.012093338484506807,
+      "p_top": 3.5580115838920313e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.29,
+       0.2,
+       -0.29
+      ],
+      "slope": -0.17558456622488594,
+      "top": -0.29,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 88,
+      "evaluable": true,
+      "p": 0.005,
+      "p_slope": 0.005,
+      "p_top": 5.2907864013386134e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.3,
+       0.43,
+       -0.28
+      ],
+      "slope": -0.16867251316272674,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 89,
+      "evaluable": true,
+      "p": 0.005356184677148809,
+      "p_slope": 0.005356184677148809,
+      "p_top": 1.1022886723541365e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.22,
+       -0.26
+      ],
+      "slope": -0.1726410068706915,
+      "top": -0.26,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 90,
+      "evaluable": true,
+      "p": 0.06498438934984355,
+      "p_slope": 0.06498438934984355,
+      "p_top": 1.3965470714897196e-06,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       0.14,
+       -0.28
+      ],
+      "slope": -0.2113971795026894,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 91,
+      "evaluable": true,
+      "p": 0.010843666393628064,
+      "p_slope": 0.010843666393628064,
+      "p_top": 5.010410800113933e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.14,
+       -0.25
+      ],
+      "slope": -0.1820284972296676,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 92,
+      "evaluable": true,
+      "p": 0.00631474193717667,
+      "p_slope": 0.00631474193717667,
+      "p_top": 1.785984639070264e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.44,
+       0.06,
+       -0.27
+      ],
+      "slope": -0.2231601552683139,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 93,
+      "evaluable": true,
+      "p": 0.024665785664566682,
+      "p_slope": 0.024665785664566682,
+      "p_top": 1.1022886723541365e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.12,
+       -0.26
+      ],
+      "slope": -0.21327871779650734,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 94,
+      "evaluable": true,
+      "p": 0.03710029901965497,
+      "p_slope": 0.03710029901965497,
+      "p_top": 2.8136673766470308e-06,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.15,
+       -0.28
+      ],
+      "slope": -0.17895864091426353,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 95,
+      "evaluable": true,
+      "p": 0.003711076987583245,
+      "p_slope": 0.003711076987583245,
+      "p_top": 6.2996672354313096e-09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.3,
+       0.23,
+       -0.26
+      ],
+      "slope": -0.17053403961237865,
+      "top": -0.26,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 96,
+      "evaluable": true,
+      "p": 0.009650077827565487,
+      "p_slope": 0.009650077827565487,
+      "p_top": 4.083544099986495e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.43,
+       0.11,
+       -0.26
+      ],
+      "slope": -0.21618498340779274,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 97,
+      "evaluable": true,
+      "p": 0.005,
+      "p_slope": 0.005,
+      "p_top": 2.3061144728559273e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.21,
+       0.18,
+       -0.28
+      ],
+      "slope": -0.14723799621426736,
+      "top": -0.28,
+      "rejected": true,
+      "passed": true
+     },
+     {
+      "panel": 98,
+      "evaluable": true,
+      "p": 0.030626318536644253,
+      "p_slope": 0.030626318536644253,
+      "p_top": 5.3554092084287634e-08,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       0.21,
+       -0.25
+      ],
+      "slope": -0.20831550429123488,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 99,
+      "evaluable": true,
+      "p": 0.006140059399477241,
+      "p_slope": 0.006140059399477241,
+      "p_top": 5.798212738333331e-07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.38,
+       0.08,
+       -0.27
+      ],
+      "slope": -0.20612923137625125,
+      "top": -0.27,
+      "rejected": true,
+      "passed": true
+     }
+    ]
+   }
+  },
+  "WB-floor0": {
+   "panels": 100,
+   "family_size_mean": 8.0,
+   "by_tick_bin": {
+    "Q-T1": {
+     "evaluable": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "before_holm": {
+      "rate": 0.01,
+      "mc_se": 0.0099498743710662,
+      "count": 1,
+      "n": 100,
+      "wilson95": [
+       0.0017674320641406526,
+       0.054486196178705315
+      ]
+     },
+     "rejected": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "passed": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "slope_declines_with_log_q": {
+      "rate": 0.65,
+      "mc_se": 0.047696960070847276,
+      "count": 65,
+      "n": 100,
+      "wilson95": [
+       0.5525444329688797,
+       0.7363575175690247
+      ]
+     },
+     "top_bin_upper_below_0": {
+      "rate": 0.28,
+      "mc_se": 0.0448998886412873,
+      "count": 28,
+      "n": 100,
+      "wilson95": [
+       0.2013968521118621,
+       0.37488028709921156
+      ]
+     },
+     "both_conditions": {
+      "rate": 0.24,
+      "mc_se": 0.04270831300812525,
+      "count": 24,
+      "n": 100,
+      "wilson95": [
+       0.16691325556948772,
+       0.33232336349814473
+      ]
+     },
+     "p_slope_le_alpha": {
+      "rate": 0.55,
+      "mc_se": 0.049749371855330994,
+      "count": 55,
+      "n": 100,
+      "wilson95": [
+       0.45244602997442135,
+       0.6438546202048802
+      ]
+     },
+     "p_top_le_alpha": {
+      "rate": 0.02,
+      "mc_se": 0.014,
+      "count": 2,
+      "n": 100,
+      "wilson95": [
+       0.00550196755016235,
+       0.0700117907285439
+      ]
+     },
+     "beta_hat_by_bin": [
+      {
+       "mean": 0.3444,
+       "sd": 0.09961866686459314,
+       "n": 100
+      },
+      {
+       "mean": 0.1775,
+       "sd": 0.24614759061107294,
+       "n": 100
+      },
+      {
+       "mean": -0.10509999999999999,
+       "sd": 0.14783621158074048,
+       "n": 100
+      }
+     ],
+     "slope": {
+      "mean": -0.1261677096607289,
+      "sd": 0.05292400996555194,
+      "n": 100
+     },
+     "top": {
+      "mean": -0.10509999999999999,
+      "sd": 0.14783621158074048,
+      "n": 100
+     }
+    },
+    "Q-T3": {
+     "evaluable": {
+      "rate": 1.0,
+      "mc_se": 0.0,
+      "count": 100,
+      "n": 100,
+      "wilson95": [
+       0.9630065017930143,
+       1.0
+      ]
+     },
+     "before_holm": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "rejected": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "passed": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "slope_declines_with_log_q": {
+      "rate": 0.16,
+      "mc_se": 0.03666060555964672,
+      "count": 16,
+      "n": 100,
+      "wilson95": [
+       0.10095288488804782,
+       0.24420269389270244
+      ]
+     },
+     "top_bin_upper_below_0": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "both_conditions": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "p_slope_le_alpha": {
+      "rate": 0.16,
+      "mc_se": 0.03666060555964672,
+      "count": 16,
+      "n": 100,
+      "wilson95": [
+       0.10095288488804782,
+       0.24420269389270244
+      ]
+     },
+     "p_top_le_alpha": {
+      "rate": 0.0,
+      "mc_se": 0.0,
+      "count": 0,
+      "n": 100,
+      "wilson95": [
+       0.0,
+       0.03699349820698568
+      ]
+     },
+     "beta_hat_by_bin": [
+      {
+       "mean": 0.29359999999999997,
+       "sd": 0.03669475508168778,
+       "n": 100
+      },
+      {
+       "mean": 0.07780000000000001,
+       "sd": 0.015607560975244007,
+       "n": 100
+      },
+      {
+       "mean": 0.09169999999999998,
+       "sd": 0.1675253938236158,
+       "n": 100
+      }
+     ],
+     "slope": {
+      "mean": -0.0709938322316843,
+      "sd": 0.05124284645786523,
+      "n": 100
+     },
+     "top": {
+      "mean": 0.09169999999999998,
+      "sd": 0.1675253938236158,
+      "n": 100
+     }
+    }
+   },
+   "per_panel": {
+    "Q-T1": [
+     {
+      "panel": 0,
+      "evaluable": true,
+      "p": 0.195,
+      "p_slope": 0.025,
+      "p_top": 0.195,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.11077634940286078,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 1,
+      "evaluable": true,
+      "p": 0.05666871556264712,
+      "p_slope": 0.03170893562744325,
+      "p_top": 0.05666871556264712,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.39,
+       -0.01,
+       -0.6
+      ],
+      "slope": -0.2887383353577567,
+      "top": -0.6,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 2,
+      "evaluable": true,
+      "p": 0.2058361246253999,
+      "p_slope": 0.025,
+      "p_top": 0.2058361246253999,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.49,
+       0.08,
+       -0.01
+      ],
+      "slope": -0.1541397770907216,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 3,
+      "evaluable": true,
+      "p": 0.2058361246253999,
+      "p_slope": 0.05581905835803019,
+      "p_top": 0.2058361246253999,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.09273594429409401,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 4,
+      "evaluable": true,
+      "p": 0.48677365768892145,
+      "p_slope": 0.13303536990247905,
+      "p_top": 0.48677365768892145,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.03,
+       -0.01
+      ],
+      "slope": -0.10772597467731541,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 5,
+      "evaluable": true,
+      "p": 0.065,
+      "p_slope": 0.015,
+      "p_top": 0.065,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.1071929920224207,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 6,
+      "evaluable": true,
+      "p": 0.2058361246253999,
+      "p_slope": 0.0018408908094544928,
+      "p_top": 0.2058361246253999,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       0.36,
+       -0.02
+      ],
+      "slope": -0.10542414463729073,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 7,
+      "evaluable": true,
+      "p": 0.1586899290442808,
+      "p_slope": 0.040799378122458874,
+      "p_top": 0.1586899290442808,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.62,
+       0.8,
+       -0.03
+      ],
+      "slope": -0.1509257386533551,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 8,
+      "evaluable": true,
+      "p": 0.03533186688122175,
+      "p_slope": 0.03533186688122175,
+      "p_top": 0.01,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.41,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.1365839036183152,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 9,
+      "evaluable": true,
+      "p": 0.2662821290747297,
+      "p_slope": 0.02,
+      "p_top": 0.2662821290747297,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.26,
+       0.19,
+       -0.03
+      ],
+      "slope": -0.07857951218532136,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 10,
+      "evaluable": true,
+      "p": 0.2058361246253999,
+      "p_slope": 0.03,
+      "p_top": 0.2058361246253999,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       0.02,
+       -0.01
+      ],
+      "slope": -0.1055004283172519,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 11,
+      "evaluable": true,
+      "p": 0.27869702407537794,
+      "p_slope": 0.27869702407537794,
+      "p_top": 0.06218145793936474,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.7,
+       -0.02
+      ],
+      "slope": -0.05525268590310321,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 12,
+      "evaluable": true,
+      "p": 0.3912115034781205,
+      "p_slope": 0.01,
+      "p_top": 0.3912115034781205,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.08764493452778543,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 13,
+      "evaluable": true,
+      "p": 0.25128900911461727,
+      "p_slope": 0.0186239998015572,
+      "p_top": 0.25128900911461727,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.4,
+       0.02,
+       -0.12
+      ],
+      "slope": -0.15915136024725507,
+      "top": -0.12,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 14,
+      "evaluable": true,
+      "p": 0.19612434984281457,
+      "p_slope": 0.015277263216206908,
+      "p_top": 0.19612434984281457,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.39,
+       0.01,
+       -0.02
+      ],
+      "slope": -0.13247196083547585,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 15,
+      "evaluable": true,
+      "p": 0.29,
+      "p_slope": 0.145,
+      "p_top": 0.29,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.21,
+       0.33,
+       -0.01
+      ],
+      "slope": -0.04648055503487477,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 16,
+      "evaluable": true,
+      "p": 0.16599010679796738,
+      "p_slope": 0.03641845959477342,
+      "p_top": 0.16599010679796738,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.37,
+       0.36,
+       -0.33
+      ],
+      "slope": -0.17311574404183658,
+      "top": -0.33,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 17,
+      "evaluable": true,
+      "p": 0.12,
+      "p_slope": 0.05621598134378129,
+      "p_top": 0.12,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.25,
+       0.04,
+       -0.28
+      ],
+      "slope": -0.14920804442099328,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 18,
+      "evaluable": true,
+      "p": 0.29820214231936903,
+      "p_slope": 0.005550663151655326,
+      "p_top": 0.29820214231936903,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.03,
+       -0.05
+      ],
+      "slope": -0.12312985165797861,
+      "top": -0.05,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 19,
+      "evaluable": true,
+      "p": 0.42334993537384663,
+      "p_slope": 0.2548227001431994,
+      "p_top": 0.42334993537384663,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.11,
+       -0.1
+      ],
+      "slope": -0.09824818213391819,
+      "top": -0.1,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 20,
+      "evaluable": true,
+      "p": 0.45,
+      "p_slope": 0.07050194291948832,
+      "p_top": 0.45,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.28,
+       -0.03
+      ],
+      "slope": -0.07131584606637813,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 21,
+      "evaluable": true,
+      "p": 0.4686773627181435,
+      "p_slope": 0.17998394993010342,
+      "p_top": 0.4686773627181435,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.38,
+       0.01,
+       -0.04
+      ],
+      "slope": -0.1326810949826839,
+      "top": -0.04,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 22,
+      "evaluable": true,
+      "p": 0.4773746191379384,
+      "p_slope": 0.28666317841749667,
+      "p_top": 0.4773746191379384,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.22,
+       0.46,
+       -0.02
+      ],
+      "slope": -0.04321842709054433,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 23,
+      "evaluable": true,
+      "p": 0.08119473979115889,
+      "p_slope": 0.009613617515429307,
+      "p_top": 0.08119473979115889,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       -0.23,
+       -0.02
+      ],
+      "slope": -0.13972777690812735,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 24,
+      "evaluable": true,
+      "p": 0.3462263616065542,
+      "p_slope": 0.16629621865977368,
+      "p_top": 0.3462263616065542,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.01,
+       -0.25
+      ],
+      "slope": -0.16302078061432426,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 25,
+      "evaluable": true,
+      "p": 0.4659304491668247,
+      "p_slope": 0.21394608023618072,
+      "p_top": 0.4659304491668247,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.45,
+       0.5,
+       -0.01
+      ],
+      "slope": -0.11236259430837282,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 26,
+      "evaluable": true,
+      "p": 0.3592836234617127,
+      "p_slope": 0.039187185225542466,
+      "p_top": 0.3592836234617127,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.66,
+       0.03,
+       -0.05
+      ],
+      "slope": -0.21861253560353439,
+      "top": -0.05,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 27,
+      "evaluable": true,
+      "p": 0.2448040538542191,
+      "p_slope": 0.06,
+      "p_top": 0.2448040538542191,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.12,
+       -0.28
+      ],
+      "slope": -0.1428889306259967,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 28,
+      "evaluable": true,
+      "p": 0.34366084397666746,
+      "p_slope": 0.172936464708496,
+      "p_top": 0.34366084397666746,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.55,
+       0.7,
+       -0.28
+      ],
+      "slope": -0.19592510435185181,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 29,
+      "evaluable": true,
+      "p": 0.21047041568676156,
+      "p_slope": 0.055,
+      "p_top": 0.21047041568676156,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.37,
+       0.08,
+       -0.48
+      ],
+      "slope": -0.2361551789842441,
+      "top": -0.48,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 30,
+      "evaluable": true,
+      "p": 0.18,
+      "p_slope": 0.0247986610493862,
+      "p_top": 0.18,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.36,
+       0.56,
+       -0.01
+      ],
+      "slope": -0.07872251733537682,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 31,
+      "evaluable": true,
+      "p": 0.135,
+      "p_slope": 0.025,
+      "p_top": 0.135,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.03,
+       -0.27
+      ],
+      "slope": -0.15350088437201878,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 32,
+      "evaluable": true,
+      "p": 0.26015851846344984,
+      "p_slope": 0.26015851846344984,
+      "p_top": 0.1926730670643918,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       0.96,
+       -0.03
+      ],
+      "slope": -0.048871268095097835,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 33,
+      "evaluable": true,
+      "p": 0.363998696330862,
+      "p_slope": 0.004110409959150909,
+      "p_top": 0.363998696330862,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.36,
+       0.01,
+       -0.02
+      ],
+      "slope": -0.12329258527206904,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 34,
+      "evaluable": true,
+      "p": 0.3478310871103455,
+      "p_slope": 0.0028995941545888965,
+      "p_top": 0.3478310871103455,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.27,
+       0.04,
+       -0.02
+      ],
+      "slope": -0.09124882519539088,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 35,
+      "evaluable": true,
+      "p": 0.115,
+      "p_slope": 0.045,
+      "p_top": 0.115,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.09203421154209582,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 36,
+      "evaluable": true,
+      "p": 0.06218145793936474,
+      "p_slope": 0.0037274818251249306,
+      "p_top": 0.06218145793936474,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.05,
+       -0.02
+      ],
+      "slope": -0.09103384632114159,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 37,
+      "evaluable": true,
+      "p": 0.30250121121196716,
+      "p_slope": 0.11103532312294823,
+      "p_top": 0.30250121121196716,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.43,
+       0.06,
+       -0.27
+      ],
+      "slope": -0.20158796319202912,
+      "top": -0.27,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 38,
+      "evaluable": true,
+      "p": 0.4682757514767769,
+      "p_slope": 0.08492812694290348,
+      "p_top": 0.4682757514767769,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.47,
+       0.18,
+       -0.01
+      ],
+      "slope": -0.1415691920306361,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 39,
+      "evaluable": true,
+      "p": 0.34618076088548355,
+      "p_slope": 0.14678092222455702,
+      "p_top": 0.34618076088548355,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.62,
+       -0.02
+      ],
+      "slope": -0.05771662778809681,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 40,
+      "evaluable": true,
+      "p": 0.13849585082351357,
+      "p_slope": 0.13849585082351357,
+      "p_top": 0.07,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.18,
+       0.07,
+       -0.01
+      ],
+      "slope": -0.057363268438672,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 41,
+      "evaluable": true,
+      "p": 0.42825119209126744,
+      "p_slope": 0.10284861312021387,
+      "p_top": 0.42825119209126744,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       0.35,
+       -0.02
+      ],
+      "slope": -0.0850911555529511,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 42,
+      "evaluable": true,
+      "p": 0.055,
+      "p_slope": 0.055,
+      "p_top": 0.015,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.23,
+       0.02,
+       -0.01
+      ],
+      "slope": -0.07667620463236398,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 43,
+      "evaluable": true,
+      "p": 0.5499341190997229,
+      "p_slope": 0.2314515851136078,
+      "p_top": 0.5499341190997229,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.29,
+       0.01
+      ],
+      "slope": -0.0844329883376412,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 44,
+      "evaluable": true,
+      "p": 0.13,
+      "p_slope": 0.008452130425259557,
+      "p_top": 0.13,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.43,
+       -0.41
+      ],
+      "slope": -0.17731287690583772,
+      "top": -0.41,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 45,
+      "evaluable": true,
+      "p": 0.3539386160319262,
+      "p_slope": 0.024737252910809145,
+      "p_top": 0.3539386160319262,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.59,
+       0.35,
+       -0.02
+      ],
+      "slope": -0.1718442284525078,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 46,
+      "evaluable": true,
+      "p": 0.175,
+      "p_slope": 0.03709180088984304,
+      "p_top": 0.175,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.47,
+       0.31,
+       -0.28
+      ],
+      "slope": -0.2044928293420629,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 47,
+      "evaluable": true,
+      "p": 0.46769471132957263,
+      "p_slope": 0.0774266865314022,
+      "p_top": 0.46769471132957263,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.42,
+       -0.11,
+       -0.03
+      ],
+      "slope": -0.15335503638060693,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 48,
+      "evaluable": true,
+      "p": 0.4743966246555437,
+      "p_slope": 0.14947127726511084,
+      "p_top": 0.4743966246555437,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.02,
+       -0.02
+      ],
+      "slope": -0.11231423570746416,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 49,
+      "evaluable": true,
+      "p": 0.06218145793936491,
+      "p_slope": 0.03964697167587825,
+      "p_top": 0.06218145793936491,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.35,
+       0.04,
+       -0.02
+      ],
+      "slope": -0.11759445757367534,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 50,
+      "evaluable": true,
+      "p": 0.47375561311648584,
+      "p_slope": 0.08547319952600113,
+      "p_top": 0.47375561311648584,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.04,
+       -0.02
+      ],
+      "slope": -0.08301179101224963,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 51,
+      "evaluable": true,
+      "p": 0.16026105019740605,
+      "p_slope": 0.07134077817943517,
+      "p_top": 0.16026105019740605,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.42,
+       0.42,
+       -0.02
+      ],
+      "slope": -0.11378099673177648,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 52,
+      "evaluable": true,
+      "p": 0.07,
+      "p_slope": 0.002871166082853906,
+      "p_top": 0.07,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       -0.01,
+       -0.41
+      ],
+      "slope": -0.20321595111802224,
+      "top": -0.41,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 53,
+      "evaluable": true,
+      "p": 0.19505910108549046,
+      "p_slope": 0.06613522338957215,
+      "p_top": 0.19505910108549046,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.37,
+       0.15,
+       -0.31
+      ],
+      "slope": -0.18606536170133822,
+      "top": -0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 54,
+      "evaluable": true,
+      "p": 0.27940046621574627,
+      "p_slope": 0.27940046621574627,
+      "p_top": 0.1238584146905059,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.32,
+       0.82,
+       -0.02
+      ],
+      "slope": -0.04941432255733956,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 55,
+      "evaluable": true,
+      "p": 0.145,
+      "p_slope": 0.04,
+      "p_top": 0.145,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.73,
+       -0.3
+      ],
+      "slope": -0.1259777584239728,
+      "top": -0.3,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 56,
+      "evaluable": true,
+      "p": 0.14522287762512975,
+      "p_slope": 0.04607094291243391,
+      "p_top": 0.14522287762512975,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.48,
+       0.5,
+       -0.39
+      ],
+      "slope": -0.22073545813902534,
+      "top": -0.39,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 57,
+      "evaluable": true,
+      "p": 0.27,
+      "p_slope": 0.035,
+      "p_top": 0.27,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.41,
+       0.49,
+       -0.14
+      ],
+      "slope": -0.13279363500366004,
+      "top": -0.14,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 58,
+      "evaluable": true,
+      "p": 0.35726833167019856,
+      "p_slope": 0.0016316440546198052,
+      "p_top": 0.35726833167019856,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.31,
+       0.02,
+       -0.01
+      ],
+      "slope": -0.10079667771024724,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 59,
+      "evaluable": true,
+      "p": 0.1453375800924509,
+      "p_slope": 0.020639452536611202,
+      "p_top": 0.1453375800924509,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.47,
+       -0.15,
+       -0.01
+      ],
+      "slope": -0.1647790142757284,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 60,
+      "evaluable": true,
+      "p": 0.4612213236530111,
+      "p_slope": 0.09124340225232241,
+      "p_top": 0.4612213236530111,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.59,
+       0.02,
+       -0.03
+      ],
+      "slope": -0.1952193052945929,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 61,
+      "evaluable": true,
+      "p": 0.145,
+      "p_slope": 0.08,
+      "p_top": 0.145,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.16,
+       0.02,
+       -0.01
+      ],
+      "slope": -0.0547292357128855,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 62,
+      "evaluable": true,
+      "p": 0.08119473979115889,
+      "p_slope": 0.04080100492570636,
+      "p_top": 0.08119473979115889,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.28,
+       0.05,
+       -0.02
+      ],
+      "slope": -0.09511804162714056,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 63,
+      "evaluable": true,
+      "p": 0.24874088786148962,
+      "p_slope": 0.24874088786148962,
+      "p_top": 0.125,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.67,
+       -0.01
+      ],
+      "slope": -0.03817544879256573,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 64,
+      "evaluable": true,
+      "p": 0.31,
+      "p_slope": 0.09413905141534584,
+      "p_top": 0.31,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.32,
+       -0.1
+      ],
+      "slope": -0.08563389147260338,
+      "top": -0.1,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 65,
+      "evaluable": true,
+      "p": 0.08119473979115889,
+      "p_slope": 0.0026852375618624225,
+      "p_top": 0.08119473979115889,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.34,
+       -0.01,
+       -0.02
+      ],
+      "slope": -0.11851684013978778,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 66,
+      "evaluable": true,
+      "p": 0.09,
+      "p_slope": 0.005,
+      "p_top": 0.09,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.39,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.12810098821577492,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 67,
+      "evaluable": true,
+      "p": 0.2997043042347194,
+      "p_slope": 0.008213533865723174,
+      "p_top": 0.2997043042347194,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.29,
+       0.01,
+       -0.03
+      ],
+      "slope": -0.10324128937488337,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 68,
+      "evaluable": true,
+      "p": 0.15,
+      "p_slope": 0.012572068644449418,
+      "p_top": 0.15,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.48,
+       0.06,
+       -0.25
+      ],
+      "slope": -0.2156202414394724,
+      "top": -0.25,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 69,
+      "evaluable": true,
+      "p": 0.055,
+      "p_slope": 0.04,
+      "p_top": 0.055,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.25,
+       -0.3
+      ],
+      "slope": -0.13696671273189878,
+      "top": -0.3,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 70,
+      "evaluable": true,
+      "p": 0.055,
+      "p_slope": 0.015,
+      "p_top": 0.055,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.05,
+       -0.01
+      ],
+      "slope": -0.08936821169997639,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 71,
+      "evaluable": true,
+      "p": 0.17,
+      "p_slope": 0.02530000658093957,
+      "p_top": 0.17,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.39,
+       0.53,
+       -0.21
+      ],
+      "slope": -0.14222781511888583,
+      "top": -0.21,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 72,
+      "evaluable": true,
+      "p": 0.46368347694978507,
+      "p_slope": 0.14360571797174793,
+      "p_top": 0.46368347694978507,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.02,
+       -0.01
+      ],
+      "slope": -0.09187126343774324,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 73,
+      "evaluable": true,
+      "p": 0.38088312268625835,
+      "p_slope": 0.07478667933190589,
+      "p_top": 0.38088312268625835,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.06,
+       -0.02
+      ],
+      "slope": -0.0859284915745693,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 74,
+      "evaluable": true,
+      "p": 0.1767043656836932,
+      "p_slope": 0.06538139557460347,
+      "p_top": 0.1767043656836932,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.03,
+       -0.47
+      ],
+      "slope": -0.19793123033912285,
+      "top": -0.47,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 75,
+      "evaluable": true,
+      "p": 0.17,
+      "p_slope": 0.005,
+      "p_top": 0.17,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.36,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.11803916521667522,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 76,
+      "evaluable": true,
+      "p": 0.15,
+      "p_slope": 0.01,
+      "p_top": 0.15,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.59,
+       0.01,
+       -0.28
+      ],
+      "slope": -0.26181787870646056,
+      "top": -0.28,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 77,
+      "evaluable": true,
+      "p": 0.20456992238718397,
+      "p_slope": 0.16116715410832688,
+      "p_top": 0.20456992238718397,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.38,
+       0.7,
+       -0.48
+      ],
+      "slope": -0.195313601889948,
+      "top": -0.48,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 78,
+      "evaluable": true,
+      "p": 0.4067797827901001,
+      "p_slope": 0.27246770940207693,
+      "p_top": 0.4067797827901001,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.52,
+       -0.09
+      ],
+      "slope": -0.06272618029882167,
+      "top": -0.09,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 79,
+      "evaluable": true,
+      "p": 0.06626389166433015,
+      "p_slope": 0.0011305967396247837,
+      "p_top": 0.06626389166433015,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.36,
+       -0.42
+      ],
+      "slope": -0.18286050465242112,
+      "top": -0.42,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 80,
+      "evaluable": true,
+      "p": 0.4387052980546149,
+      "p_slope": 0.0939977042434968,
+      "p_top": 0.4387052980546149,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.51,
+       0.01,
+       -0.07
+      ],
+      "slope": -0.18210769472619165,
+      "top": -0.07,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 81,
+      "evaluable": true,
+      "p": 0.4630300456605414,
+      "p_slope": 0.105,
+      "p_top": 0.4630300456605414,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.08737311852065799,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 82,
+      "evaluable": true,
+      "p": 0.4753347935731052,
+      "p_slope": 0.02827902833174425,
+      "p_top": 0.4753347935731052,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.14,
+       -0.01
+      ],
+      "slope": -0.07157158010183927,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 83,
+      "evaluable": true,
+      "p": 0.075,
+      "p_slope": 0.014573136847539248,
+      "p_top": 0.075,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.04,
+       -0.35
+      ],
+      "slope": -0.1923015416091752,
+      "top": -0.35,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 84,
+      "evaluable": true,
+      "p": 0.31,
+      "p_slope": 0.023878625532323856,
+      "p_top": 0.31,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.43,
+       0.01,
+       -0.13
+      ],
+      "slope": -0.1712710231682791,
+      "top": -0.13,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 85,
+      "evaluable": true,
+      "p": 0.42644791764935486,
+      "p_slope": 0.10244882603322564,
+      "p_top": 0.42644791764935486,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.4,
+       0.08,
+       -0.01
+      ],
+      "slope": -0.12940235849510456,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 86,
+      "evaluable": true,
+      "p": 0.4113495930078165,
+      "p_slope": 0.0769168840725807,
+      "p_top": 0.4113495930078165,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.37,
+       0.55,
+       -0.04
+      ],
+      "slope": -0.08994230698075356,
+      "top": -0.04,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 87,
+      "evaluable": true,
+      "p": 0.46712723050498456,
+      "p_slope": 0.19511091276171322,
+      "p_top": 0.46712723050498456,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.21,
+       -0.02,
+       -0.03
+      ],
+      "slope": -0.07787764343961924,
+      "top": -0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 88,
+      "evaluable": true,
+      "p": 0.23,
+      "p_slope": 0.030556929361631114,
+      "p_top": 0.23,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.4,
+       0.21,
+       -0.26
+      ],
+      "slope": -0.1827947909390549,
+      "top": -0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 89,
+      "evaluable": true,
+      "p": 0.3311539446707886,
+      "p_slope": 0.006128778768868255,
+      "p_top": 0.3311539446707886,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.01,
+       -0.02
+      ],
+      "slope": -0.09031646462567444,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 90,
+      "evaluable": true,
+      "p": 0.31429562664635546,
+      "p_slope": 0.0010075641467087583,
+      "p_top": 0.31429562664635546,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.43,
+       0.04,
+       -0.02
+      ],
+      "slope": -0.14401399568359632,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 91,
+      "evaluable": true,
+      "p": 0.1453375800924509,
+      "p_slope": 0.020485359385035984,
+      "p_top": 0.1453375800924509,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.37,
+       0.03,
+       -0.01
+      ],
+      "slope": -0.12050434587399753,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 92,
+      "evaluable": true,
+      "p": 0.1453375800924509,
+      "p_slope": 0.13165010272147337,
+      "p_top": 0.1453375800924509,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.26,
+       -0.01
+      ],
+      "slope": -0.06550442277265907,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 93,
+      "evaluable": true,
+      "p": 0.35,
+      "p_slope": 0.1,
+      "p_top": 0.35,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.2,
+       0.01,
+       -0.01
+      ],
+      "slope": -0.06833227134984067,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 94,
+      "evaluable": true,
+      "p": 0.45126183468579834,
+      "p_slope": 0.025771232963215446,
+      "p_top": 0.45126183468579834,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.39,
+       0.03,
+       -0.01
+      ],
+      "slope": -0.12708618359337578,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 95,
+      "evaluable": true,
+      "p": 0.18807492402372827,
+      "p_slope": 0.04676969671941656,
+      "p_top": 0.18807492402372827,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.4,
+       0.04,
+       -0.41
+      ],
+      "slope": -0.23219943828545506,
+      "top": -0.41,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 96,
+      "evaluable": true,
+      "p": 0.39168337488898486,
+      "p_slope": 0.005484104770236623,
+      "p_top": 0.39168337488898486,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.3,
+       0.02,
+       -0.01
+      ],
+      "slope": -0.09819636488750343,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 97,
+      "evaluable": true,
+      "p": 0.08119473979115889,
+      "p_slope": 0.015,
+      "p_top": 0.08119473979115889,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": true
+      },
+      "beta_hat": [
+       0.27,
+       0.02,
+       -0.02
+      ],
+      "slope": -0.0912292897295082,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 98,
+      "evaluable": true,
+      "p": 0.18,
+      "p_slope": 0.03943786889755953,
+      "p_top": 0.18,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.17,
+       -0.01
+      ],
+      "slope": -0.07555270162617558,
+      "top": -0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 99,
+      "evaluable": true,
+      "p": 0.479546345678581,
+      "p_slope": 0.20279357601673142,
+      "p_top": 0.479546345678581,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.02,
+       -0.02
+      ],
+      "slope": -0.10022623419112328,
+      "top": -0.02,
+      "rejected": false,
+      "passed": false
+     }
+    ],
+    "Q-T3": [
+     {
+      "panel": 0,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.07,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.07,
+       0.01
+      ],
+      "slope": -0.07684062743950097,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 1,
+      "evaluable": true,
+      "p": 0.985,
+      "p_slope": 0.235,
+      "p_top": 0.985,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.08,
+       0.03
+      ],
+      "slope": -0.07665259718351239,
+      "top": 0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 2,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.095,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.08,
+       0.01
+      ],
+      "slope": -0.09939416210021632,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 3,
+      "evaluable": true,
+      "p": 0.745,
+      "p_slope": 0.24204455172033335,
+      "p_top": 0.745,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.07,
+       0.1
+      ],
+      "slope": -0.060145764071912376,
+      "top": 0.1,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 4,
+      "evaluable": true,
+      "p": 0.965,
+      "p_slope": 0.18423689857117093,
+      "p_top": 0.965,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.09,
+       0.02
+      ],
+      "slope": -0.09850813199163574,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 5,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.22,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.09,
+       0.02
+      ],
+      "slope": -0.10088138427864149,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 6,
+      "evaluable": true,
+      "p": 0.855,
+      "p_slope": 0.331683473770784,
+      "p_top": 0.855,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.09,
+       0.21
+      ],
+      "slope": -0.030958102921273697,
+      "top": 0.21,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 7,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.19,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.08,
+       0.01
+      ],
+      "slope": -0.08294132832536906,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 8,
+      "evaluable": true,
+      "p": 0.6980339228675024,
+      "p_slope": 0.035,
+      "p_top": 0.6980339228675024,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.08,
+       0.01
+      ],
+      "slope": -0.10467443936209794,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 9,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.04,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.34,
+       0.08,
+       0.01
+      ],
+      "slope": -0.10993714182103574,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 10,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.8849453626923338,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.08,
+       0.55
+      ],
+      "slope": 0.07846497754326533,
+      "top": 0.55,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 11,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.045,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.38,
+       0.05,
+       0.01
+      ],
+      "slope": -0.1281851833102053,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 12,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.03,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.07,
+       0.01
+      ],
+      "slope": -0.10449359691268723,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 13,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.03,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.06,
+       0.01
+      ],
+      "slope": -0.09179290200675261,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 14,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.5776397801869688,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.08,
+       0.43
+      ],
+      "slope": 0.02715246765582377,
+      "top": 0.43,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 15,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.02,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.08,
+       0.01
+      ],
+      "slope": -0.07571229520909072,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 16,
+      "evaluable": true,
+      "p": 0.965,
+      "p_slope": 0.20527729338753437,
+      "p_top": 0.965,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.1,
+       0.03
+      ],
+      "slope": -0.0930591364588463,
+      "top": 0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 17,
+      "evaluable": true,
+      "p": 0.97,
+      "p_slope": 0.3034455494218484,
+      "p_top": 0.97,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.08,
+       0.01
+      ],
+      "slope": -0.08004457279248708,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 18,
+      "evaluable": true,
+      "p": 0.705,
+      "p_slope": 0.0038104788782224552,
+      "p_top": 0.705,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.08,
+       0.01
+      ],
+      "slope": -0.09367491850268089,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 19,
+      "evaluable": true,
+      "p": 0.985,
+      "p_slope": 0.4791198283048607,
+      "p_top": 0.985,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.34,
+       0.08,
+       0.36
+      ],
+      "slope": -0.006810865312774453,
+      "top": 0.36,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 20,
+      "evaluable": true,
+      "p": 0.905,
+      "p_slope": 0.21171275295844688,
+      "p_top": 0.905,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.23,
+       0.08,
+       0.01
+      ],
+      "slope": -0.07333108872343373,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 21,
+      "evaluable": true,
+      "p": 0.77,
+      "p_slope": 0.170403308600501,
+      "p_top": 0.77,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.08,
+       0.11
+      ],
+      "slope": -0.06853713803542003,
+      "top": 0.11,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 22,
+      "evaluable": true,
+      "p": 0.98,
+      "p_slope": 0.4385666122829994,
+      "p_top": 0.98,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.1,
+       0.3
+      ],
+      "slope": -0.01648907947072027,
+      "top": 0.3,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 23,
+      "evaluable": true,
+      "p": 0.935,
+      "p_slope": 0.065,
+      "p_top": 0.935,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.09,
+       0.01
+      ],
+      "slope": -0.0958487264569695,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 24,
+      "evaluable": true,
+      "p": 0.54,
+      "p_slope": 0.11287146964882455,
+      "p_top": 0.54,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.08,
+       0.0
+      ],
+      "slope": -0.09075283222888894,
+      "top": 0.0,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 25,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.6084091049009592,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.04,
+       0.49
+      ],
+      "slope": 0.03759598754623575,
+      "top": 0.49,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 26,
+      "evaluable": true,
+      "p": 0.905,
+      "p_slope": 0.25056087384886505,
+      "p_top": 0.905,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.41,
+       0.05,
+       0.19
+      ],
+      "slope": -0.08556003973771353,
+      "top": 0.19,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 27,
+      "evaluable": true,
+      "p": 0.74,
+      "p_slope": 0.07788145638436915,
+      "p_top": 0.74,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.11,
+       0.01
+      ],
+      "slope": -0.09872942894306608,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 28,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.155,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.1,
+       0.02
+      ],
+      "slope": -0.08542229395026243,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 29,
+      "evaluable": true,
+      "p": 0.985,
+      "p_slope": 0.05,
+      "p_top": 0.985,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.07,
+       0.01
+      ],
+      "slope": -0.09396824150070461,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 30,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.22,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.05,
+       0.03
+      ],
+      "slope": -0.0892276713794169,
+      "top": 0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 31,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.1,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.08,
+       0.01
+      ],
+      "slope": -0.08691462708842103,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 32,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.07,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.38,
+       0.09,
+       0.01
+      ],
+      "slope": -0.12442556628294138,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 33,
+      "evaluable": true,
+      "p": 0.9,
+      "p_slope": 0.035,
+      "p_top": 0.9,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.36,
+       0.09,
+       0.01
+      ],
+      "slope": -0.11822274856248441,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 34,
+      "evaluable": true,
+      "p": 0.755,
+      "p_slope": 0.035,
+      "p_top": 0.755,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.07,
+       0.01
+      ],
+      "slope": -0.10424055873527453,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 35,
+      "evaluable": true,
+      "p": 0.92,
+      "p_slope": 0.3113285968591513,
+      "p_top": 0.92,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.08,
+       0.19
+      ],
+      "slope": -0.040709162466970976,
+      "top": 0.19,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 36,
+      "evaluable": true,
+      "p": 0.94,
+      "p_slope": 0.5166462789218185,
+      "p_top": 0.94,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.22,
+       0.06,
+       0.26
+      ],
+      "slope": 0.0019818794349142684,
+      "top": 0.26,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 37,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.12,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.09,
+       0.02
+      ],
+      "slope": -0.07954518894450825,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 38,
+      "evaluable": true,
+      "p": 0.96,
+      "p_slope": 0.2895827970354635,
+      "p_top": 0.96,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.07,
+       0.19
+      ],
+      "slope": -0.05482896205022032,
+      "top": 0.19,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 39,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.09,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.07,
+       0.01
+      ],
+      "slope": -0.10193815002606671,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 40,
+      "evaluable": true,
+      "p": 0.935,
+      "p_slope": 0.07763787967440135,
+      "p_top": 0.935,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.09,
+       0.01
+      ],
+      "slope": -0.09730720341270088,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 41,
+      "evaluable": true,
+      "p": 0.935,
+      "p_slope": 0.095,
+      "p_top": 0.935,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.36,
+       0.1,
+       0.01
+      ],
+      "slope": -0.11712357772163623,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 42,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.36,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.06,
+       0.08
+      ],
+      "slope": -0.06610425847105489,
+      "top": 0.08,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 43,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.8381545679012274,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.23,
+       0.08,
+       0.47
+      ],
+      "slope": 0.06323296325101702,
+      "top": 0.47,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 44,
+      "evaluable": true,
+      "p": 0.985,
+      "p_slope": 0.48111267462437135,
+      "p_top": 0.985,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.07,
+       0.31
+      ],
+      "slope": -0.002612027906393665,
+      "top": 0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 45,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.23,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.07,
+       0.02
+      ],
+      "slope": -0.0942485079702683,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 46,
+      "evaluable": true,
+      "p": 0.95,
+      "p_slope": 0.195,
+      "p_top": 0.95,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.05,
+       0.02
+      ],
+      "slope": -0.09522660593918941,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 47,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.14,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.06,
+       0.01
+      ],
+      "slope": -0.09065785313376548,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 48,
+      "evaluable": true,
+      "p": 0.93,
+      "p_slope": 0.085,
+      "p_top": 0.93,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.07,
+       0.01
+      ],
+      "slope": -0.0895073556599111,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 49,
+      "evaluable": true,
+      "p": 0.99,
+      "p_slope": 0.175,
+      "p_top": 0.99,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.08,
+       0.02
+      ],
+      "slope": -0.10500399968296546,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 50,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.165,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.09,
+       0.03
+      ],
+      "slope": -0.07637549109502105,
+      "top": 0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 51,
+      "evaluable": true,
+      "p": 0.805,
+      "p_slope": 0.085,
+      "p_top": 0.805,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.09,
+       0.01
+      ],
+      "slope": -0.08205156578723004,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 52,
+      "evaluable": true,
+      "p": 0.8546624199075491,
+      "p_slope": 0.075,
+      "p_top": 0.8546624199075491,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.08,
+       0.01
+      ],
+      "slope": -0.10644664019362515,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 53,
+      "evaluable": true,
+      "p": 0.99,
+      "p_slope": 0.265,
+      "p_top": 0.99,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.23,
+       0.09,
+       0.02
+      ],
+      "slope": -0.06976767966696837,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 54,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.8658629284536399,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.07,
+       0.68
+      ],
+      "slope": 0.10451175553014805,
+      "top": 0.68,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 55,
+      "evaluable": true,
+      "p": 0.98,
+      "p_slope": 0.6272906148158759,
+      "p_top": 0.98,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.07,
+       0.39
+      ],
+      "slope": 0.022196886744941767,
+      "top": 0.39,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 56,
+      "evaluable": true,
+      "p": 0.7,
+      "p_slope": 0.1,
+      "p_top": 0.7,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.07,
+       0.01
+      ],
+      "slope": -0.08450018457910725,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 57,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.165,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.07,
+       0.01
+      ],
+      "slope": -0.09740799742636054,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 58,
+      "evaluable": true,
+      "p": 0.865,
+      "p_slope": 0.140254626298646,
+      "p_top": 0.865,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.08,
+       0.02
+      ],
+      "slope": -0.0893657983157402,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 59,
+      "evaluable": true,
+      "p": 0.88,
+      "p_slope": 0.135,
+      "p_top": 0.88,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.07,
+       0.01
+      ],
+      "slope": -0.08123842448270689,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 60,
+      "evaluable": true,
+      "p": 0.945,
+      "p_slope": 0.11,
+      "p_top": 0.945,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.08,
+       0.01
+      ],
+      "slope": -0.07847953811113807,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 61,
+      "evaluable": true,
+      "p": 0.975,
+      "p_slope": 0.380935887870811,
+      "p_top": 0.975,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.08,
+       0.19
+      ],
+      "slope": -0.037560359802254084,
+      "top": 0.19,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 62,
+      "evaluable": true,
+      "p": 0.8546624199075491,
+      "p_slope": 0.015,
+      "p_top": 0.8546624199075491,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.34,
+       0.1,
+       0.01
+      ],
+      "slope": -0.1101009002392595,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 63,
+      "evaluable": true,
+      "p": 0.655,
+      "p_slope": 0.04084492059666197,
+      "p_top": 0.655,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.1,
+       0.01
+      ],
+      "slope": -0.08716911612830537,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 64,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.28,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.09,
+       0.04
+      ],
+      "slope": -0.0804959060698304,
+      "top": 0.04,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 65,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.08,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.08,
+       0.01
+      ],
+      "slope": -0.0790479618091298,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 66,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.265,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.07,
+       0.03
+      ],
+      "slope": -0.09440791347063264,
+      "top": 0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 67,
+      "evaluable": true,
+      "p": 0.925,
+      "p_slope": 0.36710217722032334,
+      "p_top": 0.925,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.09,
+       0.22
+      ],
+      "slope": -0.03704348776662644,
+      "top": 0.22,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 68,
+      "evaluable": true,
+      "p": 0.72,
+      "p_slope": 0.2583288007878898,
+      "p_top": 0.72,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.05,
+       0.14
+      ],
+      "slope": -0.05836806165462368,
+      "top": 0.14,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 69,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.095,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.09,
+       0.02
+      ],
+      "slope": -0.09736966922589589,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 70,
+      "evaluable": true,
+      "p": 0.97,
+      "p_slope": 0.512863781492352,
+      "p_top": 0.97,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.06,
+       0.32
+      ],
+      "slope": 0.003795855798479656,
+      "top": 0.32,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 71,
+      "evaluable": true,
+      "p": 0.6339607658683379,
+      "p_slope": 0.06,
+      "p_top": 0.6339607658683379,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.26,
+       0.08,
+       0.02
+      ],
+      "slope": -0.08147542501127215,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 72,
+      "evaluable": true,
+      "p": 0.6281547807014422,
+      "p_slope": 0.02,
+      "p_top": 0.6281547807014422,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.36,
+       0.07,
+       0.01
+      ],
+      "slope": -0.11933458241379379,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 73,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.32004970562518104,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.33,
+       0.07,
+       0.1
+      ],
+      "slope": -0.08111352191638287,
+      "top": 0.1,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 74,
+      "evaluable": true,
+      "p": 0.92,
+      "p_slope": 0.155,
+      "p_top": 0.92,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.06,
+       0.02
+      ],
+      "slope": -0.10233377722190264,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 75,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.11,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.08,
+       0.01
+      ],
+      "slope": -0.09536285132849229,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 76,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.095,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.07,
+       0.01
+      ],
+      "slope": -0.07933874288472248,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 77,
+      "evaluable": true,
+      "p": 0.915,
+      "p_slope": 0.105,
+      "p_top": 0.915,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.36,
+       0.1,
+       0.01
+      ],
+      "slope": -0.11710339880263329,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 78,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.055,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.3,
+       0.06,
+       0.01
+      ],
+      "slope": -0.09813228014740549,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 79,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.08,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.08,
+       0.02
+      ],
+      "slope": -0.09084007441870262,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 80,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.11,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.09,
+       0.01
+      ],
+      "slope": -0.08510998013783731,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 81,
+      "evaluable": true,
+      "p": 0.37,
+      "p_slope": 0.07256445555085198,
+      "p_top": 0.37,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.07,
+       -0.1
+      ],
+      "slope": -0.12363459821337619,
+      "top": -0.1,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 82,
+      "evaluable": true,
+      "p": 0.99,
+      "p_slope": 0.115,
+      "p_top": 0.99,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.32,
+       0.08,
+       0.01
+      ],
+      "slope": -0.10343866722594192,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 83,
+      "evaluable": true,
+      "p": 0.79,
+      "p_slope": 0.03848318756478065,
+      "p_top": 0.79,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.1,
+       0.01
+      ],
+      "slope": -0.09986656348506984,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 84,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.6349863329402723,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.35,
+       0.06,
+       0.58
+      ],
+      "slope": 0.05170867865757414,
+      "top": 0.58,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 85,
+      "evaluable": true,
+      "p": 0.77,
+      "p_slope": 0.065,
+      "p_top": 0.77,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.1,
+       0.01
+      ],
+      "slope": -0.08661534275590352,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 86,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.12,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.09,
+       0.01
+      ],
+      "slope": -0.07916950572816699,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 87,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.09,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.1,
+       0.01
+      ],
+      "slope": -0.08461167998179875,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 88,
+      "evaluable": true,
+      "p": 0.87,
+      "p_slope": 0.08,
+      "p_top": 0.87,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.14,
+       0.01
+      ],
+      "slope": -0.0870946607186404,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 89,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.27,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.24,
+       0.06,
+       0.03
+      ],
+      "slope": -0.07172792236257865,
+      "top": 0.03,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 90,
+      "evaluable": true,
+      "p": 0.7072096509990033,
+      "p_slope": 0.008716600518748398,
+      "p_top": 0.7072096509990033,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.34,
+       0.07,
+       0.01
+      ],
+      "slope": -0.11213647221109113,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 91,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.8939794806955735,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.27,
+       0.06,
+       0.77
+      ],
+      "slope": 0.13340961602681978,
+      "top": 0.77,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 92,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.13,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.34,
+       0.06,
+       0.01
+      ],
+      "slope": -0.10933969923952856,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 93,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.5790052576518913,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.29,
+       0.08,
+       0.45
+      ],
+      "slope": 0.035381895999741036,
+      "top": 0.45,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 94,
+      "evaluable": true,
+      "p": 0.99,
+      "p_slope": 0.20695086235885934,
+      "p_top": 0.99,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.06,
+       0.02
+      ],
+      "slope": -0.09779803881399084,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 95,
+      "evaluable": true,
+      "p": 0.99,
+      "p_slope": 0.5002920717085967,
+      "p_top": 0.99,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.1,
+       0.31
+      ],
+      "slope": 6.473781862152984e-05,
+      "top": 0.31,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 96,
+      "evaluable": true,
+      "p": 0.995,
+      "p_slope": 0.205,
+      "p_top": 0.995,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.31,
+       0.07,
+       0.02
+      ],
+      "slope": -0.09651379023428516,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 97,
+      "evaluable": true,
+      "p": 0.355,
+      "p_slope": 0.035474982457746405,
+      "p_top": 0.355,
+      "conditions": {
+       "slope_declines_with_log_q": true,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.28,
+       0.07,
+       -0.14
+      ],
+      "slope": -0.1360968174800537,
+      "top": -0.14,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 98,
+      "evaluable": true,
+      "p": 0.985,
+      "p_slope": 0.17,
+      "p_top": 0.985,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.25,
+       0.08,
+       0.02
+      ],
+      "slope": -0.07685498371066948,
+      "top": 0.02,
+      "rejected": false,
+      "passed": false
+     },
+     {
+      "panel": 99,
+      "evaluable": true,
+      "p": 1.0,
+      "p_slope": 0.12,
+      "p_top": 1.0,
+      "conditions": {
+       "slope_declines_with_log_q": false,
+       "top_bin_upper_below_0": false
+      },
+      "beta_hat": [
+       0.35,
+       0.05,
+       0.01
+      ],
+      "slope": -0.11545080842522733,
+      "top": 0.01,
+      "rejected": false,
+      "passed": false
+     }
+    ]
+   }
+  }
+ },
+ "truth_by_size_bin": {
+  "Q-T1": {
+   "stock_days": 821,
+   "WB": {
+    "mean_beta_by_bin": [
+     0.3899764499565225,
+     -0.08497468247381615,
+     -0.28529898314464197
+    ],
+    "share_beta_le_0_by_bin": [
+     0.051625422963435,
+     0.7267359676300588,
+     0.9948030398074432
+    ]
+   },
+   "WB-floor0": {
+    "mean_beta_by_bin": [
+     0.39413243952137567,
+     0.037700398309910364,
+     0.00037325655758781623
+    ],
+    "share_beta_le_0_by_bin": [
+     0.051625422963435,
+     0.7267359676300588,
+     0.9948030398074432
+    ]
+   }
+  },
+  "Q-T3": {
+   "stock_days": 321,
+   "WB": {
+    "mean_beta_by_bin": [
+     0.40088603231264364,
+     0.0525165151745767,
+     -0.20441015472839544
+    ],
+    "share_beta_le_0_by_bin": [
+     0.028109378115908756,
+     0.4763388734821009,
+     0.9487574538066955
+    ]
+   },
+   "WB-floor0": {
+    "mean_beta_by_bin": [
+     0.4024476486315374,
+     0.08507810255634567,
+     0.007309388730533782
+    ],
+    "share_beta_le_0_by_bin": [
+     0.028109378115908756,
+     0.4763388734821009,
+     0.9487574538066955
+    ]
+   }
+  }
+ },
+ "complete": true
+}
