@@ -43,6 +43,10 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The phase 5 write-guard test snapshots the registration tags (git show-ref --tags), and the default
+          # shallow checkout fetches no tags, so the test fails. Fetch full history with tags.
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y ninja-build zlib1g-dev
