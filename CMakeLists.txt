@@ -79,6 +79,18 @@ add_executable(itch-trades tools/itch_trades.cpp)
 target_link_libraries(itch-trades PRIVATE itchbook::core)
 itchbook_set_warnings(itch-trades)
 
+# M6: hypothetical passive orders in the L3 replay. Lives in m6/ because the
+# frozen Research 3 drivers refuse any new file under tools/.
+add_executable(itch-passive m6/itch_passive.cpp)
+target_link_libraries(itch-passive PRIVATE itchbook::core)
+itchbook_set_warnings(itch-passive)
+add_executable(itch-slice m6/itch_slice.cpp)
+target_link_libraries(itch-slice PRIVATE itchbook::core)
+itchbook_set_warnings(itch-slice)
+add_executable(itch-lone m6/itch_lone.cpp)
+target_link_libraries(itch-lone PRIVATE itchbook::core)
+itchbook_set_warnings(itch-lone)
+
 if(ITCHBOOK_BUILD_TESTS OR ITCHBOOK_BUILD_BENCH)
   include(Dependencies)
 endif()

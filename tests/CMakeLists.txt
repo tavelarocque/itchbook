@@ -9,6 +9,8 @@ add_executable(itchbook_tests
   test_lob.cpp
   test_price_location.cpp
   test_tape.cpp
+  test_passive.cpp
+  test_lone.cpp
 )
 target_include_directories(itchbook_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(itchbook_tests PRIVATE itchbook::core GTest::gtest_main rapidcheck rapidcheck_gtest Threads::Threads)
@@ -36,5 +38,16 @@ if(Python3_FOUND)
   add_test(NAME tape_matches_python_reference
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/itchref/tape_crosscheck.py
             --itch-trades $<TARGET_FILE:itch-trades> --synthetic 30000
+  )
+  add_test(NAME passive_matches_python_reference
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/m6/ref/crosscheck.py
+            --itch-passive $<TARGET_FILE:itch-passive> --synthetic 40000
+  )
+  add_test(NAME lone_matches_python_reference
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/m6/ref/loneref.py
+            --itch-lone $<TARGET_FILE:itch-lone> --synthetic 40000
+  )
+  add_test(NAME lone_fates_by_hand
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/m6/lone_fates.py --self-test
   )
 endif()
