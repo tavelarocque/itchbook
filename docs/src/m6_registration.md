@@ -1,6 +1,6 @@
-# Registration draft: do short-horizon forecasts survive being filled?
+# Pre-registration: do short-horizon forecasts survive being filled?
 
-_DRAFT of 23 December 2026, for Tave La Rocque to review and submit. Not registered. Items in [square brackets] are filled in at the freeze. The design and the reasons behind each choice are in `docs/src/m6_passive.md`, called "the design" below. Where the two differ, this document decides._
+_Tave La Rocque. Frozen on 23 December 2026 at the tag `m6-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The design and the reasons behind each choice are in `docs/src/m6_passive.md`, called "the design" below. Where the two differ, this document decides._
 
 ## 1. Questions
 
@@ -42,13 +42,21 @@ NASDAQ TotalView-ITCH 5.0, full-day files from NASDAQ's public server, `emi.nasd
 | `itch50_05_15.gz` | Friday 15 May 2026 |
 | `itch50_05_18.gz` | Monday 18 May 2026 |
 
-The May files carry no year. It is inferred from their posting date of 9 June 2026 and from 18 May 2025 having been a Sunday. The first check after download compares the day's last SPY trade before 16:00 with a published closing price for 2026. If a file is from another year, it is dropped.
+The May files carry no year. It is inferred from their posting date of 9 June 2026 and from 18 May 2025 having been a Sunday. The first check after download compares the day's last SPY trade before 16:00 with the published closing price for that date in 2026. If they differ by more than 0.5%, the file is taken to be from another year and is dropped.
 
 15 May 2026 is the third Friday of the month, when monthly options expire. It is kept, and this is stated now so that it cannot be used later to explain a result away.
 
 **Stocks.** The twenty names of the earlier forecasting milestone: SPY, AMD, AAPL, MSFT, NVDA, META (then FB), QQQ, BABA, MU, TSLA, AMZN, T, QCOM, INTC, IWM, TQQQ, CRON, EBAY, VZ, SBUX. A name that is not in a day's stock directory is dropped for that day. No name is replaced.
 
-**Dropping a day.** A day is dropped only if its file cannot be downloaded intact, fails the parser or book integrity checks, is from the wrong year, or lacks continuous trading from 9:30 to 16:00. These checks use no simulated order. A day is never dropped for its results. If four days remain, the study goes ahead with the t value for four. If fewer remain, V and D are reported without verdicts.
+**Dropping a day.** A day is dropped only if one of these is true:
+
+- the file fails `gzip -t` after a second download;
+- it is from another year, by the check above;
+- `itch-stats` finds the stream truncated, or finds messages of unknown type or wrong length that a disclosed parser fix does not explain;
+- `itch-book` counts more than one orphan or anomaly per 100,000 messages (any at all are reported);
+- NASDAQ's start and end of market hours events are missing or are not at 9:30 and 16:00, or trading was halted across the whole market between them.
+
+These checks use no simulated order. A day is never dropped for its results. If four days remain, the study goes ahead with the t value for four. If fewer remain, V and D are reported without verdicts.
 
 **Reserved days.** Nine other days, 2021 to 2026, are promised to a separate registered study. They are not used here.
 
@@ -134,7 +142,7 @@ All with 95% intervals and no verdict, apart from the profit statement.
 
 ## 10. Procedure
 
-1. The code is committed and tagged [tag, commit hash]. This document is registered with that hash.
+1. The code and this document are committed and tagged `m6-prereg-freeze-v1`. This document is registered with the commit's hash.
 2. The files are downloaded, and their sizes and SHA-256 hashes are written to `m6/manifest.tsv` and committed before any order is simulated.
 3. The checks in section 3 are run.
 4. `m6/run_day.py` runs once for each day, then `m6/analyse.py --rebates 2026` once on all days kept.

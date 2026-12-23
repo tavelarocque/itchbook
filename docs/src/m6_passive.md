@@ -1,6 +1,6 @@
 # M6: Do the forecasts survive being filled?
 
-_itchbook design document, milestone 6. DRAFT of 23 December 2026. Nothing here is registered yet. The simulator was built and checked the same day, on days already used by earlier studies. The second question was rewritten later that day, after a test on real orders (section 4) showed that the fill rule matters far more than the queue model. The analysis code was then written and committed, and the pilot on the eight old days was run after that. Its results are in section 11. The closest papers were then read, and Q2 was put more plainly. The five clean days have not been downloaded. The registration is drafted in `docs/src/m6_registration.md`, and section 13 lists what has been decided._
+_itchbook design document, milestone 6. 23 December 2026. The plan was frozen that day at the tag `m6-prereg-freeze-v1` and has not yet been submitted for registration. The simulator was built and checked the same day, on days already used by earlier studies. The second question was rewritten later that day, after a test on real orders (section 4) showed that the fill rule matters far more than the queue model. The analysis code was then written and committed, and the pilot on the eight old days was run after that. Its results are in section 11. The closest papers were then read, and Q2 was put more plainly. The five clean days have not been downloaded. The registration text is `docs/src/m6_registration.md`, and section 13 lists what has been decided._
 
 ## 1. The question
 
@@ -457,7 +457,7 @@ The times are estimates of working time, mostly review. The machine time per ful
 
 | Stage | Work | Estimate | Stop point |
 |---|---|---|---|
-| 0 | Settle section 13, finish the literature search: **done 23 December**. Register the plan: **drafted** | before 2 January | Plan registered, or M6 dropped. |
+| 0 | Settle section 13, finish the literature search: **done 23 December**. Register the plan: **frozen, to be submitted** | before 2 January | Plan registered, or M6 dropped. |
 | 1 | Simulator, Python reference, property tests, planted bugs, shadow test, real-order check of the fill rules, sweep rule, analysis code and its tests: **all done 23 December** | 1 to 2 days | All checks pass, or no further. Old days only. |
 | 2 | Pilot on the eight old days: fill rates, scale check, placebo, power rule: **done 23 December** | | **Go**, for both V and D. |
 | 3 | Freeze and tag. Download five days, verify, one run | 1 day, plus the download | Results exist. Nothing changes after this. |
@@ -479,7 +479,7 @@ Decided on 23 December 2026, before any M6 profit figure:
 - **DeepLOB:** left out of the registered study. Its saved forecasts are a quarter second off M6's decision times.
 - **Two predictions to register.** The pilot suggested them, so on the old days they prove nothing. On the clean days they can fail. (a) Orders on ridge's side are filled less often than orders on the other side. (b) Sweeps that a later trade proves have a worse mean y than sweeps that none does. Each holds if its 95% interval is entirely below zero. They are outside the two confirmatory tests.
 
-Still open: review and submission of the registration.
+Still open: submission of the registration.
 
 ## 14. Questions to expect
 
