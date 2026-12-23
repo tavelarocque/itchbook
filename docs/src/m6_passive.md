@@ -1,6 +1,6 @@
 # M6: Do the forecasts survive being filled?
 
-_itchbook design document, milestone 6. DRAFT of 23 December 2026. Nothing here is registered yet. The simulator was built and checked the same day, on days already used by earlier studies. The second question was rewritten later that day, after a test on real orders (section 4) showed that the fill rule matters far more than the queue model. The analysis code was then written and committed, and the pilot on the eight old days was run after that. Its results are in section 11. The five clean days have not been downloaded. Section 13 lists what has been decided and what is still open._
+_itchbook design document, milestone 6. DRAFT of 23 December 2026. Nothing here is registered yet. The simulator was built and checked the same day, on days already used by earlier studies. The second question was rewritten later that day, after a test on real orders (section 4) showed that the fill rule matters far more than the queue model. The analysis code was then written and committed, and the pilot on the eight old days was run after that. Its results are in section 11. The closest papers were then read, and Q2 was put more plainly. The five clean days have not been downloaded. The registration is drafted in `docs/src/m6_registration.md`, and section 13 lists what has been decided._
 
 ## 1. The question
 
@@ -17,7 +17,7 @@ It will not carry over unchanged. M5 measured its edge over every decision, and 
 "Does it make money" is therefore the wrong primary question. It bundles a stable quantity, how filling selects against a forecast, with unstable ones: the fee tier, the exit rule, and whether a model trained in 2019 still works. M6 asks two narrower questions that the data can address, and reports profit as a secondary result.
 
 - **Q1, survival.** Among orders that are filled, how much better do orders on the forecast's side do than orders posted with no forecast?
-- **Q2, the fill rule.** A backtest has to decide when an order that never existed would have traded. How much does the answer change between a rule that counts only fills proved by a later trade, and a rule checked against what happened to real orders?
+- **Q2, the fill rule.** A backtest has to decide when an order that never existed would have traded. How much does the answer depend on that choice? The main comparison is between a rule that counts only fills proved by a later trade and a rule checked against what happened to real orders. Two other rules from published work are reported beside it.
 
 Q2 was first about the queue: how much an L2 queue model distorts the result. The first fill counts all but answered that. At this horizon the L2 model invents only 2 to 3% of its fills, while 27 to 40% of the fills made with the true queue depend on the choice of fill rule. The L2 comparison is kept as a secondary check.
 
@@ -40,15 +40,31 @@ The basic effect is established, so M6 must not present it as a discovery.
 - **Fills are adversely selected.** DeLise, *The Negative Drift of a Limit Order Fill* ([arXiv 2407.16527](https://arxiv.org/abs/2407.16527)), models and measures it. *The Market Maker's Dilemma* ([arXiv 2502.18625](https://arxiv.org/abs/2502.18625)) placed real orders on Binance's Bitcoin perpetual and found that likelier fills have worse returns, that fills at the back of the queue are generally worse than fills at the front, and that quoting with no signal lost money.
 - **Queue position has a price.** Moallemi and Yuan, [*A Model for Queue Position Valuation*](https://drupalgsb-test.paas.cc.columbia.edu/sites/default/files-efs/pubfiles/25461/queue-value-2016.pdf), find that a good position can be worth about as much as the spread, partly because adverse selection grows with queue position.
 - **Signals can help placement.** Lehalle and Mounjid ([arXiv 1610.00261](https://arxiv.org/abs/1610.00261)) use book imbalance to control a limit order, and show that latency erodes the gain.
-- **Hypothetical orders in an L3 replay are not new.** *Model-Free Passive Execution via Order-Level Shadowing* ([arXiv 2609.18019](https://arxiv.org/abs/2609.18019)) does this on 2025 E-mini S&P futures.
+- **Hypothetical orders in an L3 replay are not new.** *Model-Free Passive Execution via Order-Level Shadowing* ([arXiv 2609.18019](https://arxiv.org/abs/2609.18019)) does this on E-mini S&P futures.
 - **L2 queue error is not new either.** Besides M4, *Online Queue-Position Estimation from Level-2 Order Books Using Level-3 Supervision* ([arXiv 2612.36065](https://arxiv.org/abs/2612.36065), December 2026) measures it on 71 US stocks. It reports position error, not simulated fills or profit, and calls economic evaluation future work.
-
-- **The closest work to Q1.** *The Market Maker's Dilemma* also tried posting on the side its imbalance signal favoured. After fees that lost slightly more per trade than quoting both sides with no signal (-0.47 against -0.43 basis points). The signal's good calls were mostly the orders that never filled. *When to Make, Take, or Wait* ([arXiv 2612.21155](https://arxiv.org/abs/2612.21155), December 2026) asks almost the same question for Treasury futures, but is a research design: it states that historical profitability remains unmeasured. *Adverse Selection and Fill Timing in Limit Orders* ([arXiv 2612.12087](https://arxiv.org/abs/2612.12087), December 2026) simulates orders at the touch in twelve NASDAQ stocks and predicts which fills will be toxic. It does not test whether a price forecast survives filling.
-- **The fill rule in common use.** The open-source backtester hftbacktest [documents its conditions](https://hftbacktest.readthedocs.io/en/latest/order_fill.html). A resting buy is filled when the best ask comes down to its price, wherever it stands in the queue. That is this document's lock rule without the queue condition.
-- **The closest work to Q2.** *Market Simulation under Adverse Selection* ([arXiv 2409.12721](https://arxiv.org/abs/2409.12721), 2024) argues, on four CME futures, that simulations which ignore adverse fills flatter a market-making strategy. That is the idea behind D. Its abstract does not say that the fills were checked against real orders. Treating execution and cancellation as competing outcomes for real orders, as section 4 does, is also established: see Chakrabarty and others, *A Competing Risk Analysis of Executions and Cancellations in a Limit Order Market* ([2006](https://doi.org/10.2139/ssrn.934785)).
+- **The closest work to Q1.** *The Market Maker's Dilemma* also tried posting on the side its imbalance signal favoured. Counting the maker rebate, that lost slightly more per trade than quoting both sides with no signal (-0.47 against -0.43 basis points). The authors give the reason: such orders nearly always miss the favourable moves, and fill mostly when the signal is wrong. That is the effect Q1 measures. M6 adds other markets, a true queue and a plan fixed in advance, and not the idea.
+- **The closest work to Q2.** *When to Make, Take, or Wait* ([arXiv 2612.21155](https://arxiv.org/abs/2612.21155), December 2026) proposes the same comparison for Treasury futures: hold the policy fixed and vary the replay's fill assumptions, from trade-through to a queue replay. It is a design. Its only results come from a simulation, and it says that historical profitability remains unmeasured. DeLise compares three simple fill rules with a commercial simulator on one day, and finds that the rules which ignore adverse price moves earn far more than the simulator does. *Market Simulation under Adverse Selection* ([arXiv 2409.12721](https://arxiv.org/abs/2409.12721), 2024) makes a similar point on four CME futures. Neither checks a rule against real orders in the data. So the question in Q2 is not new. The check on real orders, and the size of the effect with a true queue, may be.
+- **Earlier work on real orders.** Treating execution and cancellation as competing outcomes for real orders, as section 4 does, is established: see Chakrabarty and others, *A Competing Risk Analysis of Executions and Cancellations in a Limit Order Market* ([2006](https://doi.org/10.2139/ssrn.934785)).
 - **The closest work on L2 error.** *Same Book, Different Fills* ([arXiv 2609.13597](https://arxiv.org/abs/2609.13597), September 2026) shows, on two Tokyo stocks, that changing only the assumed source of cancellations moves execution cost by 0.4 to 1.0 basis points. It had no order-level data, so it compares assumptions with each other and not with the truth.
 
-What remains open, as far as this search found: whether a forecast's edge survives being filled, measured on NASDAQ stocks with the true queue, and what the fill rule itself is worth once it is checked against real orders. A short second search, on alphaXiv and OpenAlex, found no paper that tests a simulator's fill rule on real orders left alone at the best price. It read abstracts only, so that is not yet a claim that the test is new. The first search covered arXiv, OpenAlex and the web on 23 December 2026. Most of these papers were read through extracts and summaries.
+### Which fill rules people use
+
+Before registering Q2 I checked whether anyone uses a rule that counts only proved fills. If nobody did, D would compare a sensible rule with one that no one would choose. The rules differ a great deal from one another.
+
+| Rule | Found in | Nearest rule here |
+|---|---|---|
+| A later trade must reach an order behind V | kaspar-hft, the simulator behind [arXiv 2609.18019](https://arxiv.org/abs/2609.18019) | **strict** (rule 1 of its two) |
+| The best ask comes down to V's price, a trade prints beyond it, or V is first and a trade prints at it | hftbacktest, [documentation](https://hftbacktest.readthedocs.io/en/latest/order_fill.html) | **lock**, without its queue condition |
+| The queue ahead reaches zero | *Adverse Selection and Fill Timing in Limit Orders* ([arXiv 2612.12087](https://arxiv.org/abs/2612.12087), December 2026), on twelve NASDAQ stocks | **front**, below |
+| Every adverse price move fills the order, and other fills arrive at a fixed rate | DeLise | none, it has no queue |
+
+So proof-only fills are a real choice and not a straw man, though I found one simulator that uses them and cannot say how common they are. The opposite choice is also in print. Section 4 says that reaching the front of the queue is not a fill, and the third row counts it as one. M6 therefore reports that rule too, as **front**: an order counts as filled in full if nothing is ahead of it when its five seconds end. None of these sources reports a test of its rule on real orders in the feed. DeLise says that many simulated fills were compared with live ones and that prices were close, without giving figures.
+
+### How the sources were read
+
+2409.12721 was read in full. For 2502.18625, 2407.16527, 2612.12087 and 2609.18019 the methods, the fill rules and the main results were read, and appendices or later discussion were skimmed. For 2612.21155 and 2609.13597 the main pages were read as extracts. The others were read through abstracts and summaries. The searches covered arXiv, alphaXiv, OpenAlex and the web on 23 December 2026. They found no paper that tests a simulator's fill rule on real orders left alone at the best price. That is not proof that none exists.
+
+What remains open, as far as these searches found: whether a forecast's edge survives being filled on NASDAQ stocks with the true queue, and how much the fill rule is worth once it is checked against real orders.
 
 The Binance result matters for expectations. If it carries over, V would be near zero or negative.
 
@@ -89,11 +105,12 @@ Both rule sets are defined in section 4. Strict counts a fill only when a later 
 ### Secondary metrics
 
 - **Net ticks per filled share and per posted order**, exiting by crossing the spread at h and paying the taker fee. This is the answer to "does it make money".
-- **Fill rate**, and precision and recall of L2 fills as in M4.
+- **Fill rate** under each rule set.
 - **The L2 error:** mean m under the uniform L2 model's fills minus mean m under L3 fills, both under the lock rules. This was the original D. It is expected to be small.
 - **The disputed fills:** the same difference between the lock rules and the checked rules. Section 4 could not settle which is right there.
+- **The front error:** mean m when reaching the front counts as a fill, minus mean m under the checked rules. With D it shows the range covered by rules in use.
+- **Two predictions** (section 13): the fill gap, which is the fill rate on ridge's side minus the rate on the other side, and the proof gap, which is mean y over sweeps that the strict rules also fill minus mean y over sweeps they do not.
 - **Missed moves:** mean y over unfilled orders (section 5).
-- DeepLOB in place of ridge, and every other L2 model in place of uniform.
 
 ## 4. The fill model
 
@@ -202,9 +219,10 @@ All three are also split by shares ahead at entry, since M4 and the literature b
 |---|---|---|---|
 | No signal | both sides, every decision | L3, checked rules | reference for V and D |
 | Ridge on multi-level OFI | the side ridge favours | L3 | **V** |
-| DeepLOB | the side DeepLOB favours | L3 | secondary |
+| DeepLOB | the side DeepLOB favours | L3 | left out of the registered study |
 | No signal | both sides, every decision | L3, strict rules | **D** |
-| No signal, ridge, DeepLOB | as above | all eight M4 L2 models | secondary |
+| No signal | both sides, every decision | the uniform M4 L2 model | secondary |
+| No signal | both sides, every decision | L3, front rule | secondary |
 | Random side | one side at random, fixed seed | L3 | placebo, V must be near zero |
 | Oracle | the side that will be right | L3 | upper bound |
 
@@ -216,7 +234,7 @@ Ridge is the primary signal and not DeepLOB. On M5's one-tick decisions they are
 
 **The intercept.** M5 saved ridge's coefficients but not its intercepts, so the frozen model could not be applied to a new day. The intercepts were recovered from M5's saved predictions (`m6/ridge_intercepts.json`). With them, `m6/forecast.py` reproduces every saved prediction on all 140 symbol-days to within 0.000002 ticks.
 
-**DeepLOB is not ready.** M5 saved its forecasts a quarter second off M6's decision times. Using it here means running the saved network again at the right times. It is a secondary arm, so this can wait until after stage 2.
+**DeepLOB is not ready.** M5 saved its forecasts a quarter second off M6's decision times. Using it here means running the saved network again at the right times. It is left out of the registered study.
 
 **The gate.** Before V is read, check that ridge still forecasts: its unconditional five-second edge on the new days must have a 95% interval above zero. If it fails, V is declared uninformative, because an edge that no longer exists cannot be said to survive or not. D is unaffected.
 
@@ -345,7 +363,7 @@ The rule from M1 to M4 stands: every layer is checked against something it canno
 - give the L2 arm the L3 count;
 - treat a level emptied by cancellations as a sweep.
 
-The analysis has its own set, `m6/planted_bugs_analysis.py`, with twenty-five bugs. Among them are the wrong sign of y for sells, a rebate paid on unfilled orders, forecasts shifted one row into the future, a depth scale that sees the whole day, and the rebates of NASDAQ-listed and other stocks swapped.
+The analysis has its own set, `m6/planted_bugs_analysis.py`, with twenty-nine bugs. Among them are the wrong sign of y for sells, a rebate paid on unfilled orders, forecasts shifted one row into the future, a depth scale that sees the whole day, and the rebates of NASDAQ-listed and other stocks swapped.
 
 **Checks on the statistics.** The random-side placebo must give V near zero on the old days. A synthetic day with a known planted V must give it back. The whole analysis runs end to end on synthetic days before it touches a real one.
 
@@ -371,7 +389,7 @@ The simulator checks use 30 December 2019 and 30 January 2020. The real-order ch
 
 The gate was 97%. The test shows that the simulated queue reaches zero exactly when the exchange reaches that place in line. It does not test the other rules, because the real order is always there to take the trade, and it cannot test how others would have reacted to an extra order. Separately, 373 and 469 of the followed orders were hit by C messages, which by design never fill V, so the simulator slightly under-fills.
 
-- **The analysis code** (`m6/forecast.py`, `m6/analyse.py`), tested on synthetic days only. A second version in plain Python, `m6/ref/analyseref.py`, recomputes every metric one order at a time and agrees to nine decimals. On days with a planted answer, the known V and D come back: over sixteen fresh days, a planted V of 0.2787 was found as 0.2775 and a planted D of 0.0375 as 0.0374. With no planted edge V is near zero, and the random side always is. Changing the data after a decision never changes its forecast. 25 of 25 planted bugs are caught. All of this was done before the code met a real day.
+- **The analysis code** (`m6/forecast.py`, `m6/analyse.py`), tested on synthetic days only. A second version in plain Python, `m6/ref/analyseref.py`, recomputes every metric one order at a time and agrees to nine decimals. On days with a planted answer, the known V and D come back: over sixteen fresh days, a planted V of 0.2787 was found as 0.2775 and a planted D of 0.0375 as 0.0374. With no planted edge V is near zero, and the random side always is. Changing the data after a decision never changes its forecast. 25 of 25 planted bugs are caught. All of this was done before the code met a real day. The front rule and the two predictions were added after the pilot, with planted answers of their own and four more planted bugs. One of the four was missed at first and a test was added for it, so the count is now 29 of 29.
 
 **What the fill counts show.** These are simulated orders at one-tick decisions, primary settings. No profit was looked at. The first two days are the ones the rules were designed on.
 
@@ -407,7 +425,7 @@ Run once on the eight old days, after the analysis code was committed (`6cae0bc`
 
 **On these days the edge does not survive being filled.** An average fill comes with a mid move of 1.02 ticks against the order. On ridge's side it is 1.03, and on the other side 1.02. The forecast says nothing about how bad a fill will be.
 
-**It does say how likely a fill is.** Over all eight days, orders on ridge's side were filled 25.7% of the time, and orders on the other side 36.0%. So the forecast's edge is real, and it sits in the orders that do not fill. This is what *The Market Maker's Dilemma* reported for Bitcoin. Per posted order ridge's side loses 0.376 ticks and quoting both sides loses 0.423, so the signal reduces the damage without ever earning.
+**It does say how likely a fill is.** Over all eight days, orders on ridge's side were filled 25.7% of the time, and orders on the other side 36.0%. So the forecast's edge is real, and it sits in the orders that do not fill. This is what *The Market Maker's Dilemma* reported for Bitcoin. On the four days used for V, ridge's side loses 0.376 ticks per posted order and quoting both sides loses 0.423, so the signal reduces the damage without ever earning.
 
 **D has the opposite sign to my prediction.** I expected the strict rules to flatter a strategy, because they leave out fills made as the level breaks. The breakdown shows why that was wrong.
 
@@ -418,7 +436,20 @@ Run once on the eight old days, after the analysis code was committed (`6cae0bc`
 | A sweep, and a later trade proved it | 9.3 | -1.37 |
 | A sweep that no later trade ever proved | 7.0 | -0.44 |
 
-The strict rules wait for a later trade to prove the fill. That proof comes mainly when the price keeps moving against the order. When the price recovers, no proof comes and the fill is never counted. So asking for proof keeps the bad sweeps and drops the milder ones. It uses what happens after the fill to decide whether there was a fill, which is a form of look-ahead. Per filled share the strict rules look 0.18 ticks too bad. Per posted order they look better than the checked rules (-0.360 against -0.423), because they miss some losing fills altogether. Both numbers are wrong, in opposite directions.
+The strict rules wait for a later trade to prove the fill. That proof comes mainly when the price keeps moving against the order. When the price recovers, no proof comes and the fill is never counted. So asking for proof keeps the bad sweeps and drops the milder ones. It uses what happens after the fill to decide whether there was a fill, which is a form of look-ahead. Per filled share the strict rules look 0.18 ticks too bad. Per posted order they look better than the checked rules (-0.360 against -0.420), because they miss some losing fills altogether. Neither number is what a better-supported rule gives, and they err in opposite directions.
+
+**How far apart the rules are.** The front rule was added after the pilot, so this table is exploratory twice over. It covers the eight old days, at one-tick spreads, for orders on both sides. Net is after crossing to exit. The interval for strict is at 97.5% and the others at 95%. Every day is in `m6/results/pilot_fill_rules.tsv`, and the independent version agrees on the two days it was run on.
+
+| Rule | Filled, percent | Mean y | m, compared with checked | Net per posted order |
+|---|---|---|---|---|
+| Strict | 23.8 | -1.20 | -0.181 [-0.190, -0.172] | -0.360 |
+| **Checked** | 30.9 | -1.02 | 0 | -0.420 |
+| Lock | 35.4 | -0.97 | +0.055 [0.023, 0.087] | -0.450 |
+| Front | 42.3 | not computed | +0.338 [0.283, 0.393] | not computed |
+
+From strict to front the average fill changes by 0.52 ticks. That is about the half tick a passive order earns at a one-tick spread, so the choice of rule can hide or invent the whole reward. The lock rule, the closest to hftbacktest's, differs from checked by less than 0.10. The large errors are at the two ends: demanding proof, and accepting position. The front rule looks better because some orders reach the front and are never traded with, and those are mostly the ones where the price then moved their way.
+
+**The two predictions on the old days.** The fill gap is -10.3 points [-10.7, -9.9] and the proof gap is -0.96 ticks [-1.08, -0.83]. Both suggested themselves in these data, so only the clean days can test them.
 
 ## 12. Stages
 
@@ -426,7 +457,7 @@ The times are estimates of working time, mostly review. The machine time per ful
 
 | Stage | Work | Estimate | Stop point |
 |---|---|---|---|
-| 0 | Settle section 13, finish the literature search, register the plan | 2 to 3 days, before 2 January | Plan registered, or M6 dropped. No code. |
+| 0 | Settle section 13, finish the literature search: **done 23 December**. Register the plan: **drafted** | before 2 January | Plan registered, or M6 dropped. |
 | 1 | Simulator, Python reference, property tests, planted bugs, shadow test, real-order check of the fill rules, sweep rule, analysis code and its tests: **all done 23 December** | 1 to 2 days | All checks pass, or no further. Old days only. |
 | 2 | Pilot on the eight old days: fill rates, scale check, placebo, power rule: **done 23 December** | | **Go**, for both V and D. |
 | 3 | Freeze and tag. Download five days, verify, one run | 1 day, plus the download | Results exist. Nothing changes after this. |
@@ -443,12 +474,12 @@ Decided on 23 December 2026, before any M6 profit figure:
 - **Q2 and the fill rule:** Q2 asks what the fill rule is worth, and the checked rules are primary. Decided after the real-order check, and before any profit figure.
 - **M5's text:** corrected, so that the one-tick cost is compared with the one-tick edge.
 
-Still open before registration:
+- **The disputed fills:** both extremes are reported, and neither is picked. After a cancellation the real rate is only known to lie between about 23 and 36%.
+- **Horizon and size:** 5 seconds and 100 shares. Both are reasoned choices and not derived ones, and the results depend on them.
+- **DeepLOB:** left out of the registered study. Its saved forecasts are a quarter second off M6's decision times.
+- **Two predictions to register.** The pilot suggested them, so on the old days they prove nothing. On the clean days they can fail. (a) Orders on ridge's side are filled less often than orders on the other side. (b) Sweeps that a later trade proves have a worse mean y than sweeps that none does. Each holds if its 95% interval is entirely below zero. They are outside the two confirmatory tests.
 
-1. **The disputed fills.** After a cancellation the real rate is only known to lie between about 23 and 36%. The plan is to report both extremes, not to pick one.
-2. **The 5-second horizon and 100-share size.** Both are reasoned choices, not derived ones, and the counts above depend on them.
-3. **Two predictions to register.** The pilot suggested them, so on the old days they prove nothing. On the clean days they can fail. (a) Orders on ridge's side are filled less often than orders on the other side. (b) Sweeps that a later trade proves have a worse mean y than sweeps that none does. Both would be descriptive, outside the two confirmatory tests.
-4. **Reading.** Full reads of the papers in section 2, starting with 2409.12721, and a wider search for earlier tests of fill rules on real orders, before anything is cited or claimed in public.
+Still open: review and submission of the registration.
 
 ## 14. Questions to expect
 
@@ -458,9 +489,13 @@ Still open before registration:
 
 *You predicted the wrong sign for D. What did you learn?* That a fill rule can look ahead. Waiting for a later trade to prove a fill keeps the fills after which the price kept falling, and drops the ones after which it recovered.
 
+*Does anyone use the strict rule?* Yes. The simulator behind a 2026 paper on E-mini futures fills an order only when a later trade reaches an order behind it. I found one case and do not claim it is common.
+
+*Has this comparison been done before?* The idea has been proposed, for Treasury futures, and simpler versions have been run against a commercial simulator. What I add is a rule checked on real orders, and a measured size.
+
 *Where did the forecast's edge go?* Into the orders that never filled. The forecast lowers the chance of being filled from 36% to 26%, and does not make the fills it gets any better.
 
-*Why does reaching the front of the queue not count as a fill?* Because being first means being next, not being traded with. The level can sit there until the order expires. Counting it as a fill is the most common way a passive backtest flatters itself.
+*Why does reaching the front of the queue not count as a fill?* Because being first means being next, not being traded with. The level can sit there until the order expires. A recent paper on NASDAQ stocks does count it. On the old days that makes the average fill look 0.34 ticks better.
 
 *How do you know your simulated fills are right?* In two ways. Where a real order stood right behind the simulated one, both filled at the same message 99.9% of the time. And the rule that needs an inference, being taken by the trade that empties the level, was tested on real orders in the same place: 98% of them traded, most at the same nanosecond.
 

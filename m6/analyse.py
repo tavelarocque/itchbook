@@ -69,7 +69,8 @@ class StockDay:
     usable: np.ndarray  # trading with a valid quote at both moments
     shares: np.ndarray
     ahead: np.ndarray  # (n, 2)
-    filled: dict[str, np.ndarray]  # rule -> (n, 2) shares; also "uniform", the L2 arm
+    filled: dict[str, np.ndarray]  # rule -> (n, 2) shares; also "uniform", the L2 arm, and "front"
+    swept: np.ndarray  # (n, 2) the first checked fill was a sweep
     after: dict[str, np.ndarray]  # mark-out -> (n, 2) mid after the first checked fill, minus the mid before it
     signal: np.ndarray
 
@@ -111,6 +112,11 @@ def read_day(d: Path, day: str, signal: str, rebates: dict[str, float]) -> list[
 
         filled = {r: pair(f"{r}_filled") for r in RULES}
         filled["uniform"] = pair("l2_uniform_filled")
+        # The front rule calls an order filled once nothing is ahead of it. The queue ahead never grows, so
+        # that has happened if and only if it is empty when the order ends.
+        rested = rows["status"][order].reshape(-1, 2) == "expired"
+        filled["front"] = pair("shares") * (rested & (pair("ahead_end") == 0))
+        swept = rows["checked_rule"][order].reshape(-1, 2) == "sweep"
         b0, a0 = pair("checked_bid"), pair("checked_ask")
         good0 = (filled["checked"] > 0) & (b0 > 0) & (a0 > b0)
         after = {}
@@ -124,7 +130,8 @@ def read_day(d: Path, day: str, signal: str, rebates: dict[str, float]) -> list[
         listing = "nasdaq" if category in NASDAQ_CATEGORIES else "other"
         out.append(
             StockDay(
-                symbol, rebates[listing], decided, bid, ask, eb, ea, ok, pair("shares"), pair("ahead0"), filled, after,
+                symbol, rebates[listing], decided, bid, ask, eb, ea, ok, pair("shares"), pair("ahead0"), filled, swept,
+                after,
                 np.array([float(s.get(x, "nan")) for x in decided.tolist()]),
             )
         )  # fmt: skip
@@ -193,9 +200,19 @@ def stock_metrics(s: StockDay, day: str, one_tick: bool, min_decisions: int, min
         ("D_lock", "strict", "lock"),
         ("disputed", "lock", "checked"),
         ("L2_error", "uniform", "lock"),
+        ("front_error", "front", "checked"),
     ):
         if enough(f[a], f[b]):
             out[name] = mean(m, f[a]) - mean(m, f[b])
+
+    # The two registered predictions. Both are expected below zero.
+    c = f["checked"]
+    out["fill_gap"] = float((c > 0)[side["signal"]].mean() - (c > 0)[~side["signal"]].mean())
+    swept = s.swept[use]
+    proved, unproved = c * (swept & (f["strict"] > 0)), c * (swept & (f["strict"] == 0))
+    if enough(proved, unproved):
+        out["proof_gap"] = mean(y, proved) - mean(y, unproved)
+    out["fill_rate_front"] = float((f["front"] > 0).mean())
 
     middle = np.median(ahead)
     for name, part in (("short_queue", ahead <= middle), ("long_queue", ahead > middle)):
@@ -253,6 +270,11 @@ def verdict_d(low: float, high: float) -> str:
     return "uninformative"
 
 
+def verdict_below_zero(high: float) -> str:
+    """A registered prediction that something is negative holds when its whole interval is."""
+    return "holds" if high < 0 else "not shown"
+
+
 def combine(main: str, sensitivity: str) -> str:
     """A verdict has to hold under the lock rules as well."""
     if main.startswith("uninformative") or main.split(",")[0] == sensitivity.split(",")[0]:
@@ -285,6 +307,9 @@ def summary(days: list[dict[str, float]]) -> dict:
         d = [verdict_d(*i[k][1:3]) for k in ("D", "D_lock")]
         out["verdicts"] = {"V": combine(*v), "D": combine(*d)}
         pays = all(i[f"net_signal_{r}"][1] > 0 for r in ("checked", "lock"))
+        for name, k in (("forecast's side fills less", "fill_gap"), ("proved sweeps are worse", "proof_gap")):
+            if k in i:
+                out["verdicts"][f"prediction, {name}"] = verdict_below_zero(i[k][2])
         out["verdicts"]["profit"] = "makes money in the replay" if pays else "not shown to make money"
     return out
 

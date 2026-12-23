@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Checks for m6/forecast.py and m6/analyse.py that never use a real day.
+"""Checks for m6/forecast.py and m6/analyse.py. Only --dir uses real days.
 
     analyseref.py                      forecasts, metrics, planted truth, verdicts
     analyseref.py --build build/release   the same, and the whole chain from a synthetic ITCH file
+    analyseref.py --dir DIR --days A,B --rebates 2026   only the metrics of these days, against analyse.py
 
 1. The forecasts are recomputed with plain loops over the grid, and must not
    change when anything after the decision changes.
@@ -151,6 +152,8 @@ def reference(d: Path, day: str, signal: str, rebate: dict, one_tick: bool, min_
         o |= {"signal": (g > 0) == buy, "random": heads == buy, "oracle": y > 0, "both": True}
         o |= {k: float(r[f"{k}_filled"]) for k in RULES} | {"uniform": float(r["l2_uniform_filled"])}
         o |= {"shares": int(r["shares"]), "ahead": int(r["ahead0"])}
+        o["front"] = o["shares"] if r["status"] == "expired" and int(r["ahead_end"]) == 0 else 0
+        o["sweep"] = r["checked_rule"] == "sweep"
         for k in ("100ms", "1000ms", "5000ms", "30000ms"):
             q0 = [int(r[f"checked_{c}"]) for c in ("bid", "ask")]
             q1 = [int(r[f"m{k}_{c}"]) for c in QUOTE]
@@ -195,6 +198,11 @@ def reference(d: Path, day: str, signal: str, rebate: dict, one_tick: bool, min_
         put("D_lock", avg("m", "strict", anyone), avg("m", "lock", anyone))
         put("disputed", avg("m", "lock", anyone), avg("m", "checked", anyone))
         put("L2_error", avg("m", "uniform", anyone), avg("m", "lock", anyone))
+        put("front_error", avg("m", "front", anyone), avg("m", "checked", anyone))
+        put("fill_rate_front", sum(o["front"] > 0 for o in os) / len(os))
+        hits = [[o["checked"] > 0 for o in os if o["signal"] == want] for want in (True, False)]
+        put("fill_gap", *(sum(h) / len(h) for h in hits))
+        put("proof_gap", *(avg("y", "checked", lambda o, p=p: o["sweep"] and (o["strict"] > 0) == p) for p in (1, 0)))
         xs = sorted(o["ahead"] for o in os)
         mid = (xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2
         put("y_both_checked_short_queue", avg("y", "checked", lambda o, mid=mid: o["ahead"] <= mid))
@@ -230,7 +238,8 @@ MOVES = {-1.0: 0.15, -0.5: 0.15, 0.0: 0.4, 0.5: 0.15, 1.0: 0.15}  # mid move ove
 def fill_chances(y: float) -> dict[str, float]:
     """Chance that an order with outcome y is filled under each rule set: bad outcomes fill more."""
     strict = 0.30 - 0.15 * y
-    return {"strict": strict, "checked": strict + 0.10 - 0.09 * y, "lock": strict + 0.16 - 0.15 * y}
+    checked = strict + 0.10 - 0.09 * y
+    return {"strict": strict, "checked": checked, "lock": strict + 0.16 - 0.15 * y, "front": checked + 0.25}
 
 
 def truth(hit: float) -> dict[str, float]:
@@ -244,6 +253,16 @@ def truth(hit: float) -> dict[str, float]:
     one = dict.fromkeys(MOVES, 1.0)
     out = {f"V_signal_{r}": avg(r, right) - avg(r, one) for r in RULES}
     out |= {"D": avg("strict", one) - avg("checked", one), "D_lock": avg("strict", one) - avg("lock", one)}
+    out["front_error"] = avg("front", one) - avg("checked", one)
+    # The forecast changes who fills only through the outcomes it picks: its side has `right` of each,
+    # the other side has the rest.
+    chance = {y: fill_chances(y)["checked"] for y in MOVES}
+    mine = sum(p * right[y] * chance[y] for y, p in MOVES.items())
+    out["fill_gap"] = 2 * mine - 2 * sum(p * (1 - right[y]) * chance[y] for y, p in MOVES.items())
+    # Half of all fills are sweeps. A sweep counts as proved when the strict rules fill it too.
+    late = {y: chance[y] - fill_chances(y)["strict"] for y in MOVES}
+    unproved = sum(y * p * late[y] for y, p in MOVES.items()) / sum(p * late[y] for y, p in MOVES.items())
+    out["proof_gap"] = avg("strict", one) - unproved
     out["edge"] = sum(p * y * (2 * right[y] - 1) for y, p in MOVES.items() if y > 0) + sum(
         p * y * (2 * right[y] - 1) for y, p in MOVES.items() if y < 0
     )
@@ -253,6 +272,7 @@ def truth(hit: float) -> dict[str, float]:
 def make_day(d: Path, day: str, seed: int, hit: float, n: int) -> None:
     rng = random.Random(seed)
     head = "locate side shares decided dec_bid dec_ask dec_trading ahead0 exit_bid exit_ask exit_trading".split()
+    head += ["status", "ahead_end", "checked_rule"]
     head += [f"{r}_{c}" for r in RULES for c in ("filled", *QUOTE)] + ["l2_uniform_filled"]
     head += [f"m{k}_{c}" for k in ("100ms", "1000ms", "5000ms", "30000ms") for c in QUOTE]
     names = [(1, "AAA", "Q"), (2, "BBB", "N"), (3, "CCC", "G"), (4, "DDD", "P"), (5, "RARE", "S")]
@@ -276,6 +296,10 @@ def make_day(d: Path, day: str, seed: int, hit: float, n: int) -> None:
                 p, u = fill_chances(y), rng.random()
                 size = rng.choice([100, 100, 40])
                 r = [loc, side, 100, t, bid, ask, 1, rng.choice([100, 300, 700, 2500]), *exit_]
+                # Some orders end early or never rest; the front rule must not count them.
+                status = "expired" if u < p["front"] or rng.random() < 0.9 else rng.choice(["halted", "rejected"])
+                left = 0 if u < p["front"] or status != "expired" else rng.randint(1, 900)
+                r += [status, left, rng.choice(["sweep", "behind"]) if u < p["checked"] else "none"]
                 for k in RULES:
                     quote = [bid, ask, 1] if u < p[k] else [0, 0, 0]
                     r += [size if u < p[k] else 0, *quote]
@@ -327,6 +351,10 @@ def check_planted() -> list[str]:
 
 def check_verdicts() -> list[str]:
     v, d, c = analyse.verdict_v, analyse.verdict_d, analyse.combine
+    # Both averages are below zero, but only the first interval is.
+    flat = dict.fromkeys(["V_signal_checked", "V_signal_lock", "D", "D_lock", "edge"], 0.0)
+    flat |= {"net_signal_checked": -1.0, "net_signal_lock": -1.0}
+    summed = analyse.summary([flat | {"fill_gap": -0.1 - 0.01 * k, "proof_gap": 0.1 - 0.1 * k} for k in range(5)])
     cases = [
         (v(0.0, 0.5, 0.6), "uninformative: the"),
         (v(0.1, 0.01, 0.3), "yes, the edge survives filling"),
@@ -343,6 +371,10 @@ def check_verdicts() -> list[str]:
         (c("yes, x", "no, y"), "depends"),
         (c("yes, x", "uninformative"), "depends"),
         (c("uninformative", "yes, x"), "uninformative"),
+        (analyse.verdict_below_zero(-0.01), "holds"),
+        (analyse.verdict_below_zero(0.0), "not shown"),
+        (summed["verdicts"]["prediction, forecast's side fills less"], "holds"),
+        (summed["verdicts"]["prediction, proved sweeps are worse"], "not shown"),
         (analyse.power(0.03, 8)[1], "confirmatory"),
         (analyse.power(0.05, 8)[1], "not tested"),
         (analyse.power(0.045, 8)[1], "underpowered"),
@@ -367,7 +399,7 @@ def check_chain(build: Path) -> list[str]:
         (d / "day.itch").write_bytes(synth.stream(60_000, 11))
         names = ",".join(synth.SYMBOLS)
         cmd = [sys.executable, M6 / "run_day.py", "--bin", build, "--file", d / "day.itch", "--day", "X"]
-        cmd += ["--symbols", names, "--end", "36590", "--dir", d]
+        cmd += ["--symbols", names + ",GONE", "--end", "36590", "--dir", d]  # GONE is not listed that day
         subprocess.run([str(c) for c in cmd], check=True, capture_output=True)
         # The quote behind each forecast must be the quote the simulator saw at the same decision.
         bad = []
@@ -385,7 +417,12 @@ def check_chain(build: Path) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--build", type=Path)
+    ap.add_argument("--dir", type=Path)
+    ap.add_argument("--days", default="")
+    ap.add_argument("--rebates", choices=sorted(analyse.REBATES))
     a = ap.parse_args()
+    if a.dir and not (a.days and a.rebates):
+        ap.error("--dir needs --days and --rebates")
     checks = [
         ("forecasts", check_forecasts),
         ("planted answers and metrics", check_planted),
@@ -393,6 +430,9 @@ def main() -> int:
     ]
     if a.build:
         checks.append(("whole chain", lambda: check_chain(a.build)))
+    if a.dir:
+        limits = (analyse.MIN_DECISIONS, analyse.MIN_FILLS)
+        checks = [(d, lambda d=d: compare(a.dir, d, "ridge_5s", a.rebates, limits)) for d in a.days.split(",")]
     failed = 0
     for name, check in checks:
         bad = check()
