@@ -113,7 +113,7 @@ The order-flow deep model sits between the other two. At five seconds it nearly 
 
 The trading test makes that concrete:
 
-![Edge per trade before costs, mid to mid, on the test days, against the cost of a round trip on a stock with a one-tick spread with and without the taker fee.](docs/figures/m5_edge.png)
+![Edge per trade before costs, mid to mid, on the test days, pooled over all stocks and spreads. The lines mark the cost of a round trip at a one-tick spread, with and without the taker fee; the edge at a one-tick spread alone is smaller than the bars, and is given in the text below.](docs/figures/m5_edge.png)
 
 | Ticks per trade, test days | 1 s | 5 s | 30 s |
 |---|---|---|---|
@@ -123,7 +123,19 @@ The trading test makes that concrete:
 | Any model, after the spread (with or without the fee) | no profitable trades | no profitable trades | no profitable trades |
 | Oracle, after the spread and the fee | 1.1 | 2.6 | 7.6 |
 
-All three models have a real edge before costs: on average the mid-price moves their way, by about a tenth to four-tenths of a tick. No model leads everywhere. The order-flow deep model has the largest edge at five seconds (0.33 ticks) and DeepLOB at thirty (0.43). Most of these stocks trade at a one-tick spread most of the time. The exceptions on the test days are AAPL, FB, BABA, NVDA, TSLA and AMZN, plus MSFT, QCOM and TQQQ on one of the two days. So the cheapest possible round trip costs one tick of spread, and 1.6 ticks with the fee. The edge is several times smaller than the cheapest cost. With the thresholds chosen on the validation day and the spread alone as the cost, the rule finds no trades worth taking at one and five seconds. At thirty seconds the handful it takes lose money: the ridge rule took 141 trades and lost 2.3 ticks per trade, DeepLOB took 3 and the order-flow model none. With the fee added, the ridge rule took 9 and 20 trades at one and five seconds and lost on both.
+All three models have a real edge before costs: on average the mid-price moves their way, by about a tenth to four-tenths of a tick. No model leads everywhere. The order-flow deep model has the largest edge at five seconds (0.33 ticks) and DeepLOB at thirty (0.43).
+
+These averages pool every spread, so they can't be set directly against the cost of trading at a one-tick spread. Splitting the same decisions by the spread at the time gives the fair comparison. 58% of them were made at a one-tick spread.
+
+| Edge before costs, ticks, 1 s / 5 s / 30 s | One-tick spread | Wider spreads |
+|---|---|---|
+| Ridge | 0.08 / 0.14 / 0.16 | 0.22 / 0.40 / 0.33 |
+| DeepLOB | 0.09 / 0.14 / 0.19 | 0.14 / 0.31 / 0.75 |
+| Deep model on OFI | 0.06 / 0.12 / 0.20 | 0.25 / 0.62 / 0.66 |
+
+The pooled figures are lifted by stocks such as AMZN, whose spread and price moves are many ticks wide. Where the edge is larger, so is the cost: among the wider spreads, the median is 4 ticks. *Correction, 23 December 2026: earlier versions of this page compared the pooled edge with the one-tick cost. The verdict does not change.*
+
+Most of these stocks trade at a one-tick spread most of the time. The exceptions on the test days are AAPL, FB, BABA, NVDA, TSLA and AMZN, plus MSFT, QCOM and TQQQ on one of the two days. So the cheapest possible round trip costs one tick of spread, and 1.6 ticks with the fee. At a one-tick spread the largest edge, 0.20 ticks, is one eighth of that. At the median wider spread a round trip costs 4.6 ticks, about six times the largest edge there. With the thresholds chosen on the validation day and the spread alone as the cost, the rule finds no trades worth taking at one and five seconds. At thirty seconds the handful it takes lose money: the ridge rule took 141 trades and lost 2.3 ticks per trade, DeepLOB took 3 and the order-flow model none. With the fee added, the ridge rule took 9 and 20 trades at one and five seconds and lost on both.
 
 The oracle shows that this isn't because there is nothing to earn. Up to 7.6 ticks per trade survive the costs for anyone who knows the future. None of the models captures enough of the size of the move to clear the spread.
 
@@ -152,6 +164,6 @@ What this study adds is the same verdict reached with a fair linear baseline, a 
 
 *Why does DeepLOB win on macro-F1 but lose on direction?* Macro-F1 rewards getting the "flat" class right, and DeepLOB is much better at predicting when the mid won't move. On the rows where it commits to a direction and the price does move, the linear model is right more often. A trader only acts on those rows.
 
-*Isn't "no profitable trades" just a bad threshold?* The threshold is chosen on a separate day to maximise profit after costs, and "don't trade" is always allowed. The frictionless results show the edge directly: 0.1 to 0.4 ticks per trade. That is below the cost of one round trip at a one-tick spread, before any fee.
+*Isn't "no profitable trades" just a bad threshold?* The threshold is chosen on a separate day to maximise profit after costs, and "don't trade" is always allowed. The frictionless results show the edge directly: 0.06 to 0.20 ticks per trade at a one-tick spread, where a round trip costs one tick before any fee. At wider spreads the edge reaches 0.75 ticks, but the spread there is at least two.
 
 *What would change the verdict?* Execution without paying the spread, meaning passive orders, which need a correct fill model (see M4). Or a much longer horizon with more predictable moves. Or a cost structure with large maker rebates. The study's code supports all three as extensions.
