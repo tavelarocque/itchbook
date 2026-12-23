@@ -16,7 +16,7 @@ deep = ["torch>=2.5"]
 package = false
 
 [tool.pytest.ini_options]
-testpaths = ["tools/itchref", "tools/tape", "tools/est"]
+testpaths = ["tools/itchref", "tools/tape", "tools/est", "m6"]
 pythonpath = ["tools/itchref", "tools/tape", "tools/est"]
 
 [tool.ruff]

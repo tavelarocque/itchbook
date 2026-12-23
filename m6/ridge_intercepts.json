@@ -1,0 +1,7 @@
+{
+ "note": "results/m5_ridge_meta.json holds the ridge coefficients but not the intercepts. These were recovered on 23 December 2026 as saved prediction minus features times coefficients, on 28 symbol-days. They agree to 2e-10 across symbol-days. m6/forecast.py --verify reproduces the saved predictions with them.",
+ "coefficients": "results/m5_ridge_meta.json",
+ "1s": -0.00192354637,
+ "5s": -0.0223319853,
+ "30s": -0.0332721237
+}

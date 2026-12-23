@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Everything m6/analyse.py needs for one day, from the raw ITCH file.
+
+    run_day.py --bin build/release --file 12302019.NASDAQ_ITCH50.gz --day 20191230 --symbols SPY,AMD --dir OUT
+
+Writes pass_DAY.tsv.gz, names_DAY.tsv and signal_DAY.tsv.gz to OUT, and the
+itch-lob arrays to OUT/features. The simulator runs with the design's settings.
+The pilot and the final test both go through this script.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+M6 = Path(__file__).resolve().parent
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    for name in ("--bin", "--file", "--dir"):
+        ap.add_argument(name, type=Path, required=True)
+    ap.add_argument("--day", required=True)
+    ap.add_argument("--symbols", required=True)
+    ap.add_argument("--end", type=int, default=57_300, help="last decision, seconds after midnight (tests only)")
+    a = ap.parse_args()
+    features = a.dir / "features"
+    features.mkdir(parents=True, exist_ok=True)
+    end = ["--end", a.end]
+    steps = [
+        [a.bin / "itch-passive", "--symbols", a.symbols, *end, "--directory", a.dir / f"names_{a.day}.tsv"]
+        + ["--out", a.dir / f"pass_{a.day}.tsv.gz", a.file],
+        [a.bin / "itch-lob", "--symbols", a.symbols, "--out", features / a.day, a.file],
+        [sys.executable, M6 / "forecast.py", "--features", features, "--day", a.day, "--symbols", a.symbols, *end]
+        + ["--out", a.dir / f"signal_{a.day}.tsv.gz"],
+    ]
+    for cmd in steps:
+        p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, check=False)
+        if p.returncode or "missing\t0" not in p.stdout + "missing\t0" * (cmd is steps[2]):
+            print(p.stdout + p.stderr, file=sys.stderr)
+            return 1
+    print(f"{a.day}: done")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

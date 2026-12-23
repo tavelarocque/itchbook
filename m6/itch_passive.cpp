@@ -9,8 +9,12 @@
 //   itch-passive --symbols A,B,... [--life-ms N] [--spacing-ms N]
 //                [--latency-us N] [--shares N] [--start S] [--end S]
 //                [--calibration FILE] [--shadow N] [--max-messages N]
-//                --out OUT.tsv.gz FILE|-
+//                [--directory OUT.tsv] --out OUT.tsv.gz FILE|-
+//
+// --directory writes each symbol's locate code and market category from the
+// feed (Q, G and S are NASDAQ listings), which decides its rebate.
 
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstdint>
@@ -78,15 +82,23 @@ std::string_view trimmed(std::string_view s) {
 struct Handler : itch::NullHandler {
   using NullHandler::on;
   passive::PassiveSim sim;
+  std::string directory = "locate\tsymbol\tcategory\n";
+  std::vector<std::string> wanted;
 
-  explicit Handler(passive::SimOptions o) : sim(std::move(o)) {}
+  explicit Handler(passive::SimOptions o) : sim(o), wanted(std::move(o.symbols)) {}
 
   void on(const itch::SystemEvent& m) {
     if (m.event_code() == 'Q' || m.event_code() == 'M') {
       sim.set_open(m.timestamp(), m.event_code() == 'Q');
     }
   }
-  void on(const itch::StockDirectory& m) { sim.directory(m.stock_locate(), trimmed(m.stock())); }
+  void on(const itch::StockDirectory& m) {
+    const std::string_view s = trimmed(m.stock());
+    sim.directory(m.stock_locate(), s);
+    if (std::find(wanted.begin(), wanted.end(), s) != wanted.end()) {
+      directory += std::to_string(m.stock_locate()) + "\t" + std::string(s) + "\t" + m.market_category() + "\n";
+    }
+  }
   void on(const itch::StockTradingAction& m) {
     sim.trading_state(m.timestamp(), m.stock_locate(), m.trading_state() == 'T');
   }
@@ -226,6 +238,7 @@ void usage() {
   std::fprintf(stderr,
                "usage: itch-passive --symbols A,B,... [--life-ms N] [--spacing-ms N] [--latency-us N] [--shares N]\n"
                "                    [--start S] [--end S] [--calibration FILE] [--shadow N] [--max-messages N]\n"
+               "                    [--directory OUT.tsv]\n"
                "                    --out OUT.tsv.gz FILE|-\n");
 }
 
@@ -243,6 +256,7 @@ int main(int argc, char** argv) {
     std::string path;
     std::string out;
     std::string cal;
+    std::string directory;
     std::uint64_t life_ms = 5000;
     std::uint64_t spacing_ms = 5000;
     std::uint64_t latency_us = 1000;
@@ -274,6 +288,8 @@ int main(int argc, char** argv) {
         }
       } else if (a == "--calibration" && v) {
         cal = argv[++i];
+      } else if (a == "--directory" && v) {
+        directory = argv[++i];
       } else if (a == "--out" && v) {
         out = argv[++i];
       } else if (path.empty() && (a == "-" || !a.starts_with("-"))) {
@@ -321,6 +337,9 @@ int main(int argc, char** argv) {
     rest.pop_back();  // end() added a newline to an empty row
     gz.write(rest);
     gz.close();
+    if (!directory.empty() && !(std::ofstream(directory) << h->directory)) {
+      throw std::runtime_error("cannot write " + directory);
+    }
     const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
     std::uint64_t missing = 0;

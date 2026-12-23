@@ -68,6 +68,8 @@ because the fill price is exactly half a spread better than the decision mid. Th
 
 **Horizon.** h = 5 seconds is primary. At 1 second few orders can be filled. At 30 seconds M5 found direction close to a coin flip. The other two horizons are reported as secondary.
 
+**Which decisions count.** The stock is trading with a valid quote both at the decision and five seconds later, and the forecast exists and is not exactly zero. A decision that fails this is dropped for every strategy, so all of them are compared on the same decisions. An order rejected on arrival counts as posted and unfilled.
+
 **Averaging.** Average over filled shares within a symbol and day, then give each symbol equal weight, then treat each day as one observation. A symbol counts on a day only if it has at least 500 eligible decisions and at least 100 filled orders in every arm being compared. The primary population is decisions with a spread of exactly one tick. Wider spreads are a separate, secondary table, so AMZN cannot drive the result again.
 
 ### Primary metric 1: survival, V
@@ -212,6 +214,10 @@ Ridge is the primary signal and not DeepLOB. On M5's one-tick decisions they are
 
 **Carrying a 2019 model to 2025 and 2026.** The M5 coefficients are frozen. Ridge divides order flow by each stock's typical depth, and that number is stale after six years and several stock splits. The replacement is the median depth at the touch from 9:30 to 10:00 on the same day, which uses no future data. Whether this changes ridge on the old days must be checked in stage 2. The calibrated L2 model keeps the curve M4 fitted on 30 December 2019.
 
+**The intercept.** M5 saved ridge's coefficients but not its intercepts, so the frozen model could not be applied to a new day. The intercepts were recovered from M5's saved predictions (`m6/ridge_intercepts.json`). With them, `m6/forecast.py` reproduces every saved prediction on all 140 symbol-days to within 0.000002 ticks.
+
+**DeepLOB is not ready.** M5 saved its forecasts a quarter second off M6's decision times. Using it here means running the saved network again at the right times. It is a secondary arm, so this can wait until after stage 2.
+
 **The gate.** Before V is read, check that ridge still forecasts: its unconditional five-second edge on the new days must have a 95% interval above zero. If it fails, V is declared uninformative, because an edge that no longer exists cannot be said to survive or not. D is unaffected.
 
 ## 7. Fees and rebates
@@ -339,7 +345,7 @@ The rule from M1 to M4 stands: every layer is checked against something it canno
 - give the L2 arm the L3 count;
 - treat a level emptied by cancellations as a sweep.
 
-The analysis code, still to be written, gets its own: the wrong sign of y for sells, a rebate paid on unfilled orders, forecasts shifted one row into the future, and the rebates of NASDAQ-listed and other stocks swapped.
+The analysis has its own set, `m6/planted_bugs_analysis.py`, with twenty-five bugs. Among them are the wrong sign of y for sells, a rebate paid on unfilled orders, forecasts shifted one row into the future, a depth scale that sees the whole day, and the rebates of NASDAQ-listed and other stocks swapped.
 
 **Checks on the statistics.** The random-side placebo must give V near zero on the old days. A synthetic day with a known planted V must give it back. The whole analysis runs end to end on synthetic days before it touches a real one.
 
@@ -365,6 +371,8 @@ The simulator checks use 30 December 2019 and 30 January 2020. The real-order ch
 
 The gate was 97%. The test shows that the simulated queue reaches zero exactly when the exchange reaches that place in line. It does not test the other rules, because the real order is always there to take the trade, and it cannot test how others would have reacted to an extra order. Separately, 373 and 469 of the followed orders were hit by C messages, which by design never fill V, so the simulator slightly under-fills.
 
+- **The analysis code** (`m6/forecast.py`, `m6/analyse.py`), tested on synthetic days only. A second version in plain Python, `m6/ref/analyseref.py`, recomputes every metric one order at a time and agrees to nine decimals. On days with a planted answer, the known V and D come back: over sixteen fresh days, a planted V of 0.2787 was found as 0.2775 and a planted D of 0.0375 as 0.0374. With no planted edge V is near zero, and the random side always is. Changing the data after a decision never changes its forecast. 25 of 25 planted bugs are caught. **It has not been run on a real day.**
+
 **What the fill counts show.** These are simulated orders at one-tick decisions, primary settings. No profit was looked at. The first two days are the ones the rules were designed on.
 
 | Percent filled within 5 seconds | Strict | Checked | Lock | Checked fills that strict misses | Lock fills still disputed |
@@ -389,7 +397,7 @@ The times are estimates of working time, mostly review. The machine time per ful
 | Stage | Work | Estimate | Stop point |
 |---|---|---|---|
 | 0 | Settle section 13, finish the literature search, register the plan | 2 to 3 days, before 2 January | Plan registered, or M6 dropped. No code. |
-| 1 | Simulator, Python reference, property tests, planted bugs, shadow test, real-order check of the fill rules, sweep rule: **done 23 December**. Analysis code and its tests: to do | 1 to 2 days | All checks pass, or no further. Old days only. |
+| 1 | Simulator, Python reference, property tests, planted bugs, shadow test, real-order check of the fill rules, sweep rule, analysis code and its tests: **all done 23 December** | 1 to 2 days | All checks pass, or no further. Old days only. |
 | 2 | Pilot on the eight old days: fill rates, scale check, placebo, power rule | 2 days | **Go or no-go** by the power rule. |
 | 3 | Freeze and tag. Download five days, verify, one run | 1 day, plus the download | Results exist. Nothing changes after this. |
 | 4 | Secondary tables, figures, walkthrough, README | 2 to 3 days | Walkthrough reviewed. |
@@ -409,7 +417,8 @@ Still open before registration:
 
 1. **The disputed fills.** After a cancellation the real rate is only known to lie between about 23 and 36%. The plan is to report both extremes, not to pick one.
 2. **The 5-second horizon and 100-share size.** Both are reasoned choices, not derived ones, and the counts above depend on them.
-3. **Reading.** Full reads of the papers in section 2, starting with 2409.12721, and a wider search for earlier tests of fill rules on real orders, before anything is cited or claimed in public.
+3. **The power rule and the t interval.** Stage 2 gives the first look at V and D. The rule in section 9 then decides, not the values themselves.
+4. **Reading.** Full reads of the papers in section 2, starting with 2409.12721, and a wider search for earlier tests of fill rules on real orders, before anything is cited or claimed in public.
 
 ## 14. Questions to expect
 

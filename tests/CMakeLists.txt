@@ -50,4 +50,11 @@ if(Python3_FOUND)
   add_test(NAME lone_fates_by_hand
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/m6/lone_fates.py --self-test
   )
+  # The M6 analysis needs numpy, which the build does not otherwise ask for.
+  execute_process(COMMAND ${Python3_EXECUTABLE} -c "import numpy" RESULT_VARIABLE no_numpy OUTPUT_QUIET ERROR_QUIET)
+  if(NOT no_numpy)
+    add_test(NAME m6_analysis_matches_reference
+      COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/m6/ref/analyseref.py --build ${PROJECT_BINARY_DIR}
+    )
+  endif()
 endif()
