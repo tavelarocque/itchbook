@@ -1,6 +1,6 @@
 # Pre-registration: do short-horizon forecasts survive being filled?
 
-_Tave La Rocque. Frozen on 23 December 2026 at the tag `m6-prereg-freeze-v2` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The design and the reasons behind each choice are in `docs/src/m6_passive.md`, called "the design" below. Where the two differ, this document decides._
+_Tave La Rocque. Frozen on 24 December 2026 at the tag `m6-prereg-freeze-v3` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The design and the reasons behind each choice are in `docs/src/m6_passive.md`, called "the design" below. Where the two differ, this document decides._
 
 ## 1. Questions
 
@@ -29,6 +29,8 @@ This part exists so that a reader can discount the results properly.
 **Earlier work.** Adverse selection of fills is established. *The Market Maker's Dilemma* (arXiv 2502.18625) reports the Q1 effect for a simple signal with live orders on Binance. *When to Make, Take, or Wait* (arXiv 2612.21155) proposes the Q2 comparison for Treasury futures without having run it on market data.
 
 **The test days.** No file for them has been downloaded, and no price, trade or outcome from them has been read by this project. Their names, sizes and posting dates were read from the server's listing. The author lived through these dates and knows in general terms how markets moved.
+
+There is one exception, through someone else's work. *Adverse Selection and Fill Timing in Limit Orders* (arXiv 2612.12087), whose fill rule is used in section 4, was read before this plan was frozen. Its data are NASDAQ orders from October to December 2025, so they include the three December test days. By its description, its last nine trading days are its test period, and 17 and 18 December are among them. Four of its twelve stocks are also used here: AAPL, MSFT, INTC and SBUX. All its results cover many days together, none is for a single day, and none is V or D. No day, rule or threshold in this plan was chosen from its results.
 
 ## 3. Data
 
@@ -142,7 +144,7 @@ All with 95% intervals and no verdict, apart from the profit statement.
 
 ## 10. Procedure
 
-1. The code and this document are committed and tagged `m6-prereg-freeze-v2`. This document is registered with the commit's hash.
+1. The code and this document are committed and tagged `m6-prereg-freeze-v3`. This document is registered with the commit's hash.
 2. The files are downloaded, and their sizes and SHA-256 hashes are written to `m6/manifest.tsv` and committed before any order is simulated.
 3. `m6/check_day.py` applies the rules of section 3 to each file. It also cuts out the registered stocks and numbers their orders afresh, which saves memory. On the old days this left every simulated order and every measure unchanged.
 4. `m6/run_day.py` runs once for each day, on the file that step 3 cut out, then `m6/analyse.py --rebates 2026` once on all days kept.
@@ -151,7 +153,9 @@ All with 95% intervals and no verdict, apart from the profit statement.
 
 **Changes.** No parameter, rule, stock list or threshold changes after a test file is opened. If the parser needs a fix to read a newer file, it is made before step 4 and disclosed. If a bug is found after step 4, it is fixed, the run is repeated, and both versions are reported. Any other analysis of these days is labelled exploratory.
 
-**Timing.** The run is planned for after 18 January 2027.
+**Timing.** The files are downloaded and the run is made as soon as this document is publicly registered, and not before.
+
+**Earlier versions.** The tag `m6-prereg-freeze-v2` planned the run for after 18 January 2027 and did not mention what arXiv 2612.12087 covers. The tag `m6-prereg-freeze-v1` lacked the day check of step 3. Neither was registered. No question, measure, threshold or line of the analysis differs between v2 and this version.
 
 ## 11. What this study cannot show
 

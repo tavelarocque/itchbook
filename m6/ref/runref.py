@@ -60,7 +60,7 @@ class Place:
         fake.write_text("#!/bin/sh\nexit 0\n")
         fake.chmod(0o755)
         self.path = str(t / "bin")
-        for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"], ["tag", "m6-prereg-freeze-v2"]):
+        for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"], ["tag", "m6-prereg-freeze-v3"]):
             self.git(*args)
         names = ["S121625-v50.txt.gz", "S121725-v50.txt.gz", "S121825-v50.txt.gz", "itch50_05_15.gz", "itch50_05_18.gz"]
         for n, c in zip(names, contents, strict=True):
@@ -159,7 +159,7 @@ def decisions() -> bool:
         expect(ok, "no reason", p.checked("--decide", "20251217=keep:"), "and the reason")
         expect(ok, "decided", p.checked("--decide", "20251217=keep:a late halt"), "")
         text = (p.root / "m6" / "manifest.tsv").read_text()
-        if "\tkeep\ta late halt\n" not in text or OSF not in text or "m6-prereg-freeze-v2" not in text:
+        if "\tkeep\ta late halt\n" not in text or OSF not in text or "m6-prereg-freeze-v3" not in text:
             print(f"  the manifest:\n{text}")
             ok[0] = False
         p.git("add", ".")

@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TAG = "m6-prereg-freeze-v2"
+TAG = "m6-prereg-freeze-v3"
 SERVER = "https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/"
 FILES = {
     "20251216": "S121625-v50.txt.gz",
