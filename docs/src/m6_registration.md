@@ -1,6 +1,6 @@
 # Pre-registration: do short-horizon forecasts survive being filled?
 
-_Tave La Rocque. Frozen on 23 December 2026 at the tag `m6-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The design and the reasons behind each choice are in `docs/src/m6_passive.md`, called "the design" below. Where the two differ, this document decides._
+_Tave La Rocque. Frozen on 23 December 2026 at the tag `m6-prereg-freeze-v2` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The design and the reasons behind each choice are in `docs/src/m6_passive.md`, called "the design" below. Where the two differ, this document decides._
 
 ## 1. Questions
 
@@ -42,7 +42,7 @@ NASDAQ TotalView-ITCH 5.0, full-day files from NASDAQ's public server, `emi.nasd
 | `itch50_05_15.gz` | Friday 15 May 2026 |
 | `itch50_05_18.gz` | Monday 18 May 2026 |
 
-The May files carry no year. It is inferred from their posting date of 9 June 2026 and from 18 May 2025 having been a Sunday. The first check after download compares the day's last SPY trade before 16:00 with the published closing price for that date in 2026. If they differ by more than 0.5%, the file is taken to be from another year and is dropped.
+The May files carry no year. It is inferred from their posting date of 9 June 2026 and from 18 May 2025 having been a Sunday. The first check after download compares the day's last SPY trade before 16:00 with the published closing price for that date in 2026, not adjusted for dividends. If they differ by more than 0.5%, the file is taken to be from another year and is dropped.
 
 15 May 2026 is the third Friday of the month, when monthly options expire. It is kept, and this is stated now so that it cannot be used later to explain a result away.
 
@@ -142,10 +142,10 @@ All with 95% intervals and no verdict, apart from the profit statement.
 
 ## 10. Procedure
 
-1. The code and this document are committed and tagged `m6-prereg-freeze-v1`. This document is registered with the commit's hash.
+1. The code and this document are committed and tagged `m6-prereg-freeze-v2`. This document is registered with the commit's hash.
 2. The files are downloaded, and their sizes and SHA-256 hashes are written to `m6/manifest.tsv` and committed before any order is simulated.
-3. The checks in section 3 are run.
-4. `m6/run_day.py` runs once for each day, then `m6/analyse.py --rebates 2026` once on all days kept.
+3. `m6/check_day.py` applies the rules of section 3 to each file. It also cuts out the registered stocks and numbers their orders afresh, which saves memory. On the old days this left every simulated order and every measure unchanged.
+4. `m6/run_day.py` runs once for each day, on the file that step 3 cut out, then `m6/analyse.py --rebates 2026` once on all days kept.
 5. The independent version, `m6/ref/analyseref.py`, recomputes the measures. A disagreement is a bug.
 6. The full output is committed unedited.
 

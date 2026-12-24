@@ -1,6 +1,6 @@
 # M6: Do the forecasts survive being filled?
 
-_itchbook design document, milestone 6. 23 December 2026. The plan was frozen that day at the tag `m6-prereg-freeze-v1` and has not yet been submitted for registration. The simulator was built and checked the same day, on days already used by earlier studies. The second question was rewritten later that day, after a test on real orders (section 4) showed that the fill rule matters far more than the queue model. The analysis code was then written and committed, and the pilot on the eight old days was run after that. Its results are in section 11. The closest papers were then read, and Q2 was put more plainly. The five clean days have not been downloaded. The registration text is `docs/src/m6_registration.md`, and section 13 lists what has been decided._
+_itchbook design document, milestone 6. 23 December 2026. The plan was frozen that day at the tag `m6-prereg-freeze-v2` and has not yet been submitted for registration. An earlier tag, `m6-prereg-freeze-v1`, lacked the day check described in section 11 and was never submitted. The simulator was built and checked the same day, on days already used by earlier studies. The second question was rewritten later that day, after a test on real orders (section 4) showed that the fill rule matters far more than the queue model. The analysis code was then written and committed, and the pilot on the eight old days was run after that. Its results are in section 11. The closest papers were then read, and Q2 was put more plainly. The five clean days have not been downloaded. The registration text is `docs/src/m6_registration.md`, and section 13 lists what has been decided._
 
 ## 1. The question
 
@@ -407,6 +407,8 @@ The gate was 97%. The test shows that the simulated queue reaches zero exactly w
 *The fill rule decides a lot.* Strict and lock differ by 27 to 40% of the lock rule's fills. The hidden-trade question hardly matters: on the two design days the wide rules add 0.1 points or less.
 
 *The queue model decides little, at this horizon.* On the two design days the uniform model fills 25.6% and 37.8% of orders under the lock rules, and 97.2% and 97.9% of its fills are also L3 fills. M4's much larger errors were for long queues. A 100-share order that rests five seconds at a one-tick spread is mostly filled when its whole level is cleared, and then every model agrees. For the L2 error to reach 0.10 ticks, the invented fills would have to differ from the real ones by about 3.6 and 4.7 ticks, which is implausible in five seconds on these stocks.
+
+- **The day check** (`m6/check_day.py`). It applies the registered rules for dropping a day and answers keep, drop or look. Synthetic files that break the rules in nine known ways are each judged as they should be, and an undamaged one is kept. It also cuts out the registered stocks and numbers their orders afresh. That matters because the simulator's tables are as long as the largest order number: on 30 January 2020 its memory falls from 3.67 GB to 0.15 GB. On all eight old days the 1,363,200 simulated orders and every forecast are the same as before. Only the columns that hold a message's position in the file differ, and the analysis does not use them.
 
 ### The pilot (23 December 2026)
 

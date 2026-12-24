@@ -18,3 +18,7 @@ def test_forecasts_metrics_planted_answers_and_verdicts():
 
 def test_the_real_order_analysis_by_hand():
     passes(M6 / "lone_fates.py", "--self-test")
+
+
+def test_the_rules_for_dropping_a_day():
+    passes(M6 / "ref" / "dayref.py")
