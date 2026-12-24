@@ -1,6 +1,6 @@
 # M7: How much warning does a resting order get?
 
-_itchbook design document, milestone 7, second version, 24 December 2026. The code is built and tested on synthetic days only. No market data has been run through it. This version fixes the question, the cancel rule and the controls before any result exists. The section "What the review changed" lists the differences from the first version._
+_itchbook design document, milestone 7, second version, 24 December 2026. The code was built and tested on synthetic days, then tried on two design days (see "The design days"). The other six days have not been run. This version fixes the question, the cancel rule and the controls before any result exists. The section "What the review changed" lists the differences from the first version._
 
 ## Where M6 leaves off
 
@@ -89,6 +89,24 @@ These predictions were fixed on 24 December 2026, before the code met a market d
 
 M6's lesson applies here: I got the sign of D wrong. If one of these is wrong, that is the interesting part.
 
+## The design days
+
+30 December 2019 and 30 January 2020 were run on 24 December 2026, with the code of commit `da66c1e`. The recorder returned all 340,800 of M6's orders with every fill unchanged. The plain version of the analysis agreed on two stocks for each day. The output is in `m7/results/design_imbalance.tsv` and `design_ridge.tsv`. Two days cannot support an interval worth quoting, so only the two values are given.
+
+| At one millisecond, checked rules | 30 Dec 2019 | 30 Jan 2020 |
+|---|---|---|
+| A, against the own-queue rule | 0.004 | 0.003 |
+| S, against the blind control | 0.021 | 0.017 |
+| H, losing fills avoided | 75.8% | 78.6% |
+| F, other fills avoided | 77.7% | 77.2% |
+| K, fills left against all fills | -0.013 | 0.040 |
+
+My first prediction already looks wrong. S is not below zero. The signal turns before most losing fills, and before the other fills just as often. It says that a fill is coming and not whether the fill is bad.
+
+Real orders do react. Within 100 microseconds of a turn, 5% of the real orders at that price are withdrawn, and within a millisecond 11%. In calm moments the same shares are 0.003% and 0.04%.
+
+**No rule, threshold or line of code was changed after seeing this.** The six remaining days are run with the code as committed. For them I now expect A and S between -0.05 and 0.05, and H within five points of F.
+
 ## Which data, and how much it can prove
 
 M7 uses the eight old days. Every one has been used before, so **M7 is exploratory and will say so everywhere.** The rules are tried on 30 December 2019 and 30 January 2020, committed, and then run once on the other six. M6's five test days are not touched. Confirming M7 would need new days, and that is a separate decision for later.
@@ -107,7 +125,7 @@ The reviewer called the first objection fatal and the result guaranteed. That wa
 
 ## How the code is checked
 
-- **Fills.** The recorder is a second implementation of M6's fill rules and shares no code with it. On synthetic days every fill of every order is the same. On the eight old days it must return M6's 1,363,200 orders unchanged before anything else is looked at.
+- **Fills.** The recorder is a second implementation of M6's fill rules and shares no code with it. On synthetic days every fill of every order is the same. On every market day it must return M6's orders unchanged before anything else is looked at.
 - **Signals.** A slow Python version stores the whole book after every nanosecond and looks each order up in that history. It agrees on every turn, queue fraction, later quote and count of real orders.
 - **Analysis.** A plain version, one order at a time, agrees on 156 numbers to nine decimals. Synthetic days with a planted answer return it. On a day where the signal only repeats our own queue, S is clearly negative and A is zero, which is what A is for.
 - **Planted bugs.** 68 deliberate errors, among them a cancel that acts before its trigger. The tests catch all of them. One was missed at first, because the synthetic days had too few messages sharing a nanosecond. A day full of ties was added.
