@@ -1,6 +1,6 @@
 # M7: How much warning does a resting order get?
 
-_itchbook design document, milestone 7, second version, 24 December 2026. The code was built and tested on synthetic days, then tried on two design days (see "The design days"). The other six days have not been run. This version fixes the question, the cancel rule and the controls before any result exists. The section "What the review changed" lists the differences from the first version._
+_itchbook design document, milestone 7, second version, 24 December 2026. The code was built and tested on synthetic days, then tried on two design days, then run once on the other six. The question, the cancel rule, the controls and the predictions below were fixed before any market day was run. The results are in "Results", and all of them are exploratory. The section "What the review changed" lists the differences from the first version._
 
 ## Where M6 leaves off
 
@@ -106,6 +106,44 @@ My first prediction already looks wrong. S is not below zero. The signal turns b
 Real orders do react. Within 100 microseconds of a turn, 5% of the real orders at that price are withdrawn, and within a millisecond 11%. In calm moments the same shares are 0.003% and 0.04%.
 
 **No rule, threshold or line of code was changed after seeing this.** The six remaining days are run with the code as committed. For them I now expect A and S between -0.05 and 0.05, and H within five points of F.
+
+## Results
+
+The six remaining days were run once on 24 December 2026, with the code unchanged since commit `da66c1e`. All 1,363,200 orders of the eight days carry the same fills as in M6. Between 15 and 17 stocks a day meet the counts. Intervals are 95% over the six days.
+
+| At one millisecond, checked rules | Six days | All eight days |
+|---|---|---|
+| **A**, against the own-queue rule | 0.004 [-0.003, 0.012] | 0.004 [-0.001, 0.009] |
+| **S**, against the blind control | 0.014 [0.004, 0.025] | 0.016 [0.008, 0.023] |
+| **H**, losing fills avoided | 73.8% [66.7, 80.8] | 74.6% [69.7, 79.6] |
+| **F**, other fills avoided | 74.6% [68.5, 80.7] | 75.3% [71.0, 79.6] |
+| **K**, fills left against all fills | -0.010 [-0.057, 0.037] | -0.004 [-0.039, 0.031] |
+
+**The signal warns, and the warning does not help to choose.** Cancelling when imbalance turns avoids three quarters of losing fills, and three quarters of the others. The fills it avoids are no worse than those avoided blind, and no worse than those a rule watching only its own queue avoids. The fills that are left are no better than before. Both differences lie far inside the 0.10 ticks set as the size that matters. The rule loses less in total only because it trades less.
+
+![Share of fills avoided at each delay, for losing fills and for all others. Six days, exploratory.](docs/figures/m7_warning.png)
+
+**Speed does not change that.** From no delay to 100 milliseconds, the share of losing fills avoided falls from 87% to 62%. The share of the others falls from 88% to 61%. A faster cancel avoids more of both.
+
+**It is not the threshold, the mark or the fill rule.** At -0.25, -0.50 and -0.75, A is between -0.001 and 0.009. With marks five seconds after the fill and five seconds after posting it is -0.001 and 0.003. Under the lock rule it is 0.006. The ridge forecast, on the four days it was not trained on, gives A = -0.024 [-0.072, 0.023] and S = -0.003 [-0.035, 0.028].
+
+**Slow or sudden.** For 36% of losing fills, one burst of trades took the level from at least half its starting size to our order within one nanosecond of exchange time. For 43% the level had been thin for more than a millisecond, and for 30% for more than 100 milliseconds. So the sudden cases of *The Market Maker's Dilemma* are about a third.
+
+**Real orders react fast.** After a turn, 0.5% of the real orders at that price are withdrawn within 10 microseconds, 5% within 100 microseconds, 10% within a millisecond and 18% within 100 milliseconds. At calm moments it is 0.003% within 100 microseconds and 0.03% within a millisecond. Turns caused by something other than our own level give nearly the same numbers, so this is not only one withdrawal setting off another. It still doesn't prove that they react to imbalance: a price move elsewhere could cause both.
+
+**A likely reason, not tested.** Our orders join at the back. An order at the back can only fill once nearly everything ahead of it has gone, and by then imbalance has turned whether the fill is good or bad. Orders further forward may be different.
+
+**The predictions.**
+
+| Prediction | Result |
+|---|---|
+| S is below zero | Wrong. It is slightly above. |
+| A is below zero but smaller than 0.10 | The size was right. The sign was not shown. |
+| Most losing fills have a millisecond of warning, and F is high as well | Right |
+| The fills that are left still lose money after crossing to exit | Right: -1.27 ticks a share, against -1.26 without cancelling |
+| After the design days: A and S within 0.05 of zero, H within five points of F | Right on average. On one day the gap between H and F was 5.0 points. |
+
+The review expected S to be negative even without information, because a thinning queue causes both the fill and the price move. That happened in simulated markets and did not happen here.
 
 ## Which data, and how much it can prove
 
