@@ -22,3 +22,11 @@ def test_the_real_order_analysis_by_hand():
 
 def test_the_rules_for_dropping_a_day():
     passes(M6 / "ref" / "dayref.py")
+
+
+def test_the_report_shows_everything_that_was_promised():
+    passes(M6 / "ref" / "reportref.py")
+
+
+def test_the_registered_run_cannot_start_early_or_twice():
+    passes(M6 / "ref" / "runref.py")
