@@ -2,7 +2,7 @@
 // up, and at ordinary moments (m9/cancels.hpp, docs/src/m9_cancels.md).
 //
 //   itch-cancels --symbols A,B,... --out PREFIX [--one-in N] [--life-ms N] [--spacing-ms N]
-//                [--shares N] [--start S] [--end S] [--quiet-ms N] [--light-under N] FILE|-
+//                [--shares N] [--start S] [--offset-ms N] [--end S] [--quiet-ms N] [--light-under N] FILE|-
 //
 // Writes PREFIX.scenes.tsv.gz, one row per ghost; PREFIX.fills.tsv.gz, one row
 // per partial fill, where `row` counts the scenes from 0 and rules are 0 strict,
@@ -35,10 +35,11 @@ namespace {
 using namespace itchbook;  // NOLINT(google-build-using-namespace)
 
 int usage() {
-  std::fprintf(stderr,
-               "usage: itch-cancels --symbols A,B,... --out PREFIX [--one-in N] [--life-ms N]\n"
-               "                    [--spacing-ms N] [--shares N] [--start S] [--end S] [--quiet-ms N]\n"
-               "                    [--light-under N] FILE|-\n");
+  std::fprintf(
+      stderr,
+      "usage: itch-cancels --symbols A,B,... --out PREFIX [--one-in N] [--life-ms N]\n"
+      "                    [--spacing-ms N] [--shares N] [--start S] [--offset-ms N] [--end S] [--quiet-ms N]\n"
+      "                    [--light-under N] FILE|-\n");
   return 1;
 }
 
@@ -53,13 +54,13 @@ int main(int argc, char** argv) {
     std::uint64_t spacing_ms = 250;
     std::uint64_t shares = 100;
     std::uint64_t start = 36'000;
+    std::uint64_t offset_ms = 0;  // moves every moment that is set by the clock
     std::uint64_t end = 57'300;
     std::uint64_t quiet_ms = 0;
     const std::pair<std::string_view, std::uint64_t*> numbers[] = {
-        {"--one-in", &o.one_in},       {"--life-ms", &life_ms},
-        {"--spacing-ms", &spacing_ms}, {"--shares", &shares},
-        {"--start", &start},           {"--end", &end},
-        {"--quiet-ms", &quiet_ms},     {"--light-under", &o.light_under}};
+        {"--one-in", &o.one_in}, {"--life-ms", &life_ms},   {"--spacing-ms", &spacing_ms},
+        {"--shares", &shares},   {"--start", &start},       {"--offset-ms", &offset_ms},
+        {"--end", &end},         {"--quiet-ms", &quiet_ms}, {"--light-under", &o.light_under}};
     for (int i = 1; i < argc; ++i) {
       const std::string_view a = argv[i];
       const bool more = i + 1 < argc;
@@ -91,7 +92,7 @@ int main(int argc, char** argv) {
     o.spacing_ns = spacing_ms * 1'000'000;
     o.quiet_ns = quiet_ms * 1'000'000;
     o.shares = static_cast<book::Shares>(shares);
-    o.start_ns = start * m8::kSec;
+    o.start_ns = start * m8::kSec + offset_ms * 1'000'000;
     o.end_ns = end * m8::kSec;
 
     m8::Table scenes(

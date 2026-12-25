@@ -20,11 +20,13 @@ It asks no new question. It can only confirm the five or fail to.
 | 4 | W own below 0 | -0.010 | -0.015 to -0.005 |
 | 5 | W follow above -0.02 | -0.005 | -0.011 to -0.001 |
 
-All five hold on every one of the eight days (`m11/results/old_days.tsv`). They are expected to hold again. Three are claims of "less than 0.02", because the first ideas, that a warning in the book helps and that others should follow, came to little.
+With the round clocks of the old studies all five hold on every one of the eight days (`m11/results/old_days.tsv`). They are expected to hold again. Three are claims of "less than 0.02", because the first ideas, that a warning in the book helps and that others should follow, came to little.
 
 **Why that is weak evidence today.** The rules of each study were fixed before six of the eight days were run. But every one of those days had served earlier studies, and each study was designed with the last one's results in mind. The markets have also changed in six years.
 
 **A correction made while this was written.** M9 and M10 first used one withdrawal in four. A rehearsal of this study drew another quarter, and the numbers for claims 4 and 5 moved by up to 0.02 on one day. Both studies were then repeated with every withdrawal. Claim 4 became smaller. Claim 5 was "W follow is below 0" in the first draft. With every withdrawal that no longer held under the lock rules, and the claim was changed to the one that matters in practice: following is worth less than 0.02. This happened before any registration and before any test file was downloaded.
+
+**Another clock.** The simulated orders are posted on round seconds and the ordinary moments fall on round quarters of a second, and those are moments when computers like to act. So both clocks were moved, by 2.137 and 0.137 seconds, and the eight old days were run again (`m11/results/old_days_shifted.tsv`). All five claims still hold over the days. The means are 0.003, 9.0 points, -0.006, -0.009 and -0.005. On one day A at the front was -0.024, beyond its bound. The registered run uses the round clocks, as the old studies did.
 
 **The test days.** No file for them has been downloaded, and no price, trade or outcome from them has been read by this project. The same is true of M6, whose days these are.
 

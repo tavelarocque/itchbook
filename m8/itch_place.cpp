@@ -1,7 +1,7 @@
 // itch-place: M7's orders at five places in the queue (m8/ghost.hpp, docs/src/m8_place.md).
 //
 //   itch-place --symbols A,B,... --out DIR --day NAME [--places N] [--life-ms N] [--spacing-ms N]
-//              [--latency-us N] [--shares N] [--start S] [--end S] FILE|-
+//              [--latency-us N] [--shares N] [--start S] [--offset-ms N] [--end S] FILE|-
 //
 // For each place g from 0 (front) to N (back, 4 unless given) it writes
 // DIR/pg/NAME.orders.tsv.gz and .fills.tsv.gz in the layout of M7's itch-watch,
@@ -35,7 +35,8 @@ using namespace itchbook;  // NOLINT(google-build-using-namespace)
 int usage() {
   std::fprintf(stderr,
                "usage: itch-place --symbols A,B,... --out DIR --day NAME [--places N] [--life-ms N]\n"
-               "                  [--spacing-ms N] [--latency-us N] [--shares N] [--start S] [--end S] FILE|-\n");
+               "                  [--spacing-ms N] [--latency-us N] [--shares N] [--start S] [--offset-ms N] [--end S] "
+               "FILE|-\n");
   return 1;
 }
 
@@ -76,14 +77,11 @@ int main(int argc, char** argv) {
     std::uint64_t latency_us = 1000;
     std::uint64_t shares = 100;
     std::uint64_t start = 36'000;
+    std::uint64_t offset_ms = 0;  // moves every moment that is set by the clock
     std::uint64_t end = 57'300;
-    const std::pair<std::string_view, std::uint64_t*> numbers[] = {{"--places", &places},
-                                                                   {"--life-ms", &life_ms},
-                                                                   {"--spacing-ms", &spacing_ms},
-                                                                   {"--latency-us", &latency_us},
-                                                                   {"--shares", &shares},
-                                                                   {"--start", &start},
-                                                                   {"--end", &end}};
+    const std::pair<std::string_view, std::uint64_t*> numbers[] = {
+        {"--places", &places}, {"--life-ms", &life_ms}, {"--spacing-ms", &spacing_ms}, {"--latency-us", &latency_us},
+        {"--shares", &shares}, {"--start", &start},     {"--offset-ms", &offset_ms},   {"--end", &end}};
     for (int i = 1; i < argc; ++i) {
       const std::string_view a = argv[i];
       const bool more = i + 1 < argc;
@@ -118,7 +116,7 @@ int main(int argc, char** argv) {
     o.spacing_ns = spacing_ms * 1'000'000;
     o.latency_ns = latency_us * 1000;
     o.shares = static_cast<book::Shares>(shares);
-    o.start_ns = start * m8::kSec;
+    o.start_ns = start * m8::kSec + offset_ms * 1'000'000;
     o.end_ns = end * m8::kSec;
 
     std::vector<m8::Table> orders;
