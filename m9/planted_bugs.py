@@ -69,7 +69,7 @@ BUGS = [
     ("analyse.py", "light is measured against a fixed size", 'light, tiny = 4 * t["size"] < t["level"]', 'light, tiny = 4 * t["size"] < 1000'),
     ("analyse.py", "a quarter of the queue is still light", 'light, tiny = 4 * t["size"] < t["level"]', 'light, tiny = 4 * t["size"] <= t["level"]'),
     ("analyse.py", "tiny is the same as light", '10 * t["size"] < t["level"]', '4 * t["size"] < t["level"]'),
-    ("analyse.py", "a twin is as light as its own order", "light[twin], tiny[twin] = light[twin - 1], tiny[twin - 1]", "pass"),
+    ("analyse.py", "a twin is as light as its own order", "light[twin], tiny[twin] = light[twin - back], tiny[twin - back]", "pass"),
     ("analyse.py", "twins count as ordinary moments", "a, b = p.how == 1, p.how == 0", "a, b = p.how == 1, p.how != 1"),
     ("analyse.py", "twins count as withdrawals", "a, b = p.how == 1, p.how == 0", "a, b = p.how >= 1, p.how == 0"),
     ("analyse.py", "the sides are added", 'out[f"{k}_quiet_light"] - out[f"{k}_across"]', 'out[f"{k}_quiet_light"] + out[f"{k}_across"]'),

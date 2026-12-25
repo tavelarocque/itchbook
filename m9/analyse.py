@@ -50,7 +50,7 @@ MIN_CASES, MIN_FILLS, MIN_ORDINARY = 500, 100, 5
 class Places:
     """Ghosts of one stock on one day."""
 
-    how: np.ndarray  # 0 ordinary moment, 1 withdrawal, 2 its twin on the other side
+    how: np.ndarray  # 0 ordinary moment, 1 withdrawal, 2 its twin on the other side, 3 a neighbour in its queue
     cell: np.ndarray  # stock, side and half hour, and the state of the book
     loose: np.ndarray  # stock, side and half hour
     quiet: np.ndarray
@@ -87,7 +87,11 @@ def cells(t: dict[str, np.ndarray]) -> np.ndarray:
     return out
 
 
-def read_day(d: Path, day: str, rebates: dict[str, float], rule: str = "checked") -> dict[str, Places]:
+def read_day(
+    d: Path, day: str, rebates: dict[str, float], rule: str = "checked", after: int = 0, book_after: bool = False
+) -> dict[str, Places]:
+    """`after` leaves out fills up to that many ns after a ghost was put there. With `book_after`, a withdrawal and
+    its neighbour are matched on the queue without the withdrawn order. M9 uses neither; both are for M10."""
     t, f = table(d / f"{day}.scenes.tsv.gz"), table(d / f"{day}.fills.tsv.gz")
     sign = np.where(t["side"] == 0, 1, -1)
     n = len(sign)
@@ -105,16 +109,25 @@ def read_day(d: Path, day: str, rebates: dict[str, float], rule: str = "checked"
         return np.bincount(who, weights=x, minlength=n)
 
     ok = (t["end"] == 0) & (add(~valid) == 0)
+    if after:
+        part = np.where(f["ts"] - t["ts"][who] > after, part, 0.0)
     shares = add(part)
     end = (t["exit_trading"] == 1) & (t["exit_bid"] > 0) & (t["exit_ask"] > t["exit_bid"])
     move = np.where(end, sign * ((t["exit_bid"] + t["exit_ask"]) / 2 - t["price"]) / TICK, np.nan)
     value, lost = add(part * (gross + rebate[who])), add(part * (gross < 0))
-    # A twin is as light as the withdrawal it belongs to, which is the row before.
-    twin = np.flatnonzero(t["how"] == 2)
-    if (t["how"][twin - 1] != 1).any() or (t["ts"][twin - 1] != t["ts"][twin]).any():
-        raise SystemExit(f"{day}: a twin without its withdrawal")
+    # A twin is as light as the withdrawal it belongs to, one row before it, and so is a neighbour, two rows before.
     light, tiny = 4 * t["size"] < t["level"], 10 * t["size"] < t["level"]
-    light[twin], tiny[twin] = light[twin - 1], tiny[twin - 1]
+    for how, back in ((2, 1), (3, 2)):
+        twin = np.flatnonzero(t["how"] == how)
+        if (t["how"][twin - back] != 1).any() or (t["ts"][twin - back] != t["ts"][twin]).any():
+            raise SystemExit(f"{day}: a twin without its withdrawal")
+        light[twin], tiny[twin] = light[twin - back], tiny[twin - back]
+    if book_after:
+        near, left = np.flatnonzero(t["how"] == 3), t["how"] == 1
+        own = near - 2
+        t["ahead"][near] -= np.where(t["ahead"][own] < t["ahead"][near], t["size"][own], 0)
+        t["level"][near] -= t["size"][own]
+        t["level"][left] -= t["size"][left]
     out = {}
     for locate, symbol, _ in names:
         i = np.flatnonzero(ok & (t["locate"] == int(locate)))

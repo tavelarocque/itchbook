@@ -8,7 +8,8 @@
 // per partial fill, where `row` counts the scenes from 0 and rules are 0 strict,
 // 1 checked, 2 lock; and PREFIX.names.tsv. Every column is a number: side is 0
 // for buy, how 0 for an ordinary moment, 1 for a withdrawal and 2 for its twin
-// across the book, in the next row; end 0 for a ghost that stood its whole life and
+// across the book, in the next row, and 3 for a neighbour in the same queue, in the
+// row after that, if there is one; end 0 for a ghost that stood its whole life and
 // 2 for one that a halt ended.
 
 #include <algorithm>

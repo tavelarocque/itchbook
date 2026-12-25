@@ -146,6 +146,8 @@ def reference(path, symbols, life, spacing, one_in, shares, end):
                     there = s.reals(away, s.best(away))
                     twin = there[scramble(ref ^ MASK) % len(there)]
                     scenes += [s.stand(t, ref, "1", shares), s.stand(t, twin, "2", shares)]
+                    if others := [r for r in s.reals(side, price) if r != ref]:
+                        scenes.append(s.stand(t, others[scramble(ref ^ 1) % len(others)], "3", shares))
             if kind == "E":
                 s.execute(t, ref, num(b, 19, 4))
             elif kind in "CX":
@@ -190,7 +192,7 @@ def check(prefix, path, symbols, life, spacing, one_in, shares, end):
             bad += 1
             if bad <= 6:
                 print(f"row {i} at {r['ts']}: " + "; ".join(wrong[:4]))
-        seen[("ordinary", "withdrawals", "across")[int(r["how"])]] += 1
+        seen[("ordinary", "withdrawals", "across", "neighbours")[int(r["how"])]] += 1
         seen["filled"] += bool(got)
         seen["with orders ahead"] += r["ahead"] != "0"
         seen["halted"] += r["end"] == "2"

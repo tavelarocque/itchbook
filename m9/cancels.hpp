@@ -11,7 +11,9 @@
 //     price is picked at random. The ghost stands just ahead of it.
 // With each withdrawal a second ghost stands on the other side of the book, in the
 // place of a real order picked at random there. What both have in common is the
-// moment, and what only the first has is the withdrawal's side.
+// moment, and what only the first has is the withdrawal's side. If other real orders
+// stand at the withdrawn order's price, a third ghost takes the place of one of them,
+// picked at random (M10, docs/src/m10_follow.md).
 // A ghost has ahead of it what the real order had, and the real order itself is
 // counted as behind it. For each scene the state of the public
 // book just before is kept, and how lively the best prices had been.
@@ -44,7 +46,7 @@ using book::Side;
   return x ^ (x >> 31U);
 }
 
-enum class How : std::uint8_t { ordinary, withdrawn, across };
+enum class How : std::uint8_t { ordinary, withdrawn, across, neighbour };
 
 struct State {
   How how = How::ordinary;
@@ -129,18 +131,22 @@ class Cancels : public m8::Ghosts {
       }
     }
   }
-  // One of the real orders at the best price of this side, by a random number.
-  [[nodiscard]] std::uint32_t pick(const Sym& s, Side side, std::uint64_t random) const {
+  // One of the real orders at the best price of this side, by a random number. `never` is not picked.
+  [[nodiscard]] std::uint32_t pick(const Sym& s, Side side, std::uint64_t random, std::uint32_t never = kNil) const {
     const Level& lv = s.book[at(side)].begin()->second;
     std::uint64_t n = 0;
     for (std::uint32_t k = lv.head; k != kNil; k = real_[k].next) {
-      ++n;
+      n += k != never ? 1 : 0;
     }
-    std::uint32_t k = lv.head;
-    for (std::uint64_t left = random % n; left > 0; --left) {
-      k = real_[k].next;
+    if (n == 0) {
+      return kNil;
     }
-    return k;
+    std::uint64_t left = random % n;
+    for (std::uint32_t k = lv.head;; k = real_[k].next) {
+      if (k != never && left-- == 0) {
+        return k;
+      }
+    }
   }
   // Put a ghost in the place of real order i at time t.
   void stand(std::uint64_t t, std::size_t which, std::uint32_t i, How how) {
@@ -183,6 +189,9 @@ class Cancels : public m8::Ghosts {
       const std::uint32_t other = pick(s, opposite(x.side), scramble(~ref));
       stand(ts, which, i, How::withdrawn);
       stand(ts, which, other, How::across);
+      if (const std::uint32_t next = pick(s, x.side, scramble(ref ^ 1), i); next != kNil) {
+        stand(ts, which, next, How::neighbour);
+      }
     }
   }
   void decide(std::uint64_t t) override {
