@@ -105,6 +105,7 @@ struct Options {
   std::uint64_t latency_ns = 1'000'000;
   Shares shares = 100;
   unsigned places = 4;  // the queue is cut in this many equal parts: places + 1 ghosts, front to back
+  bool signal = true;   // read the imbalance and the level's size after every moment; M9 does not need them
   std::function<void(const Scene&)> on_scene;
 };
 
@@ -117,6 +118,9 @@ class Ghosts {
       due_.push({o_.start_ns, Do::decide, 0, 0, 0, 0});
     }
   }
+  Ghosts(const Ghosts&) = delete;
+  Ghosts& operator=(const Ghosts&) = delete;
+  virtual ~Ghosts() = default;
 
   // ---- messages -------------------------------------------------------------------
   void directory(Locate l, std::string_view symbol) {
@@ -198,7 +202,7 @@ class Ghosts {
     }
     const Real x = real_[i];
     if (p != x.price || n == 0) {
-      withdrawing(ts, *s, i, x.shares);
+      withdrawing(ts, *s, old_ref, i);
     }
     gone(*s, x, x.shares);
     reduce(*s, old_ref, i, x.shares);
@@ -228,7 +232,7 @@ class Ghosts {
 
   [[nodiscard]] bool seen(std::size_t i) const { return syms_[i].seen; }
 
- private:
+ protected:  // M9 opens its own scenes (m9/cancels.hpp)
   static constexpr std::uint32_t kNil = UINT32_MAX;
   struct Real {
     std::uint64_t seq;
@@ -310,14 +314,14 @@ class Ghosts {
       return;
     }
     for (Sym& s : syms_) {
-      if (s.touched) {
+      if (s.touched && o_.signal) {
         for (const std::uint32_t i : s.live) {
           if (pool_[i].resting) {
             look(s, pool_[i], now_);
           }
         }
-        s.touched = false;
       }
+      s.touched = false;
     }
     while (!due_.empty() && due_.top().at < ts) {
       const Due d = due_.top();
@@ -340,7 +344,7 @@ class Ghosts {
     }
     now_ = ts;
   }
-  void decide(std::uint64_t t) {
+  virtual void decide(std::uint64_t t) {
     for (std::size_t i = 0; i < syms_.size(); ++i) {
       const Sym& s = syms_[i];
       const Bbo q = bbo(s);
@@ -410,8 +414,9 @@ class Ghosts {
     measure(t, c, c.level0);
     judge(s, c, t);
   }
+  virtual void done(std::uint32_t k) { o_.on_scene(pool_[k]); }
   void settle(std::uint32_t k) {
-    o_.on_scene(pool_[k]);
+    done(k);
     std::vector<std::uint32_t>& live = syms_[pool_[k].sym].live;
     live.erase(std::find(live.begin(), live.end(), k));
     unused_.push_back(k);
@@ -512,13 +517,13 @@ class Ghosts {
     }
     const Shares v = std::min(n, real_[i].shares);
     if (!traded && v == real_[i].shares) {
-      withdrawing(ts, *s, i, v);
+      withdrawing(ts, *s, ref, i);
     }
     gone(*s, real_[i], v);
     reduce(*s, ref, i, v);
   }
   // Called just before an owner takes a whole order away from its price. Nothing here; M9 uses it.
-  void withdrawing(std::uint64_t /*ts*/, Sym& /*s*/, std::uint32_t /*i*/, Shares /*v*/) {}
+  virtual void withdrawing(std::uint64_t /*ts*/, Sym& /*s*/, OrderRef /*ref*/, std::uint32_t /*i*/) {}
 
   // ---- the book -------------------------------------------------------------------------------
   void enter(Sym& s, OrderRef ref, Side side, Shares n, Price p) {
