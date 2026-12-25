@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The four numbers once more, written from docs/src/m11_registration.md with data frames.
 
-    confirmref.py --places DIR --cancels DIR --days A,B,C --rebates 2026 --against results.tsv
+    confirmref.py --places DIR --cancels DIR --days A/B,C/D --against results.tsv
 
 Shares no code with m7, m8, m9, m10 or m11/confirm.py. Every day value must agree
 to 1e-6, and the verdicts must be the same words. The probabilities come from
@@ -20,27 +20,27 @@ import pandas as pd
 
 MS = 10**6
 HALF_HOUR = 1800 * 10**9
-REBATE = {"2019": (0.15, 0.20), "2026": (0.13, 0.18)}  # listed on NASDAQ, others
+# Listed on NASDAQ, others: until May 2022, and since June.
+BEFORE, SINCE = (0.15, 0.20), (0.13, 0.18)
 BOUND = {"A_back": -0.02, "A_front": -0.02, "W_own": 0.0, "W_follow": -0.02}
 UP = {"A_back": 1, "A_front": 1, "W_own": -1, "W_follow": 1}
 KEYS = ["side", "half_hour", "tilt", "place", "length", "pace", "calm"]
-WIDER = 1.5
 
 
-def tables(folder: Path, day: str, first: str, rebates: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+def tables(folder: Path, day: str, first: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     a = pd.read_csv(folder / f"{day}.{first}.tsv.gz", sep="\t")
     f = pd.read_csv(folder / f"{day}.fills.tsv.gz", sep="\t")
     names = pd.read_csv(folder / f"{day}.names.tsv", sep="\t", keep_default_na=False)
     a = a.merge(names, on="locate")  # keeps the order of a, and a fill names its order by row
-    a["rebate"] = np.where(a.category.isin(["Q", "G", "S"]), *REBATE[rebates])
+    a["rebate"] = np.where(a.category.isin(["Q", "G", "S"]), *(SINCE if int(day) >= 20220601 else BEFORE))
     f["good"] = (f.trading1 == 1) & (f.bid1 > 0) & (f.ask1 > f.bid1)
     f["mid"] = (f.bid1 + f.ask1) / 2
     return a, f
 
 
 # ---- the warning, at one place in the queue ------------------------------------
-def warning(folder: Path, day: str, rebates: str, rule: str) -> dict[str, float]:
-    orders, fills = tables(folder, day, "orders", rebates)
+def warning(folder: Path, day: str, rule: str) -> dict[str, float]:
+    orders, fills = tables(folder, day, "orders")
     fits = (
         (orders.dec_ask - orders.dec_bid == 100) & (orders.end == "expired") & (orders.at_best == 1) & (orders.i0 > 0)
     )
@@ -74,8 +74,8 @@ def warning(folder: Path, day: str, rebates: str, rule: str) -> dict[str, float]
 
 
 # ---- the places of real orders --------------------------------------------------
-def places(folder: Path, day: str, rebates: str, rule: int) -> dict[str, dict[str, float]]:
-    s, f = tables(folder, day, "scenes", rebates)
+def places(folder: Path, day: str, rule: int) -> dict[str, dict[str, float]]:
+    s, f = tables(folder, day, "scenes")
     # A withdrawal is followed by its twin on the other side and, if others were left, by a neighbour.
     for name in ("size", "level", "ahead"):
         s[f"{name}_left"] = np.where(s.how == 1, s[name], np.where(s.how == 3, s[name].shift(2), np.nan))
@@ -124,10 +124,8 @@ def tail(t: float, df: int) -> float:
 
 
 def probability(x: np.ndarray, bound: float, up: int) -> float:
-    if not np.isfinite(x).all() or len(x) < 2:
-        return 1.0
     gap = up * (x.mean() - bound)
-    return tail(gap / (WIDER * x.std(ddof=1)) * math.sqrt(len(x)), len(x) - 1)
+    return tail(gap / x.std(ddof=1) * math.sqrt(len(x)), len(x) - 1)
 
 
 def passes(p: dict[str, float]) -> set[str]:
@@ -150,16 +148,17 @@ def main() -> int:
     for name in ("--places", "--cancels", "--against"):
         ap.add_argument(name, type=Path, required=True)
     ap.add_argument("--days", required=True)
+    ap.add_argument("--least-runs", type=int, default=4)
     ap.add_argument("--least-stocks", type=int, default=5)
-    ap.add_argument("--rebates", choices=sorted(REBATE), required=True)
     a = ap.parse_args()
-    days, mine, counts = a.days.split(","), {}, {}
+    run_of = {d: n for n, group in enumerate(a.days.split("/")) for d in group.split(",")}
+    days, mine, counts = list(run_of), {}, {}
     for d in days:
         got = {}
         for letter, number, rule in (("C", 1, "checked"), ("L", 2, "lock")):
             for place, folder in (("back", "p4"), ("front", "p0")):
-                got[f"A_{place}", rule] = warning(a.places / folder, d, a.rebates, letter)
-            for key, x in places(a.cancels, d, a.rebates, number).items():
+                got[f"A_{place}", rule] = warning(a.places / folder, d, letter)
+            for key, x in places(a.cancels, d, number).items():
                 got[key, rule] = x
         for k in BOUND:  # the stocks that count under both rules, and at least five of them
             one, two = got[k, "checked"], got[k, "lock"]
@@ -168,7 +167,7 @@ def main() -> int:
             for rule, x in (("checked", one), ("lock", two)):
                 mine[k, rule, d] = np.mean([x[s] for s in shared]) if len(shared) >= a.least_stocks else math.nan
     theirs = pd.read_csv(a.against, sep="\t").set_index(["claim", "rule"])
-    worst, p = 0.0, {}
+    worst, p, enough = 0.0, {}, {}
     for k in BOUND:
         for rule in ("checked", "lock"):
             x = np.array([mine[k, rule, d] for d in days])
@@ -176,14 +175,18 @@ def main() -> int:
             if (np.isfinite(x) != np.isfinite(y)).any():
                 worst = math.inf
             worst = max(worst, np.nanmax(np.abs(x - y), initial=0.0))
-            p[k, rule] = probability(x, BOUND[k], UP[k])
+            means = pd.Series(x).groupby(list(run_of.values())).mean().dropna().to_numpy()
+            enough[k, rule] = len(means) >= a.least_runs
+            p[k, rule] = probability(means, BOUND[k], UP[k]) if enough[k, rule] else 1.0
+            if enough[k, rule]:
+                worst = max(worst, abs(means.mean() - theirs.loc[(k, rule), "mean"]))
             if [counts[k, d] for d in days] != [int(n) for n in str(theirs.loc[(k, rule), "stocks"]).split("/")]:
                 worst = math.inf
             worst = max(worst, abs(p[k, rule] - theirs.loc[(k, rule), "p"]))
     said = words(
         {k: p[k, "checked"] for k in BOUND},
         {k: p[k, "lock"] for k in BOUND},
-        {k: all(math.isfinite(mine[k, rule, d]) for d in days for rule in ("checked", "lock")) for k in BOUND},
+        {k: enough[k, "checked"] and enough[k, "lock"] for k in BOUND},
     )
     same = all(theirs.loc[(k, "checked"), "verdict"] == v for k, v in said.items())
     ok = worst < 2e-6 and same

@@ -11,6 +11,7 @@ import random
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -49,6 +50,9 @@ def test_holm():
     assert confirm.holm([0.01, 0.04, 0.03, 0.005]) == pytest.approx([0.03, 0.06, 0.06, 0.02])
 
 
+ALONE = [[0], [1], [2], [3], [4]]  # five days, each a run of its own
+
+
 def days_of(**over) -> list[dict[str, float]]:
     """Five days on which every claim is clearly true, with some numbers replaced."""
     noise = [0.001, -0.001, 0.0005, -0.0005, 0.0]
@@ -61,7 +65,7 @@ def days_of(**over) -> list[dict[str, float]]:
 
 
 def said(days) -> dict[str, tuple[str, str]]:
-    return {r["claim"].key: (r["verdict"], r["size"]) for r in confirm.verdicts(days)}
+    return {r["claim"].key: (r["verdict"], r["size"]) for r in confirm.verdicts(days, ALONE)}
 
 
 def test_every_verdict_can_happen():
@@ -77,27 +81,41 @@ def test_every_verdict_can_happen():
     v = said(days_of(checked__A_front=[-0.03] * 4 + [-0.028], checked__W_own=[-0.03, -0.031, -0.029, -0.03, -0.028]))
     assert v["A_front"][0] == "not shown"
     assert v["W_own"] == ("confirmed", "may be 0.02 or more")
-    # A day without a number, under either rule: no test, and Holm still counts four.
+    # Three runs with a number, under either rule: no test, and Holm still counts four.
     for rule in confirm.RULES:
-        v = confirm.verdicts(days_of(**{f"{rule}__A_back": [0.0, 0.001, math.nan, 0.0, 0.0]}))
+        v = confirm.verdicts(days_of(**{f"{rule}__A_back": [0.0, 0.001, math.nan, math.nan, 0.0]}), ALONE)
         assert v[0]["verdict"] == "no test"
         assert min(r["holm"]["both"] for r in v) == pytest.approx(
             4 * min(max(r[rule]["p"] for rule in confirm.RULES) for r in v)
         )
 
 
-def test_neighbouring_days_are_paid_for():
-    x = [-0.013, -0.011, -0.016, -0.009, -0.014]
+def test_a_run_of_days_counts_once():
     c = next(c for c in confirm.CLAIMS if c.key == "W_own")
-    t = -np.mean(x) / (1.5 * np.std(x, ddof=1) / math.sqrt(5))
-    assert confirm.p_value(x, c) == pytest.approx(confirm.upper_tail(t, 4))
-    mean, low, high = confirm.interval(x)
-    assert (mean, high - mean) == pytest.approx((np.mean(x), 1.5 * 2.7764 * np.std(x, ddof=1) / math.sqrt(5)), rel=1e-4)
-    assert mean - low == pytest.approx(high - mean)
+    x = [-0.013, -0.011, -0.030, -0.034, -0.038, -0.009, -0.014]
+    runs = [[0], [1], [2, 3, 4], [5], [6]]
+    means = [-0.013, -0.011, -0.034, -0.009, -0.014]
+    v = confirm.verdicts([{f"{r}:{k.key}": n for r in confirm.RULES for k in confirm.CLAIMS} for n in x], runs)
+    got = next(r for r in v if r["claim"] == c)["checked"]
+    assert got["runs"] == pytest.approx(means)
+    t = -np.mean(means) / (np.std(means, ddof=1) / math.sqrt(5))
+    assert got["p"] == pytest.approx(confirm.upper_tail(t, 4))
+    half = 2.7764 * np.std(means, ddof=1) / math.sqrt(5)
+    assert (got["mean"], got["low"], got["high"]) == pytest.approx(
+        (np.mean(means), np.mean(means) - half, np.mean(means) + half), rel=1e-4
+    )
+    # A day without a number leaves its run, and an empty run leaves the test.
+    x[2], x[5] = math.nan, math.nan
+    assert confirm.run_means(x, runs) == pytest.approx([-0.013, -0.011, -0.036, -0.014])
+
+
+def test_the_rebates_follow_the_day():
+    assert confirm.rebates_of("20210713") == confirm.rebates_of("20200130") == confirm.m7.REBATES["2019"]
+    assert confirm.rebates_of("20251208") == confirm.m7.REBATES["2026"]
 
 
 def test_holm_can_stop_a_claim_that_would_pass_alone():
-    weak = [-0.002, -0.009, -0.006, -0.003, -0.005]
+    weak = [-0.002, -0.0125, -0.006, -0.002, -0.004]
     c = next(c for c in confirm.CLAIMS if c.key == "W_own")
     assert 0.025 < confirm.p_value(weak, c) < 0.05
     assert said(days_of(checked__W_own=weak))["W_own"][0] == "confirmed"  # the last of the four needs only 0.05
@@ -164,7 +182,7 @@ def test_the_reference_uses_the_same_words():
             }
             for _ in range(5)
         ]
-        rows = confirm.verdicts(days)
+        rows = confirm.verdicts(days, ALONE)
         p = {
             r: {k: ref.probability(np.array([d[f"{r}:{k}"] for d in days]), ref.BOUND[k], ref.UP[k]) for k in ref.BOUND}
             for r in confirm.RULES
@@ -210,13 +228,13 @@ def synthetic(d: Path, days: list[str]) -> list[str]:
             rows[:] = [r for r, x in zip(rows, gone, strict=True) if not x]
         for f in one.iterdir():
             f.rename(d / "cancels" / f.name.replace(places.DAY, day))
-    these = ["--places", d / "places", "--cancels", d / "cancels", "--days", ",".join(days), "--rebates", "2026"]
-    return [*these, "--least-stocks", "1"]
+    these = ["--places", d / "places", "--cancels", d / "cancels", "--days", ",".join(days[:2]) + "/" + days[2]]
+    return [*these, "--least-stocks", "1", "--least-runs", "2"]
 
 
 def test_both_versions_agree_on_messy_days(tmp_path):
     random.seed(1)
-    these = synthetic(tmp_path, ["20200101", "20200102"])
+    these = synthetic(tmp_path, ["20200101", "20200102", "20260101"])
     out = tmp_path / "results.tsv"
 
     def python(script, *args):
@@ -229,11 +247,11 @@ def test_both_versions_agree_on_messy_days(tmp_path):
     lines = [x.split("\t") for x in out.read_text().splitlines()]
     assert len(lines) == 9
     assert all(x not in ("nan", "") for row in lines[1:] for x in row[2:6])
-    assert {row[-1] for row in lines[5:]} == {"2/1"}  # BBB has no lock fills on the second day
+    assert {row[-1] for row in lines[5:]} == {"2/1/2"}  # BBB has no lock fills on the second day
     second = python("ref/confirmref.py", "--against", out)
     assert second.returncode == 0, second.stdout + second.stderr
     # And it notices a number that is off by a thousandth of a tick, and another count of stocks.
-    for column, wrong in ((9, f"{float(lines[7][9]) + 0.001:.6f}"), (11, "1/2")):
+    for column, wrong in ((9, f"{float(lines[7][9]) + 0.001:.6f}"), (12, "1/2/2")):
         bad = [list(x) for x in lines]
         bad[7][column] = wrong
         out.write_text("\n".join("\t".join(x) for x in bad) + "\n")
@@ -251,7 +269,7 @@ def test_the_random_markets_are_made_by_m6s_generator():
 
 # ---- the runner, in a small repository of its own ----------------------------------------------
 class Repo:
-    """A repository with a registered commit, M6's manifest and five made-up cuts."""
+    """A repository with a registered commit, two manifests and thirteen made-up cuts."""
 
     def __init__(self, d: Path, monkeypatch, capsys):
         self.d, self.capsys, self.monkeypatch = d, capsys, monkeypatch
@@ -263,18 +281,22 @@ class Repo:
         self.save("the plan")
         self.commit = self.git("rev-parse", "HEAD").strip()
         self.git("tag", run.TAG)
-        self.m6 = d / "m6"
+        self.m6, self.m11 = d / "m6", d / "m11"
         self.m6.mkdir()
+        self.m11.mkdir()
         for day in run.DAYS:
-            (self.m6 / f"slice_{day}.itch").write_text(day)
+            (self.where(day) / f"slice_{day}.itch").write_text(day)
         self.manifest()
         self.save("the days")
         self.module = load("m11_run_in_repo", self.script)
         self.seen = []
         monkeypatch.setattr(self.module, "compute", self.compute)
 
-    def compute(self, code, work, cuts, symbols, rebates):
-        self.seen.append((list(cuts), symbols, rebates, (code / "m11" / "registered_run.py").exists()))
+    def where(self, day: str) -> Path:
+        return self.m11 if day in run.FILES else self.m6
+
+    def compute(self, code, work, cuts, runs, least_runs):
+        self.seen.append((list(cuts), runs, least_runs, (code / "m11" / "registered_run.py").exists()))
         if self.breaks:
             self.module.stop("something failed")
         (work / "results.tsv").write_text("numbers\n")
@@ -282,11 +304,16 @@ class Repo:
 
     breaks = False
 
-    def manifest(self, verdicts=("keep",) * 5, days=run.DAYS, check=None):
-        rows = [["day", "sha256", "verdict"], *([d, "aa", v] for d, v in zip(days, verdicts, strict=True))]
-        (self.d / "repo" / "m6" / "manifest.tsv").write_text("# x\n" + "\n".join("\t".join(r) for r in rows) + "\n")
-        for d, v in zip(run.DAYS, verdicts, strict=True):
-            (self.m6 / f"check_{d}.json").write_text(json.dumps({"sha256": "aa", "verdict": v} | (check or {})))
+    def manifest(self, drop=(), days=None, check=None):
+        for part, its in (("m6", run.M6_DAYS), ("m11", list(run.FILES))):
+            verdict = {d: "drop" if d in drop else "keep" for d in its}
+            shown = days if days and part == "m6" else its
+            rows = [["day", "sha256", "verdict"], *([d, "aa", verdict[d]] for d in shown)]
+            text = "# x\n" + "\n".join("\t".join(r) for r in rows) + "\n"
+            (self.d / "repo" / part / "manifest.tsv").write_text(text)
+            for d in its:
+                f = {"sha256": "aa", "verdict": verdict[d]} | (check or {})
+                (self.where(d) / f"check_{d}.json").write_text(json.dumps(f))
 
     def git(self, *a) -> str:
         who = ["-c", "user.name=t", "-c", "user.email=t@t"]
@@ -298,7 +325,7 @@ class Repo:
         self.git("commit", "--allow-empty", "-qm", text)
 
     def do(self, *args) -> str:
-        where = ["--m6-work", self.m6, "--work", self.d / "work"]
+        where = ["--m6-work", self.m6, "--cuts", self.m11, "--work", self.d / "work"]
         self.monkeypatch.setattr(sys, "argv", ["registered_run.py", *map(str, [*args, *where])])
         try:
             self.module.main()
@@ -320,7 +347,10 @@ def test_an_honest_run(repo):
     assert "commit and push" in repo.do("run")
     repo.save("started")
     assert "MATCH" in repo.do("run")
-    assert repo.seen == [(run.DAYS, run.SYMBOLS, "2026", True)]
+    runs = (
+        "20210713/20210813/20251208,20251209,20251210,20251211,20251212,20251216,20251217,20251218/20260515,20260518/"
+    )
+    assert repo.seen == [(run.DAYS, runs + "20260612", 4, True)]
     assert "used once" in repo.do("run")
     assert "used before" in repo.start()
     # Committed and then deleted: the history remembers.
@@ -359,7 +389,7 @@ def test_start_refuses(repo):
     repo.save("later")
     for commit in (head, repo.git("rev-parse", "HEAD").strip()):  # the plan would be as old as the days, or younger
         repo.git("tag", "-f", run.TAG, commit)
-        assert "before the manifest" in repo.do("start", "--registered", url, "--commit", commit)
+        assert "has to come before m6/manifest.tsv" in repo.do("start", "--registered", url, "--commit", commit)
 
 
 def test_the_script_itself_is_registered(repo):
@@ -368,36 +398,102 @@ def test_the_script_itself_is_registered(repo):
 
 
 def test_days(repo):
-    def with_manifest(*a, **k) -> str:
-        repo.manifest(*a, **k)
+    a = SimpleNamespace(m6_work=repo.m6, cuts=repo.m11)
+
+    def with_manifest(*x, **k) -> str:
+        repo.manifest(*x, **k)
         repo.save("manifest")
         try:
-            return ",".join(r["day"] for r in repo.module.kept_days(repo.m6))
+            return ",".join(r["day"] for r in repo.module.kept_days(a))
         except SystemExit as e:
             return str(e)
 
-    keep = ["keep"] * 5
-    repo.manifest(["keep"] * 4 + ["drop"])
-    with pytest.raises(SystemExit, match="commit"):
-        repo.module.kept_days(repo.m6)
-    repo.git("update-index", "--assume-unchanged", "m6/manifest.tsv")
-    with pytest.raises(SystemExit, match="commit"):
-        repo.module.kept_days(repo.m6)
-    repo.git("update-index", "--no-assume-unchanged", "m6/manifest.tsv")
-    assert with_manifest(["keep", "drop", "keep", "keep", "keep"]) == ",".join(run.DAYS[:1] + run.DAYS[2:])
-    assert "3 days are left" in with_manifest(["keep"] * 3 + ["drop"] * 2)
-    assert "registered days" in with_manifest(keep, run.DAYS[::-1])
-    assert "differ" in with_manifest(keep, check={"sha256": "bb"})
-    assert "differ" in with_manifest(["keep"] * 4 + ["drop"], check={"verdict": "keep"})
-    assert with_manifest(["keep"] * 4 + ["drop"], check={"verdict": "look"}) == ",".join(run.DAYS[:4])
-    (repo.m6 / f"slice_{run.DAYS[1]}.itch").write_text(run.DAYS[0])
-    assert "same cut" in with_manifest(keep, check={"verdict": "keep"})
+    def left(*gone) -> str:
+        return ",".join(d for d in run.DAYS if d not in gone)
+
+    for part, day in (("m6", "20260518"), ("m11", "20260612")):
+        repo.manifest([day])
+        at = f"{part}/manifest.tsv"
+        repo.git("checkout", "-q", "--", *({"m6/manifest.tsv", "m11/manifest.tsv"} - {at}))
+        with pytest.raises(SystemExit, match=f"commit {at}"):
+            repo.module.kept_days(a)
+        repo.git("update-index", "--assume-unchanged", at)
+        with pytest.raises(SystemExit, match=f"commit {at}"):
+            repo.module.kept_days(a)
+        repo.git("update-index", "--no-assume-unchanged", at)
+    assert with_manifest() == left()
+    assert with_manifest(["20251217"]) == left("20251217")
+    assert with_manifest(["20210713"]) == left("20210713")
+    assert "3 runs of days are left" in with_manifest(["20210713", "20260612"])
+    assert "registered days" in with_manifest(days=run.M6_DAYS[::-1])
+    assert "differ" in with_manifest(check={"sha256": "bb"})
+    assert "differ" in with_manifest(["20260518"], check={"verdict": "keep"})
+    assert with_manifest(["20260518"], check={"verdict": "look"}) == left("20260518")
+    (repo.m11 / "slice_20251209.itch").write_text("20251217")
+    assert "same cut" in with_manifest()
+
+
+def test_names_and_runs_of_the_days():
+    assert "FB" in run.symbols_of("20210813").split(",")
+    assert "META" not in run.symbols_of("20210813").split(",")
+    assert "META" in run.symbols_of("20251208").split(",")
+    assert run.in_runs(["20210713", "20251212", "20251216", "20260612"]) == "20210713/20251212,20251216/20260612"
+    # The half day after Thanksgiving is not among them, and the names are those of the list in the repository.
+    listed = {r["file"] for r in run.read_table(HERE.parent / "data" / "manifest.tsv")}
+    assert listed >= set(run.FILES.values())
+    assert "S112825-v50.txt.gz" not in run.FILES.values()
+    assert all(f[1:7] == d[4:6] + d[6:] + d[2:4] for d, f in run.FILES.items())
+
+
+def test_the_eight_days_are_checked_by_m6s_code(repo, monkeypatch):
+    (repo.d / "repo" / "m11" / "manifest.tsv").unlink()
+    (repo.m11 / "registered.txt").write_text("https://osf.io/abcde\n")
+    (repo.d / "repo" / "data").mkdir()
+    known = repo.d / "repo" / "data" / "manifest.tsv"
+    known.write_text("day\tfile\tsha256\n07132021\tS071321-v50.txt.gz\thash of S071321-v50.txt.gz\nx\ty\t-\n")
+    asked = []
+
+    class M6:
+        SERVER = "server"
+
+        def check(self, a):
+            asked.append((list(a.files), a.symbols, a.spy_close, a.decide))
+            rows = [[d, f, f"hash of {f}", "keep"] for d, f in a.files.items()]
+            a.manifest.write_text("\n".join("\t".join(x) for x in [["day", "file", "sha256", "verdict"], *rows]))
+
+        def fetch(self, a):
+            asked.append((a.files, a.work, a.registered))
+
+    def stage(a):
+        return M6()
+
+    monkeypatch.setattr(repo.module, "m6_stage", stage)
+    closes = [x for d in run.FILES for x in ("--spy-close", f"{d}=1")]
+    assert "wrote m11/manifest.tsv" in repo.do("check", *closes, "--decide", "20260612=keep:why")
+    old, new = asked
+    assert old[0] == ["20210713", "20210813"] and "FB" in old[1] and old[2] == ["20210713=1", "20210813=1"]
+    assert len(new[0]) == 6 and "META" in new[1] and new[3] == ["20260612=keep:why"] and old[3] == []
+    table = run.read_table(repo.d / "repo" / "m11" / "manifest.tsv")
+    assert [r["day"] for r in table] == list(run.FILES)
+    assert "have been checked" in repo.do("check", *closes)
+    (repo.d / "repo" / "m11" / "manifest.tsv").unlink()
+    known.write_text("day\tfile\tsha256\n07132021\tS071321-v50.txt.gz\tanother\n")
+    assert "not the file that was downloaded" in repo.do("check", *closes)
+    # And nothing is fetched before the registration.
+    asked.clear()
+    assert "address" in repo.do("fetch", "--commit", repo.commit)
+    assert "the tag" in repo.do(
+        "fetch", "--registered", "https://osf.io/abcde", "--commit", repo.git("rev-parse", "HEAD").strip()
+    )
+    assert asked == []
+    repo.do("fetch", "--registered", "https://osf.io/abcde", "--commit", repo.commit)
+    assert asked == [(run.FILES, repo.m11, "https://osf.io/abcde")]
 
 
 def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
     repo.start()
     repo.save("started")
-    cut = repo.m6 / f"slice_{run.DAYS[0]}.itch"
+    cut = repo.m11 / f"slice_{run.DAYS[0]}.itch"
     cut.write_text("another day")
     assert "written down at the start" in repo.do("run")
     cut.write_text(run.DAYS[0])
@@ -424,13 +520,13 @@ def test_a_repair_stands_beside_the_first_results(repo):
 
 
 def test_a_rehearsal_stays_away_from_the_new_days(repo):
-    assert "does not go near" in repo.do("rehearse") or "No such file" in repo.do("rehearse")
-    for f in repo.m6.glob("check_*"):
+    assert "does not go near" in repo.do("rehearse")
+    for f in repo.m11.glob("check_*"):
         f.unlink()
-    new = repo.d / "itch-data" / "m6_test_days"
+    new = repo.d / "itch-data" / "m11_cuts"
     new.mkdir(parents=True)
     for d in run.OLD_DAYS:
-        (repo.m6 / f"slice_{d}.itch").write_text("a new day under an old name")
+        (repo.m11 / f"slice_{d}.itch").write_text("a new day under an old name")
     (new / f"slice_{run.DAYS[2]}.itch").write_text("a new day under an old name")
     assert "as long as" in repo.do("rehearse")
     (new / f"slice_{run.DAYS[2]}.itch").unlink()

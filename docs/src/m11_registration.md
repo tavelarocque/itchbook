@@ -1,10 +1,10 @@
 # Pre-registration: when should a resting order leave the queue?
 
-_Tave La Rocque. SECOND DRAFT of 25 December 2026, not frozen and not registered. It will be frozen at the tag `m11-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The designs behind the claims are in `docs/src/m7_cancel.md`, `m8_place.md`, `m9_cancels.md` and `m10_follow.md`. Where they differ from this document, this document decides. Where the text leaves room, the appendix decides._
+_Tave La Rocque. THIRD DRAFT of 25 December 2026, not frozen and not registered. It will be frozen at the tag `m11-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The designs behind the claims are in `docs/src/m7_cancel.md`, `m8_place.md`, `m9_cancels.md` and `m10_follow.md`. Where they differ from this document, this document decides. Where the text leaves room, the appendix decides._
 
 ## 1. The question
 
-Four exploratory studies (M7 to M10) asked when a small resting limit order should leave the queue. They used eight NASDAQ days of 2019 and 2020 that had all been used before. This study takes four claims from them, fixed here in full, and tests them on five days that nobody in this project has seen.
+Four exploratory studies (M7 to M10) asked when a small resting limit order should leave the queue. They used eight NASDAQ days of 2019 and 2020 that had all been used before. This study takes four claims from them, fixed here in full, and tests them on thirteen days that nobody in this project has looked at.
 
 It asks no new question. It can only confirm the four or fail to.
 
@@ -23,12 +23,13 @@ Claims 1, 3 and 4 hold on each of the eight days under the checked rules. Claim 
 
 **How the claims came about.** Each study was designed with the last one's results in mind, and all eight days had served earlier studies. Claims 1, 2 and 4 say "less than 0.02" because the first ideas, that a warning in the book helps and that others should follow, came to little. Claim 4 was "W follow is below 0" in the first draft and was changed when that no longer held under the lock rules.
 
-**What a review of the first draft changed.** The first draft was committed on 25 December 2026. Three language models that had no part in writing it reviewed it on the same day: one wrote a second program from the text alone, one attacked the design, and one compared the code with the text. This was before any registration and before any test file was downloaded. The commits show both versions.
+**What changed since the first draft.** The first draft was committed on 25 December 2026. Three language models that had no part in writing it reviewed it on the same day: one wrote a second program from the text alone, one attacked the design, and one compared the code with the text. This was before any registration and before any test file was downloaded. The commits show both versions.
 
 - *A claim was dropped.* It said that at the front of the queue the warning avoids more of the losing fills than of the others (G above 0). It holds in random markets where nobody knows anything (`m11/random_markets.py`), so confirming it would have said nothing.
 - *Claim 3 got a fairer comparison.* In the same random markets W for the owner's place was not zero but about -0.004. Withdrawn orders stood further back than the ordinary ones they were compared with, because place in the queue had only three steps. And a place with nobody behind it has no ordinary counterpart at all. Place now has five steps and size four, and places with nobody behind them are left out. Which steps to use was decided on random markets, among nine finer versions of which only the share of matched withdrawals had been seen on real days. The decision was not fully blind: while the cause was being searched for, one still finer version had been run on a quarter of the old withdrawals, and gave -0.010 where the old steps gave -0.009. With the chosen steps and the round clocks claim 3 went from -0.010 to -0.015 on the old days. About 40% of the withdrawals are left, against 94% before: half have nobody behind them, and some others find no match.
 - *The clocks were moved.* The simulated orders of M7 to M10 were posted on round seconds, when computers like to act. Here they are posted 2.137 seconds later, and the ordinary moments of claims 3 and 4 fall 0.137 seconds after the quarters. With the round clocks the four means are 0.004, -0.001, -0.015 and -0.007 (`old_days_round.tsv`), so claim 2 looked safer than it was.
-- *The test got stricter*, because the days are not independent (section 7).
+- *The test got stricter*, because neighbouring days are not independent (section 7).
+- *Eight days were added.* The first two drafts used only M6's five days. With an honest test those would have confirmed claim 3 about 28% of the time if it is true. The eight were set aside for a replication of another study by the author, on order flow and volatility. He decided on 25 December 2026 to share them, before anything from them had been looked at.
 
 **Earlier sizes of claim 3.** It was -0.016 in the first version of M9 on six days with one withdrawal in four, -0.013 with every withdrawal, -0.010 on eight days when matched on the book after the withdrawal, and -0.015 with the new steps. On 30 January 2020 another quarter of the withdrawals had once moved it by 0.02. The reason was never found beyond chance, and it is why every withdrawal is used now.
 
@@ -36,15 +37,33 @@ Claims 1, 3 and 4 hold on each of the eight days under the checked rules. Claim 
 
 **Funds and other stocks.** Every stock counts the same. In the four index funds claim 3 is -0.027 and claim 4 is -0.017, and in the other stocks they are -0.008 and -0.002. So for index funds alone claim 4 would be close to its bound. Under the lock rules the gap is gone for claim 3 and small for claim 4. This was seen after the results and will be reported as exploratory.
 
-**The test days.** No file for them has been downloaded, and no price, trade or outcome from them has been read by this project. The author lived through these dates and knows in general terms how markets moved. There is one exception, through someone else's work. *Adverse Selection and Fill Timing in Limit Orders* (arXiv 2612.12087) was read before this plan. Its data are NASDAQ orders from October to December 2025, so they include the three December test days, and four of its stocks are used here. All its results cover many days together, and none is one of the numbers here. Nothing in this plan was chosen from them.
+**The test days.** No price, trade or outcome from them has been read by this project. The author lived through these dates and knows in general terms how markets moved. Three things have to be said.
 
-**M6 and its label.** The five days belong first to another registration by the same author, on whether forecasts survive being filled (M6). Its text says that any other analysis of these days is labelled exploratory. That sentence was written to keep out ideas that come after the data are open. This document is registered before any file is downloaded, and that is what makes it a confirmation. A reader who prefers the stricter reading should treat these results as exploratory.
+- *Some files were downloaded before.* The files of 13 July and 13 August 2021, 8, 9 and 12 December 2025 and 12 June 2026 were downloaded on 29 and 30 October 2026 for the other study. Their size, compression and hash were checked, the hashes were committed (`data/manifest.tsv`), and nothing was computed from their contents. The files are no longer on the author's computer. No code or document in his repositories that work with this feed uses these days. The other seven files have never been downloaded.
+- *The other study will use eight of the days too.* It asks how the size of price moves depends on order flow. Neither study reads the other's results before its own run.
+- *Someone else has published on some of the days.* *Adverse Selection and Fill Timing in Limit Orders* (arXiv 2612.12087) was read before this plan. Its data are NASDAQ orders from October to December 2025, so they include the eight December days, and four of its stocks are used here. All its results cover many days together, and none is one of the numbers here. Nothing in this plan was chosen from them.
+
+**M6 and its label.** Five of the days belong first to another registration by the same author, on whether forecasts survive being filled (M6). Its text says that any other analysis of these days is labelled exploratory. That sentence was written to keep out ideas that come after the data are open. This document is registered before any of M6's files is downloaded, and that is what makes it a confirmation. A reader who prefers the stricter reading can leave those five days out: the values of all days are printed.
 
 ## 3. Data
 
-The five files, the twenty stocks, the check of each file and the rules for dropping a day are those of sections 3 and 10 of M6's registration (`docs/src/m6_registration.md` at the tag `m6-prereg-freeze-v3`): 16, 17 and 18 December 2025, and 15 and 18 May 2026. M6's check decides which days are kept, before any simulated order exists. With four days the study goes ahead. With fewer there are no verdicts.
+NASDAQ TotalView-ITCH 5.0, full-day files from NASDAQ's public server, in five runs of days:
 
-The recorders read the file that M6's check cuts out. It holds the registered stocks with their orders numbered afresh. The numbering decides which other order becomes the neighbour in claim 4.
+| Run | Days | Checked by |
+|---|---|---|
+| July 2021 | Tuesday 13 | `m11/registered_run.py` |
+| August 2021 | Friday 13 | `m11/registered_run.py` |
+| December 2025 | Monday 8 to Friday 12, and Tuesday 16 to Thursday 18 | the first five by `m11/registered_run.py`, the last three by M6 |
+| May 2026 | Friday 15 and Monday 18 | M6 |
+| June 2026 | Friday 12 | `m11/registered_run.py` |
+
+These are all the full trading days on the server that no study has used. One more file, 28 November 2025, is left out now: the market closed at 13:00 that day, so half of the hours below are missing, and M6's rules would drop it.
+
+**The check of each file and the rules for dropping a day** are those of section 3 of M6's registration (`docs/src/m6_registration.md` at the tag `m6-prereg-freeze-v3`), run by M6's own code, before any simulated order exists. A hash that is already in the repository must come out again. If fewer than four of the five runs keep a day, there are no verdicts.
+
+**Stocks** are the twenty of M6: SPY, AMD, AAPL, MSFT, NVDA, META, QQQ, BABA, MU, TSLA, AMZN, T, QCOM, INTC, IWM, TQQQ, CRON, EBAY, VZ, SBUX. In 2021 META traded as FB, and that name is read on the two days of 2021.
+
+The recorders read the file that the check cuts out. It holds the registered stocks with their orders numbered afresh. The numbering decides which other order becomes the neighbour in claim 4.
 
 ## 4. The simulated orders
 
@@ -55,7 +74,7 @@ A **ghost** is a buy or sell order of 100 shares that stands at an exact place i
 | **Checked** | an order behind it is executed, a trade prints at a worse price than its own, or a trade empties the level while it stands there | **primary** |
 | Lock | an order behind it is executed, a trade prints at a worse price than its own, or an order that would have met it arrives on the other side | can overturn a verdict |
 
-**m** of a filled share is the mid one second after the fill, compared with the price paid, in the order's favour and in ticks, plus the rebate (0.13 for stocks listed on NASDAQ, 0.18 for others). A fill without a valid quote one second later cannot be scored. In claims 1 and 2 that fill is left out, and in claims 3 and 4 its whole ghost is. An order or ghost that a trading halt ends early is left out as well.
+**m** of a filled share is the mid one second after the fill, compared with the price paid, in the order's favour and in ticks, plus the rebate. The rebate is that of NASDAQ's lowest tier: 0.13 for stocks listed on NASDAQ and 0.18 for others, and on the two days of 2021, before NASDAQ lowered it in June 2022, 0.15 and 0.20. A fill without a valid quote one second later cannot be scored. In claims 1 and 2 that fill is left out, and in claims 3 and 4 its whole ghost is. An order or ghost that a trading halt ends early is left out as well.
 
 The rebate drops out of claims 1 and 2. It makes claim 3 look smaller, because places that owners give up fill more often: without any rebate the old mean is -0.020 instead of -0.014, and for claim 4 it is -0.009 instead of -0.006. Both will be reported.
 
@@ -107,50 +126,50 @@ The first three describe the book after the withdrawal, without the order that l
 
 ## 7. The tests
 
-A stock counts for a claim on a day if it meets the counts under both fill rules, so both describe the same stocks. A day needs five such stocks. Within a day, stocks count equally. Each day gives one number per claim and fill rule.
+A stock counts for a claim on a day if it meets the counts under both fill rules, so both describe the same stocks. A day needs five such stocks. Otherwise it has no number for that claim. Within a day, stocks count equally.
 
-**The days are not independent.** They are three days in a row and two that are neighbours. If neighbouring days are alike, five days say less than five separate ones, and an ordinary t test confirms too easily. With a correlation of 0.5 inside each run of days, a test at 5% would be wrong 12% of the time. So the standard error is made 1.5 times larger. That holds the 5% up to a correlation of about one half (5.6% there, 1.7% if the days are independent). How alike the days really are cannot be learned from the old ones, because no two of them are neighbours.
+**Each run of days counts once.** Eight of the thirteen days lie within two weeks of December 2025. If neighbouring days are alike, they say less than eight separate ones, and an ordinary t test over days confirms too easily: with a correlation of 0.5 inside each run, a test at 5% is wrong about 20% of the time. How alike the days are cannot be learned from the old ones, because no two of those are neighbours. So the days of a run are averaged first, and the test is made on the five means. It then holds its 5% however alike the days of a run are. The price is that eight December days count no more than one day of 2021.
 
-For each claim, t is the distance of the mean of the days from the bound, in the claimed direction, divided by 1.5 times the usual standard error over the days. p is the one-sided probability of a larger t with one degree of freedom less than there are days. Each claim has a p for each fill rule. The larger of the two goes through **Holm's procedure at 5%** over the four claims. The chance that any false claim is confirmed is then at most about 5%, whatever the claims have to do with each other, if day averages are roughly normal and neighbouring days are no more alike than that.
+For each claim, t is the distance of the mean of the runs from the bound, in the claimed direction, divided by the standard error over the runs. p is the one-sided probability of a larger t with one degree of freedom less than there are runs. Each claim has a p for each fill rule. The larger of the two goes through **Holm's procedure at 5%** over the four claims. The chance that any false claim is confirmed is then at most about 5%, whatever the claims have to do with each other, if the means of the runs are roughly normal and different runs are independent.
 
 | Verdict | When |
 |---|---|
 | **Confirmed** | Holm passes the larger p |
 | **Depends on the disputed fills** | it does not, but Holm on the checked rules alone passes the claim |
 | **Not shown** | neither |
-| **No test** | under one of the rules, some day has fewer than five stocks. It still counts as one of the four for Holm. |
+| **No test** | fewer than four runs have a day with a number. It still counts as one of the four for Holm. |
 
-"Not shown" does not mean that the claim is false. The day values and a 95% interval, wider by the same 1.5, are printed for every claim, so that a reader can see the difference between a clear no and a noisy one.
+"Not shown" does not mean that the claim is false. The values of all days and a 95% interval over the runs are printed for every claim, so that a reader can see the difference between a clear no and a noisy one.
 
 **Is it large?** M9 set 0.02 ticks per share standing as the size that matters, before its results. M7 and M8 had set 0.10 ticks per avoided share for A. The bound of claims 1 and 2 is the stricter 0.02, because the old results leave room for it. The two units differ: about a third of the places fill, so 0.02 per share standing is about 0.06 per share filled. For claim 3 one sentence is added, from the checked rules: "smaller than 0.02" if a test like the others puts W above -0.02 at 5%, and "may be 0.02 or more" otherwise. It is outside Holm's procedure.
 
-**Power, which is low.** If the new days have the means and the spread of the eight old days, the chances of each verdict are:
+**Power.** If the new days have the means and the spread of the eight old days, and the days of a run have a correlation of 0.5, the chances of each verdict are:
 
-| | Confirmed, five days | Depends on the disputed fills | Confirmed, four days | Confirmed, five days that vary twice as much |
+| | Confirmed, five runs | Depends on the disputed fills | Confirmed, four runs | Confirmed, five runs, days that vary twice as much |
 |---|---:|---:|---:|---:|
-| 1. A back | 84% | 4% | 58% | 20% |
-| 2. A front | 41% | 19% | 23% | 6% |
-| 3. W own | 28% | 45% | 15% | 3% |
-| 4. W follow | 73% | 7% | 45% | 12% |
+| 1. A back | over 99% | under 1% | 95% | 61% |
+| 2. A front | 86% | 9% | 69% | 26% |
+| 3. W own | 73% | 25% | 56% | 17% |
+| 4. W follow | 99% | under 1% | 91% | 49% |
 
-So claims 2 and 3 will most likely not be confirmed even if they are true. This is what five days in two short runs can carry. A first draft gave much higher numbers, because it treated the days as independent.
+(Four runs: without one of the days of 2021.) So if markets have not changed much since 2020, claims 1 and 4 should come out clearly, and claim 3 more likely than not. If the years differ a lot, claims 2 and 3 will often stay open even if they are true.
 
 ## 8. Procedure
 
-1. The code and this document are committed and tagged `m11-prereg-freeze-v1`, and this document is registered with the commit's hash, **before M6's files are downloaded**.
-2. M6's `fetch` and `check` run as M6's registration says, and `m6/manifest.tsv` is committed.
-3. `m11/registered_run.py start` checks that the tag is at the registered commit, that this commit is older than the manifest, and that M6's check and the manifest agree. It writes down the commit, the tools, and the hash of every file that will be read. That record is committed and **pushed** before the run, so that its time stands on a server that is not the author's.
+1. The code and this document are committed and tagged `m11-prereg-freeze-v1`, and this document is registered with the commit's hash, **before any of the thirteen files is downloaded** (for six of them, downloaded again).
+2. M6's `fetch` and `check` run as M6's registration says, and `m6/manifest.tsv` is committed. `m11/registered_run.py fetch` and `check` do the same for the other eight days, and `m11/manifest.tsv` is committed.
+3. `m11/registered_run.py start` checks that the tag is at the registered commit, that this commit is older than both manifests, and that checks and manifests agree. It writes down the commit, the tools, and the hash of every file that will be read. That record is committed and **pushed** before the run, so that its time stands on a server that is not the author's.
 4. `m11/registered_run.py run` takes the code out of the registered commit into a new folder and builds it there. On every day the orders at the back of the queue, with the round clocks, must equal those of a separate recorder byte for byte, or the run stops.
 5. `m11/ref/confirmref.py` recomputes the numbers, the stocks, the p values and the verdicts from the recorders' tables. No result is shown or stored in the repository until both agree. A disagreement is a bug.
 6. The output is committed unedited. Every attempt is counted, and after one that broke off a reason is committed before the next.
 
 No script can stop somebody who deletes files or uses a second copy of the repository. The pushed record of step 3 is there so that others could see it.
 
-The order in which M6 and this study run does not matter: neither reads the other's results, and nothing here changes after either is seen.
+The order in which this study, M6 and the study of volatility run does not matter: none reads the others' results, and nothing here changes after any of them is seen.
 
 **If a bug is found after the run,** the first results stay. The bug is fixed in a new commit, `start --repair 1` and `run --repair 1` use that commit, and the new results are written beside the first. Both are reported, with the difference in the code. The same path is used if M6 has to repair the parser after the download.
 
-**Changes.** No parameter, rule or claim changes after a test file is opened. Every other number from M7 to M10 on these days is exploratory.
+**Changes.** No parameter, rule or claim changes after a test file is opened. Every other number from M7 to M10 on these days is exploratory, also the split by year.
 
 ## 9. What this study cannot show
 
@@ -158,7 +177,7 @@ The order in which M6 and this study run does not matter: neither reads the othe
 - **That owners know something.** Claim 3 compares places that look the same in five coarse facts about one stock on one exchange. Owners may have used finer facts that everybody can see, another exchange, or a future. And if others follow a withdrawal, the place becomes worse because of it. Claim 3 says that the place is worse, and not why.
 - **Anything about withdrawals with nobody behind them.** They are about half of the quiet, light ones, and they have no fair comparison here.
 - **That leaving pays.** The cost of losing a place in the queue is not counted anywhere here.
-- **Anything about other stocks, sizes or venues.** Twenty very active names, 100 shares, five days in two short runs.
+- **Anything about other stocks, sizes or venues.** Twenty very active names, 100 shares, thirteen days in five short runs.
 
 ## Appendix: the exact rules
 

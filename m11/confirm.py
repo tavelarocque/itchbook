@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """The four claims of docs/src/m11_registration.md, and nothing else.
 
-    confirm.py --places DIR --cancels DIR --days A,B,C --rebates 2026 [--tsv OUT] [--quiet]
+    confirm.py --places DIR --cancels DIR --days A/B,C/D [--tsv OUT] [--quiet]
 
---places holds what itch-place wrote (M8), --cancels what itch-cancels wrote
-about every quiet, light withdrawal (M9 and M10). A and W are computed by the
-code that found them first, with one change: W compares places in finer steps
-(cells), because the old steps found an effect in random markets where nobody
-knows anything (random_markets.py).
+A slash separates runs of days, a comma the days of one run. --places holds
+what itch-place wrote (M8), --cancels what itch-cancels wrote about every quiet,
+light withdrawal (M9 and M10). A and W are computed by the code that found them
+first, with one change: W compares places in finer steps (cells), because the
+old steps found an effect in random markets where nobody knows anything
+(random_markets.py).
 
-Each claim says that a number lies on one side of a bound. Over the days,
+Each claim says that a number lies on one side of a bound. Days that are
+neighbours are alike, so each run of days counts once, with the mean of its
+days. Over the runs,
 
-    t = (mean - bound) / (1.5 x standard deviation / root of the number of days),
+    t = (mean - bound) / (standard deviation / root of the number of runs),
 
 in the claimed direction, and p is the one-sided probability of a larger t. The
-1.5 pays for days that lie next to each other. The larger p of the two fill
-rules goes through Holm's procedure at 5%.
+larger p of the two fill rules goes through Holm's procedure at 5%.
 """
 
 from __future__ import annotations
@@ -48,8 +50,9 @@ m9.table = lambda path: {k: x.copy() for k, x in keep(path).items()}
 
 ALPHA = 0.05
 SMALL = 0.02  # ticks: the size that matters, from M9; stricter than the 0.10 of M7 and M8
-INFLATE = 1.5  # the standard error, for days that are neighbours
 LEAST_STOCKS = 5  # a day with fewer has no number
+LEAST_RUNS = 4
+CUT = "20220601"  # in this month NASDAQ lowered the rebates of 2019 to those that M6 uses for 2025 and 2026
 RULES = ("checked", "lock")
 FRONT, BACK = "p0", "p4"
 
@@ -112,6 +115,10 @@ def day_numbers(places: Path, cancels: Path, day: str, rebates: dict[str, float]
     return out
 
 
+def rebates_of(day: str) -> dict[str, float]:
+    return m7.REBATES["2019" if day < CUT else "2026"]
+
+
 def day_means(per: dict[str, dict[str, float]], least: int = LEAST_STOCKS) -> dict[str, float]:
     return {k: float(np.mean(list(x.values()))) for k, x in per.items() if len(x) >= least}
 
@@ -140,7 +147,7 @@ def p_value(x: list[float], claim: Claim) -> float:
     spread = a.std(ddof=1)
     if spread == 0:
         return 0.0 if a.mean() > 0 else 1.0
-    return upper_tail(float(a.mean() / (INFLATE * spread / math.sqrt(len(a)))), len(a) - 1)
+    return upper_tail(float(a.mean() / (spread / math.sqrt(len(a)))), len(a) - 1)
 
 
 def holm(p: list[float]) -> list[float]:
@@ -152,21 +159,23 @@ def holm(p: list[float]) -> list[float]:
     return out
 
 
-def interval(x: list[float]) -> tuple[float, float, float]:
-    mean, low, high = m7.interval(x)
-    return mean, mean - INFLATE * (mean - low), mean + INFLATE * (high - mean)
+def run_means(days: list[float], runs: list[list[int]]) -> list[float]:
+    """The mean of the days of each run that have a number. A run without one is left out."""
+    per = [[days[i] for i in run if math.isfinite(days[i])] for run in runs]
+    return [float(np.mean(x)) for x in per if x]
 
 
-def verdicts(days: list[dict[str, float]]) -> list[dict]:
-    """One row per claim. A claim without a number on every day gets no test, and still counts for Holm."""
+def verdicts(days: list[dict[str, float]], runs: list[list[int]], least: int = LEAST_RUNS) -> list[dict]:
+    """One row per claim. A claim with fewer than four runs gets no test, and still counts for Holm."""
     rows = []
     for c in CLAIMS:
         r = {"claim": c}
         for rule in RULES:
             x = [d.get(f"{rule}:{c.key}", float("nan")) for d in days]
-            whole = len(x) > 1 and all(map(math.isfinite, x))
-            r[rule] = {"days": x, "whole": whole, "p": p_value(x, c) if whole else 1.0}
-            r[rule]["mean"], r[rule]["low"], r[rule]["high"] = interval(x) if whole else (float("nan"),) * 3
+            means = run_means(x, runs)
+            whole = len(means) >= least
+            r[rule] = {"days": x, "runs": means, "whole": whole, "p": p_value(means, c) if whole else 1.0}
+            r[rule]["mean"], r[rule]["low"], r[rule]["high"] = m7.interval(means) if whole else (float("nan"),) * 3
         rows.append(r)
     alone = holm([r["checked"]["p"] for r in rows])
     both = holm([max(r[rule]["p"] for rule in RULES) for r in rows])
@@ -180,7 +189,7 @@ def verdicts(days: list[dict[str, float]]) -> list[dict]:
             r["verdict"] = "depends on the disputed fills" if one <= ALPHA else "not shown"
         r["size"] = ""
         if r["claim"].key == "W_own" and r["checked"]["whole"]:
-            within = p_value(r["checked"]["days"], Claim("", -SMALL, 1, "")) <= ALPHA
+            within = p_value(r["checked"]["runs"], Claim("", -SMALL, 1, "")) <= ALPHA
             r["size"] = "smaller than 0.02" if within else "may be 0.02 or more"
     return rows
 
@@ -189,16 +198,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--places", type=Path, required=True)
     ap.add_argument("--cancels", type=Path, required=True)
-    ap.add_argument("--days", required=True)
-    ap.add_argument("--rebates", choices=sorted(m7.REBATES), required=True)
+    ap.add_argument("--days", required=True, help="A/B,C/D: a slash between runs, a comma inside one")
     ap.add_argument("--tsv", type=Path)
+    ap.add_argument("--least-runs", type=int, default=LEAST_RUNS, help="for rehearsals and tests")
     ap.add_argument("--least-stocks", type=int, default=LEAST_STOCKS, help="for tests on small made-up days")
     ap.add_argument("--quiet", action="store_true", help="show nothing: the second version has to agree first")
     a = ap.parse_args()
-    names = a.days.split(",")
-    per = [day_numbers(a.places, a.cancels, d, m7.REBATES[a.rebates]) for d in names]
+    split = [x.split(",") for x in a.days.split("/")]
+    names = [d for x in split for d in x]
+    runs = [[names.index(d) for d in x] for x in split]
+    per = [day_numbers(a.places, a.cancels, d, rebates_of(d)) for d in names]
     lines = ["claim\trule\tmean\tlow\thigh\tp\tholm\tverdict\tsize\t" + "\t".join(names) + "\tstocks"]
-    for r in verdicts([day_means(x, a.least_stocks) for x in per]):
+    for r in verdicts([day_means(x, a.least_stocks) for x in per], runs, a.least_runs):
         for rule in RULES:
             x, key = r[rule], r["claim"].key
             n = "/".join(str(len(d[f"{rule}:{key}"])) for d in per)

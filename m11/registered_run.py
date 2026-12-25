@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""The registered run of docs/src/m11_registration.md. It starts where M6's check stops.
+"""The registered run of docs/src/m11_registration.md, one step at a time.
 
+    registered_run.py fetch --registered https://osf.io/XXXXX --commit FULL_HASH
+    registered_run.py check --spy-close 20210713=... (one for each of the eight days)
+    git add m11/manifest.tsv && git commit
     registered_run.py start --registered https://osf.io/XXXXX --commit FULL_HASH
+    git add m11/results && git commit && git push
     registered_run.py run
-    registered_run.py rehearse --m6-work DIR --work DIR      two old days, nothing is written to the repository
+    registered_run.py rehearse --cuts DIR --work DIR      two old days, nothing is written to the repository
+
+Five of the thirteen days are M6's, and M6 fetches and checks them. `fetch` and
+`check` do the same for the other eight, with M6's own code.
 
 `start` checks that the days, the code and the registration fit together and
 writes down what will be used: the commit, the tools, and the hash of every file
@@ -26,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -37,13 +45,35 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "m11-prereg-freeze-v1"
-DAYS = ["20251216", "20251217", "20251218", "20260515", "20260518"]
+M6_DAYS = ["20251216", "20251217", "20251218", "20260515", "20260518"]
+FILES = {
+    "20210713": "S071321-v50.txt.gz",
+    "20210813": "S081321-v50.txt.gz",
+    "20251208": "S120825-v50.txt.gz",
+    "20251209": "S120925-v50.txt.gz",
+    "20251210": "S121025-v50.txt.gz",
+    "20251211": "S121125-v50.txt.gz",
+    "20251212": "S121225-v50.txt.gz",
+    "20260612": "S061226-v50.txt.gz",
+}
+DAYS = sorted([*M6_DAYS, *FILES])
+MONTHS = ["202107", "202108", "202512", "202605", "202606"]  # each month's days are one run
 OLD_DAYS = ["20191230", "20200130"]
+RENAMED = "20220609"  # until then META was FB, and in 2021 another fund was called META
 SYMBOLS = "SPY,AMD,AAPL,MSFT,NVDA,META,QQQ,BABA,MU,TSLA,AMZN,T,QCOM,INTC,IWM,TQQQ,CRON,EBAY,VZ,SBUX"
-LEAST_DAYS = 4
+LEAST_RUNS = 4
 CLOCKS = {"places": 2137, "cancels": 137}  # ms after the round second and the round quarter of a second
 OUT = "m11/results/test_days"
-MANIFEST = "m6/manifest.tsv"
+M6_MANIFEST, MANIFEST = "m6/manifest.tsv", "m11/manifest.tsv"
+
+
+def symbols_of(day: str) -> str:
+    return SYMBOLS if day >= RENAMED else SYMBOLS.replace("META", "FB")
+
+
+def in_runs(days: list[str]) -> str:
+    """A/B,C/D, as confirm.py wants them."""
+    return "/".join(",".join(x) for m in MONTHS if (x := [d for d in days if d.startswith(m)]))
 
 
 def stop(why: str):
@@ -73,15 +103,16 @@ def ever_committed(at: str) -> bool:
 
 
 # ---- what may be used -----------------------------------------------------------------
-def registered_code(commit: str, repair: int) -> None:
+def registered_code(commit: str, repair: int, before_the_days: bool = True) -> None:
     if not re.fullmatch(r"[0-9a-f]{40}", commit or "") or git("cat-file", "-e", f"{commit}^{{commit}}").returncode:
         stop("give --commit with the full hash of the registered commit")
     if not repair:
         if git("rev-parse", "--verify", "--quiet", f"{TAG}^{{commit}}").stdout.strip() != commit:
             stop(f"the tag {TAG} is not at {commit}")
-        added = git("log", "--diff-filter=A", "--format=%H", "--", MANIFEST).stdout.split()
-        if not added or commit == added[-1] or git("merge-base", "--is-ancestor", commit, added[-1]).returncode:
-            stop("the registered commit has to come before the manifest of the days")
+        for at in (M6_MANIFEST, MANIFEST) if before_the_days else ():
+            added = git("log", "--diff-filter=A", "--format=%H", "--", at).stdout.split()
+            if not added or commit == added[-1] or git("merge-base", "--is-ancestor", commit, added[-1]).returncode:
+                stop(f"the registered commit has to come before {at}")
     mine = subprocess.run(
         ["git", "-C", str(ROOT), "show", f"{commit}:m11/registered_run.py"], capture_output=True, check=False
     )
@@ -89,35 +120,91 @@ def registered_code(commit: str, repair: int) -> None:
         stop("this script is not the one in the registered commit")
 
 
-def kept_days(m6_work: Path) -> list[dict[str, str]]:
-    """The days that M6's check kept, with the hash of the cut that will be read."""
-    manifest = ROOT / MANIFEST
-    if not manifest.exists():
-        stop(f"{MANIFEST} is not there: run M6's fetch and check first")
-    if not committed(MANIFEST):
-        stop(f"commit {MANIFEST} first: the hashes come before the results")
-    lines = [x.split("\t") for x in manifest.read_text().splitlines() if x and not x.startswith("#")]
-    table = [dict(zip(lines[0], x, strict=True)) for x in lines[1:]]
-    if [r["day"] for r in table] != DAYS:
-        stop("the manifest does not hold the registered days")
+def address(url: str | None) -> str:
+    if not re.fullmatch(r"https://osf\.io/[a-z0-9]{5}/?", url or ""):
+        stop("give --registered with the address of the registration, https://osf.io/XXXXX")
+    return url
+
+
+def read_table(path: Path) -> list[dict[str, str]]:
+    lines = [x.split("\t") for x in path.read_text().splitlines() if x and not x.startswith("#")]
+    return [dict(zip(lines[0], x, strict=True)) for x in lines[1:]]
+
+
+def kept_days(a: argparse.Namespace) -> list[dict[str, str]]:
+    """The days that M6's rules kept, with the hash of the cut that will be read."""
     kept = []
-    for r in table:
-        f = json.loads((m6_work / f"check_{r['day']}.json").read_text())
-        # M6's check says "look" when a person has to compare a closing price.
-        if f["sha256"] != r["sha256"] or f["verdict"] not in ("look", r["verdict"]):
-            stop(f"{r['day']}: the check and the manifest differ")
-        if r["verdict"] == "keep":
-            cut = m6_work / f"slice_{r['day']}.itch"
-            if not cut.exists():
-                stop(f"{cut} is not there")
-            kept.append({"day": r["day"], "raw": r["sha256"], "cut": sha256(cut)})
-    if len(kept) < LEAST_DAYS:
-        stop(f"{len(kept)} days are left. The registration allows no verdict with fewer than {LEAST_DAYS}")
+    for at, days, folder in ((M6_MANIFEST, M6_DAYS, a.m6_work), (MANIFEST, list(FILES), a.cuts)):
+        if not (ROOT / at).exists():
+            stop(f"{at} is not there: fetch and check come first")
+        if not committed(at):
+            stop(f"commit {at} first: the hashes come before the results")
+        table = read_table(ROOT / at)
+        if [r["day"] for r in table] != days:
+            stop(f"{at} does not hold the registered days")
+        for r in table:
+            f = json.loads((folder / f"check_{r['day']}.json").read_text())
+            # M6's check says "look" when a person has to decide.
+            if f["sha256"] != r["sha256"] or f["verdict"] not in ("look", r["verdict"]):
+                stop(f"{r['day']}: the check and the manifest differ")
+            if r["verdict"] == "keep":
+                cut = folder / f"slice_{r['day']}.itch"
+                if not cut.exists():
+                    stop(f"{cut} is not there")
+                kept.append({"day": r["day"], "raw": r["sha256"], "cut": sha256(cut), "at": str(cut)})
+    kept.sort(key=lambda k: k["day"])
+    runs = len(in_runs([k["day"] for k in kept]).split("/"))
+    if runs < LEAST_RUNS:
+        stop(f"{runs} runs of days are left. The registration allows no verdict with fewer than {LEAST_RUNS}")
     if len({k["cut"] for k in kept}) < len(kept):
         stop("two days have the same cut")
     return kept
 
 
+# ---- the eight days that are not M6's ---------------------------------------------------
+def m6_stage(a: argparse.Namespace):
+    """M6's own fetch and check, which refuse when M6's code is not the frozen code."""
+    spec = importlib.util.spec_from_file_location("m6_registered_run", ROOT / "m6" / "registered_run.py")
+    m6 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m6)
+    a.data, a.build, a.server = a.data.resolve(), (ROOT / "build").resolve(), m6.SERVER
+    return m6
+
+
+def fetch(a: argparse.Namespace) -> int:
+    address(a.registered)
+    registered_code(a.commit, 0, before_the_days=False)
+    a.files, a.work = FILES, a.cuts
+    m6_stage(a).fetch(a)
+    return 0
+
+
+def check(a: argparse.Namespace) -> int:
+    if (ROOT / MANIFEST).exists():
+        stop(f"{MANIFEST} exists already, so the days have been checked")
+    m6, rows, given = m6_stage(a), [], (a.spy_close, a.decide)
+    for symbols in sorted({symbols_of(d) for d in FILES}):  # the old names first
+        a.files = {d: f for d, f in FILES.items() if symbols_of(d) == symbols}
+        a.symbols, a.work = symbols, a.cuts
+        a.spy_close, a.decide = ([x for x in g if x.split("=")[0] in a.files] for g in given)
+        a.manifest = a.cuts / f"manifest_{min(a.files)}.tsv"
+        if not a.manifest.exists():
+            m6.check(a)
+        rows += read_table(a.manifest)
+    # The hashes of the days that were downloaded in October 2026 are in the repository.
+    known = {r["file"]: r["sha256"] for r in read_table(ROOT / "data" / "manifest.tsv")}
+    for r in rows:
+        if known.get(r["file"], "-") not in ("-", r["sha256"]):
+            stop(f"{r['file']} is not the file that was downloaded in October 2026")
+    rows.sort(key=lambda r: r["day"])
+    text = f"# registered at {(a.cuts / 'registered.txt').read_text().strip()}\n"
+    text += "\n".join("\t".join(x) for x in [list(rows[0]), *(list(r.values()) for r in rows)]) + "\n"
+    (ROOT / MANIFEST).write_text(text)
+    print(f"wrote {MANIFEST}. Commit it, and then: registered_run.py start")
+    return 0
+
+
+# ---- what will be used, written down --------------------------------------------------------
 def tools() -> dict[str, str]:
     import numpy
     import pandas
@@ -132,15 +219,14 @@ def tools() -> dict[str, str]:
 
 
 def start(a: argparse.Namespace) -> int:
-    if not re.fullmatch(r"https://osf\.io/[a-z0-9]{5}/?", a.registered or ""):
-        stop("give --registered with the address of the registration, https://osf.io/XXXXX")
+    address(a.registered)
     out = f"{OUT}/repair_{a.repair}" if a.repair else OUT
     if ever_committed(f"{out}/started.json") or (ROOT / out).exists():
         stop(f"{out} was used before: the days are used once")
     if a.repair and not committed(f"{OUT}/results.tsv"):
         stop("a repair needs the first results in the repository")
     registered_code(a.commit, a.repair)
-    record = {"registered": a.registered, "commit": a.commit, "days": kept_days(a.m6_work), "tools": tools()}
+    record = {"registered": a.registered, "commit": a.commit, "days": kept_days(a), "tools": tools()}
     (ROOT / out).mkdir(parents=True)
     (ROOT / out / "started.json").write_text(json.dumps(record, indent=1) + "\n")
     print(f"wrote {out}/started.json. Commit it, push it, and then: registered_run.py run")
@@ -166,7 +252,7 @@ def take_out(commit: str, code: Path) -> None:
         stop("the registered code could not be taken out of the repository")
 
 
-def compute(code: Path, work: Path, cuts: dict[str, Path], symbols: str, rebates: str) -> tuple[Path, str]:
+def compute(code: Path, work: Path, cuts: dict[str, Path], runs: str, least_runs: int) -> tuple[Path, str]:
     """Record, compute and compare. Shows nothing of the results."""
     for m in ("m7", "m8", "m9"):
         call("cmake", "-S", m, "-B", work / "build" / m, "-DCMAKE_BUILD_TYPE=Release", at=code, what=f"configuring {m}")
@@ -174,6 +260,7 @@ def compute(code: Path, work: Path, cuts: dict[str, Path], symbols: str, rebates
     python, build = [sys.executable, "-B"], work / "build"
     for d, cut in cuts.items():
         print(d, flush=True)
+        symbols = symbols_of(d)
         # itch-watch has no other clock. So the two recorders are compared on the round one, byte for byte.
         same = ["--file", cut, "--day", d, "--symbols", symbols]
         call(*python, "m7/run_day.py", "--bin", build / "m7", *same, "--dir", work / "watch", at=code, what="m7")
@@ -186,8 +273,8 @@ def compute(code: Path, work: Path, cuts: dict[str, Path], symbols: str, rebates
         args = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4, "--symbols", symbols]
         args += ["--offset-ms", CLOCKS["cancels"], "--out", work / "cancels" / d, cut]
         call(build / "m9" / "itch-cancels", *args, at=code, what="m9")
-    these = ["--places", work / "places", "--cancels", work / "cancels", "--days", ",".join(cuts)]
-    these += ["--rebates", rebates]
+    these = ["--places", work / "places", "--cancels", work / "cancels", "--days", runs]
+    these += ["--least-runs", least_runs]
     fresh = work / "results.tsv"
     call(*python, "m11/confirm.py", *these, "--tsv", fresh, "--quiet", at=code, what="the four numbers")
     agree = call(*python, "m11/ref/confirmref.py", *these, "--against", fresh, at=code, what="the second version")
@@ -218,14 +305,14 @@ def run(a: argparse.Namespace) -> int:
         stop(f"commit and push {at}/started.json first")
     record = json.loads((out / "started.json").read_text())
     registered_code(record["commit"], a.repair)
-    if kept_days(a.m6_work) != record["days"] or tools() != record["tools"]:
+    if kept_days(a) != record["days"] or tools() != record["tools"]:
         stop("the days or the tools are not the ones that were written down at the start")
     work = a.work / (f"repair_{a.repair}" if a.repair else "run")
     attempt(out, work)
     here = work / f"attempt_{len((work / 'attempts.txt').read_text().splitlines())}"
     take_out(record["commit"], here / "code")
-    cuts = {r["day"]: a.m6_work / f"slice_{r['day']}.itch" for r in record["days"]}
-    fresh, agree = compute(here / "code", here, cuts, SYMBOLS, "2026")
+    cuts = {r["day"]: Path(r["at"]) for r in record["days"]}
+    fresh, agree = compute(here / "code", here, cuts, in_runs(list(cuts)), LEAST_RUNS)
     text = fresh.read_text()
     shutil.copy(work / "attempts.txt", out / "attempts.txt")
     (out / "agreement.txt").write_text(agree)
@@ -235,10 +322,11 @@ def run(a: argparse.Namespace) -> int:
 
 
 def rehearse(a: argparse.Namespace) -> int:
-    cuts = {d: a.m6_work / f"slice_{d}.itch" for d in OLD_DAYS}
-    if any((a.m6_work / f"check_{d}.json").exists() for d in DAYS):
+    cuts = {d: a.cuts / f"slice_{d}.itch" for d in OLD_DAYS}
+    if any((a.cuts / f"check_{d}.json").exists() for d in DAYS):
         stop("a rehearsal does not go near the folder of the new days")
-    new = [ROOT.parent / "itch-data" / "m6_test_days" / f"slice_{d}.itch" for d in DAYS]
+    data = ROOT.parent / "itch-data"
+    new = [data / x / f"slice_{d}.itch" for x in ("m6_test_days", "m11_cuts") for d in DAYS]
     if {c.stat().st_size for c in cuts.values()} & {c.stat().st_size for c in new if c.exists()}:
         stop("one of these files is as long as one of the new days")
     if a.work.exists():
@@ -247,23 +335,27 @@ def rehearse(a: argparse.Namespace) -> int:
     if git("status", "--porcelain", "--untracked-files=no").stdout:
         stop("a rehearsal uses the last commit, and there are changes after it")
     take_out(head, a.work / "code")
-    fresh, agree = compute(a.work / "code", a.work, cuts, SYMBOLS.replace("META", "FB"), "2019")
+    fresh, agree = compute(a.work / "code", a.work, cuts, "/".join(OLD_DAYS), len(OLD_DAYS))
     print(f"a rehearsal on days that were used before, code of {head}\n{agree}{fresh.read_text()}")
     return 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["start", "run", "rehearse"])
+    ap.add_argument("step", choices=["fetch", "check", "start", "run", "rehearse"])
     ap.add_argument("--registered", help="address of the registration")
     ap.add_argument("--commit", help="full hash of the registered commit, or of the repaired code")
     ap.add_argument("--repair", type=int, default=0, metavar="N")
     data = ROOT.parent / "itch-data"
-    ap.add_argument("--m6-work", type=Path, default=data / "m6_test_days", help="M6's cuts")
+    ap.add_argument("--spy-close", action="append", default=[], metavar="DAY=PRICE", help="published and unadjusted")
+    ap.add_argument("--decide", action="append", default=[], metavar="DAY=keep:WHY")
+    ap.add_argument("--data", type=Path, default=data, help="where the eight files go")
+    ap.add_argument("--m6-work", type=Path, default=data / "m6_test_days", help="M6's five cuts")
+    ap.add_argument("--cuts", type=Path, default=data / "m11_cuts", help="the other eight")
     ap.add_argument("--work", type=Path, default=data / "m11_test_days", help="large files")
     a = ap.parse_args()
-    a.work, a.m6_work = a.work.resolve(), a.m6_work.resolve()
-    return {"start": start, "run": run, "rehearse": rehearse}[a.step](a)
+    a.work, a.m6_work, a.cuts = a.work.resolve(), a.m6_work.resolve(), a.cuts.resolve()
+    return {"fetch": fetch, "check": check, "start": start, "run": run, "rehearse": rehearse}[a.step](a)
 
 
 if __name__ == "__main__":

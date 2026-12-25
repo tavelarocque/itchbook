@@ -70,7 +70,7 @@ def main() -> int:
         list(pool.map(record, days))
     name = "old_days_round.tsv" if a.round else "old_days.tsv"
     out = a.work / name
-    these = ["--places", places, "--cancels", cancels, "--days", a.days, "--rebates", "2019"]
+    these = ["--places", places, "--cancels", cancels, "--days", "/".join(days)]  # far apart: each is a run of its own
     print(call(sys.executable, "-B", "m11/confirm.py", *these, "--tsv", out), end="")
     print(call(sys.executable, "-B", "m11/ref/confirmref.py", *these, "--against", out), end="")
     if days != list(FILES):
