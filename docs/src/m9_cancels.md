@@ -162,11 +162,13 @@ The six remaining days were run once on 24 December 2026, with the code of commi
 
 **What this means for M7 and M8.** The public signals there could not tell which fills to avoid better than a look at the order's own queue. Real owners do a little better than the matched book. The difference is real in these days and small: 0.016 ticks a share is less than the 0.02 set beforehand as the size that matters.
 
-## Two questions asked afterwards
+## Three questions asked afterwards
 
-These were asked once the results were known, so they can suggest and not confirm (`m9/after.py`, the same six days, light withdrawals).
+These were asked once the results were known, so they can suggest and not confirm. They use the same six days and light withdrawals.
 
-**Are the owners only slow?** Somebody who reads this feed with a delay could react to a change that these groups call old. Then W should shrink when the best prices have been still for longer. It does not: it is -0.015 [-0.021, -0.009] after 10 to 100 milliseconds of quiet, and -0.018 [-0.025, -0.011] after 100 milliseconds to one second. Longer quiet had too few withdrawals to count.
+**Is it only the missing shares?** Once an order has left, its queue is shorter, and a shorter queue is cleared more easily. The ordinary places keep their order, so part of W could be that and nothing else. The harder comparison matches each withdrawal on the book as it stood *after* the order was gone (`m9/ref/rebuild.py`). W for quiet, light withdrawals is then -0.013 [-0.017, -0.009] instead of -0.016, below zero on every day. For orders of less than a tenth of their queue it is -0.015 [-0.024, -0.007]. So a small part was the missing shares, and most of it was not.
+
+**Are the owners only slow?** (`m9/after.py`, like the next.) Somebody who reads this feed with a delay could react to a change that these groups call old. Then W should shrink when the best prices have been still for longer. It does not: it is -0.015 [-0.021, -0.009] after 10 to 100 milliseconds of quiet, and -0.018 [-0.025, -0.011] after 100 milliseconds to one second. Longer quiet had too few withdrawals to count.
 
 **Do they see more than imbalance?** W is -0.010 [-0.013, -0.007] when imbalance was against the order, and -0.020 [-0.027, -0.013] when it was in its favour. So owners add most exactly where the book looked good. The places they give up lose about 0.103 ticks a share in all three groups, whatever imbalance showed. The groups hold partly different stocks, so the comparison between them is rough.
 
@@ -179,6 +181,7 @@ The eight old days, as in M7 and M8. The recorder was run on one stock of 30 Dec
 - **The recorder** is M8's, with places that open at any moment. After that change it still writes M8's tables exactly.
 - **A slow reference** finds the withdrawals, the ordinary moments, the state of the book and the fills again, from the raw messages and plain lists. It agrees on the synthetic days, and on all 182,182 ghosts of SBUX on 30 December 2019, a run made before the second ghost was added.
 - **The analysis** is checked against a plain version that handles one place at a time, and on synthetic days where owners know a planted amount, and none. In those days withdrawals happen mostly when the queue is short, so an unmatched comparison finds a large false effect and the matched one must not.
+- **A rebuild of the main numbers**, written from this document with data frames instead of the analysis code. It agrees on every day to six decimals.
 - **Planted bugs.** 58 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
 
 ## Limits
