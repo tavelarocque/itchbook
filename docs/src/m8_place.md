@@ -135,6 +135,8 @@ The six remaining days were run once on 24 December 2026, with the code of commi
 | The fills left at the front make money at the mid, but not after crossing | Wrong at the mid: -0.06 [-0.13, 0.00]. Right after crossing: -0.95. |
 | After the design days: A and S within 0.05, B within 0.10, H minus F 5 to 15 points, K 0.05 to 0.25, extra shares above 0.30 ticks and fewer than 5 per 100 | All right on average |
 
+**The gap at the front is not a sign of knowledge.** *Added on 25 December 2026.* H minus F at the front is also above zero in made-up markets in which every order, trade and withdrawal is drawn without a look at what comes next, on every one of 80 days (`m11/results/random_markets.tsv`). A fill that comes after the queue has thinned is more often a losing one, whoever trades. So the gap describes how queues empty. The comparison with the own-queue rule, A, is the number that says something about the signal.
+
 **What this means for M7.** M7 offered one reason why the warning failed: an order at the back fills only after its queue has gone. M8 supports half of it. Place decides whether *any* warning can separate good fills from bad ones. It does not rescue imbalance, because the order's own queue carries the same warning.
 
 ## Which data
