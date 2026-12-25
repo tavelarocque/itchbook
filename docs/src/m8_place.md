@@ -1,0 +1,93 @@
+# M8: Does the warning work at the front of the queue?
+
+*itchbook design document, milestone 8, 24 December 2026. The question, the controls and the predictions below were written before the code, and committed with it before any market day was run. Everything here is exploratory, because all eight days have been used before.*
+
+## Where M7 leaves off
+
+M7 cancelled resting orders when the imbalance at the best prices turned against them. That avoided three quarters of the losing fills, and three quarters of the others. The signal said that a fill was coming and not whether it would be a bad one.
+
+Every one of those orders joined at the back of its queue. An order at the back can fill only once nearly everything ahead of it has gone. By then its own queue is short, so imbalance has turned whether the fill is good or bad. If that is the reason, the result is about the back of the queue and not about the signal. An order at the front can fill while the queue behind it is still long, and there the signal has something left to say.
+
+M8 tests that. The moments, the signal, the delay and the controls are M7's. Only the order's place changes.
+
+## What is already known
+
+- **The front is better.** Moallemi and Yuan (*A Model for Queue Position Valuation in a Limit Order Book*, 2016) model the value of a place in the queue. An order at the back fills only against large trades, which carry more information, so it does worse after a fill. They find that a place can be worth as much as the spread. Kwan and Philip (*Reinforcement learning in a dynamic limit order market*, 2025 working paper) also find that an order is worth more nearer the front.
+- **The likely answer is visible in one table.** *The Market Maker's Dilemma* ([arXiv 2502.18625](https://arxiv.org/abs/2502.18625), Table 1) sorts real fills on Binance by place and by the two queues at the time of the fill. In the front tenth, a fill averages -0.06 basis points when the book favours the order and -0.54 when it does not. In the last quarter it is -0.78 and -0.76. The book separates fills at the front, and not at the back.
+- **Cancelling depends on place too.** Dahlström, Hagströmer and Nordén ([2024](https://onlinelibrary.wiley.com/doi/10.1111/fire.12363)) find that real cancellations respond to the depth behind an order and not to the depth ahead of it.
+
+**What they leave open.** That table compares different fills at different moments, and it is not a cancel rule: it has no delay and no control. A fill with the book against it also tends to come late in an order's life with its own queue short, so part of the difference may need no signal. I found no test of a cancel signal by place, with the moment held fixed. The search was short, and that is not proof that none exists.
+
+*Read for this: the sections of The Market Maker's Dilemma used here. Dahlström and others, Moallemi and Yuan, and Kwan and Philip were read only as extracts.*
+
+## The question
+
+- **Q1, the known part.** At the same moment, in the same book, how much better is a place nearer the front, and where does the difference come from?
+- **Q2, the new part.** Does cancelling on the signal avoid worse fills than simpler ways of cancelling, once the order is not at the back?
+
+## The orders
+
+At every decision time of M6 and M7 (every five seconds from 10:00:00 to before 15:55:00, both sides, twenty stocks) one order of 100 shares is placed at each of five places in the queue: at the **front**, behind **one quarter**, **one half** and **three quarters** of the displayed shares, and at the **back**. The queue is made of whole orders, so a place is the first gap between two real orders with at least that share of the queue ahead of it. In a short queue two places can be the same gap. The average share actually ahead is reported.
+
+The five orders see the same book, so the signal turns at the same nanosecond for all of them. They differ in one thing only, which is how much has to leave before they trade. That makes every comparison between places a paired one.
+
+**This is not a strategy.** Nobody can join at the front of an existing queue. The question is what a place is worth to somebody who already holds it, and what that person should do when the signal turns. How they got there is left out.
+
+Nothing else changes: the order counts only if the spread was one tick and imbalance was on its side when it joined, it rests until five seconds after the decision, and the strict, checked and lock fill rules are M6's. An order at the front fills when the next trade reaches its price, for at most the size of that trade.
+
+## What is measured
+
+All of M7's numbers, for each place. m is the profit of a share in ticks: the mid one second after the fill, minus the fill price, in the order's favour, plus the rebate.
+
+| Name | Definition | Question |
+|---|---|---|
+| **A** | mean m of the fills the signal avoids, minus the same for a rule that watches only the order's own queue, at equal shares avoided | Q2, primary, at the front |
+| **S** | the same difference against a cancel at a shuffled age | Q2 |
+| **H and F** | share of losing fills and of the others avoided | Q2 |
+| **K** | mean m of the fills that are left, minus mean m of all fills | Q2 |
+| **V** | profit per share posted: a share that does not fill counts as zero | Q1 |
+| **D** | V at a place, minus V at the back | Q1 |
+| **m of the avoided fills** | whether the holder of a place should cancel at all: only if this is below zero | Q2 |
+
+**Primary: A at the front, with a delay of one millisecond, under the checked rules.** If it is below zero, the signal picks out worse fills than a short queue alone does. The size that matters is 0.10 ticks, as before.
+
+**Where the value of a place comes from (Q1).** Whatever fills at the back also fills at the front, at the same time or earlier, and at the same price. So at any mark that does not depend on the time of the fill, those shares earn exactly the same at both places. The mark for this is five seconds after posting. The whole difference between two places is then the extra shares that only the nearer one fills:
+
+```
+D = (extra shares filled, per share posted) x (mean m of those extra shares)
+```
+
+If the front is better, its extra shares must be good ones. That is a direct look at the reason Moallemi and Yuan give: small trades reach only the front.
+
+**Counting.** As in M7: at least 500 orders, 100 filled and 30 with avoided fills at one millisecond, for a stock to count at a place. A difference between two places uses only stocks that count at both. Stocks weigh equally, and a day is one observation.
+
+## What I expect, written before any result
+
+1. **m rises steadily toward the front**, by at least 0.20 ticks from back to front. This is known, so it is a check on the code more than a finding.
+2. **The extra shares that only the front fills make money** at the mid, rebate included. The shares both places fill still lose.
+3. **S at the front is below -0.10.** Binance points that way.
+4. **A at the front is below zero, but smaller than 0.10.** A short queue already tells most of the story, as it did at the back.
+5. **H is at least five points above F at the front.** At the back the two were equal.
+6. **The fills left at the front make money at the mid but not after crossing the spread to leave.** Leaving costs about a tick and the removal fee.
+
+I got the sign of S wrong in M7 and of D in M6. If 3 or 5 is wrong here, my explanation of M7 is wrong as well, and the write-up will say so.
+
+## Which data
+
+The eight old days. The code is tried on 30 December 2019 and 30 January 2020, then committed and run once on the other six, which give the main numbers. M6's five test days are not touched. The ridge forecast is left out: M7 already reported it, and it is not needed for this question.
+
+## How the code is checked
+
+- **Back of the queue.** The recorder is written new, with its own order book. At the back it must return M7's two tables exactly, byte for byte, on synthetic days and on every market day.
+- **Other places.** A slow Python version keeps every queue as a plain list of orders with the simulated one standing in it, and must agree on every fill.
+- **Order between places.** An order nearer the front must never fill later, or less, than one behind it. This is checked for every order on every day.
+- **Analysis.** M7's tested functions are reused unchanged for each place. The split in Q1 is new, and is checked against a plain version and against its own sum.
+- **Planted bugs.** 37 deliberate errors in the new code. The tests catch all of them. Two were missed at first, because the synthetic days never have a trade below a price where real orders still stand, or a locking order that is replaced at its own price. A ten-second day made by hand now has both.
+
+All of it lives in `m8/` with its own build file, and M7's code is unchanged.
+
+## Limits
+
+- **Holding a place is not free.** Whoever is at the front waited for it, through moments this study does not see.
+- **The order is not in the real queue.** At the front it would take shares that real orders took, and somebody might have reacted. 100 shares is small, but the front is where it matters most.
+- **One venue, no reposting, a fixed delay**, all as in M7.
