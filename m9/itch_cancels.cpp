@@ -79,8 +79,8 @@ int main(int argc, char** argv) {
         return usage();
       }
     }
-    if (path.empty() || out.empty() || o.symbols.empty() || o.one_in == 0 || shares == 0 ||
-        shares > 1'000'000 || life_ms == 0 || spacing_ms == 0) {
+    if (path.empty() || out.empty() || o.symbols.empty() || o.one_in == 0 || shares == 0 || shares > 1'000'000 ||
+        life_ms == 0 || spacing_ms == 0) {
       return usage();
     }
     o.life_ns = life_ms * 1'000'000;
@@ -89,16 +89,17 @@ int main(int argc, char** argv) {
     o.start_ns = start * m8::kSec;
     o.end_ns = end * m8::kSec;
 
-    m8::Table scenes(out + ".scenes.tsv.gz",
-                     "locate\tside\tprice\tts\thow\tsize\tlevel\topposite\tahead\tquiet\tbusy\tend\texit_bid\texit_ask\t"
-                     "exit_trading\n");
+    m8::Table scenes(
+        out + ".scenes.tsv.gz",
+        "locate\tside\tprice\tts\thow\tsize\tlevel\topposite\tahead\tquiet\tbusy\tend\texit_bid\texit_ask\t"
+        "exit_trading\n");
     m8::Table fills(out + ".fills.tsv.gz", "row\trules\tts\tshares\tbid1\task1\ttrading1\tbid5\task5\ttrading5\n");
     std::uint64_t row = 0;
     o.on_place = [&](const m8::Scene& c, const m9::State& a) {
-      scenes << c.locate << (c.side == book::Side::buy ? "0" : "1") << c.price << c.decided << static_cast<std::uint64_t>(a.how)
-             << a.size << static_cast<std::uint64_t>(a.level) << static_cast<std::uint64_t>(a.opposite)
-             << static_cast<std::uint64_t>(a.ahead) << a.quiet << a.busy << static_cast<std::uint64_t>(c.end)
-             << c.at_exit.bid << c.at_exit.ask << (c.at_exit.trading ? "1" : "0");
+      scenes << c.locate << (c.side == book::Side::buy ? "0" : "1") << c.price << c.decided
+             << static_cast<std::uint64_t>(a.how) << a.size << static_cast<std::uint64_t>(a.level)
+             << static_cast<std::uint64_t>(a.opposite) << static_cast<std::uint64_t>(a.ahead) << a.quiet << a.busy
+             << static_cast<std::uint64_t>(c.end) << c.at_exit.bid << c.at_exit.ask << (c.at_exit.trading ? "1" : "0");
       scenes.end();
       for (const m8::Part& p : c.ghosts[0].parts) {
         fills << row << static_cast<std::uint64_t>(p.rules) << p.ts << p.shares;

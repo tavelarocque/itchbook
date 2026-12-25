@@ -54,8 +54,8 @@ struct State {
   std::int64_t level = 0;     // displayed shares at its price, itself included
   std::int64_t opposite = 0;  // displayed shares at the other best price
   std::int64_t ahead = 0;
-  std::uint64_t quiet = 0;    // since the last change at the best prices, in ns
-  std::uint32_t busy = 0;     // changes at the best prices in the last second
+  std::uint64_t quiet = 0;  // since the last change at the best prices, in ns
+  std::uint32_t busy = 0;   // changes at the best prices in the last second
 };
 
 // spacing: between ordinary moments. life: how long a ghost stands.
@@ -67,8 +67,7 @@ struct Options : m8::Options {
 
 class Cancels : public m8::Ghosts {
  public:
-  explicit Cancels(const Options& o)
-      : Ghosts(plain(o)), one_in_(o.one_in), on_(o.on_place), last_(o.symbols.size()) {}
+  explicit Cancels(const Options& o) : Ghosts(plain(o)), one_in_(o.one_in), on_(o.on_place), last_(o.symbols.size()) {}
 
   void add(std::uint64_t ts, Locate l, OrderRef ref, char side, Shares n, Price p) {
     Ghosts::add(ts, l, ref, side, n, p);

@@ -258,9 +258,7 @@ class Ghosts {
     std::uint32_t scene;  // slot in pool_
     std::uint32_t ghost;
     std::uint32_t part;  // twice the part's number, plus which quote
-    bool operator>(const Due& o) const {
-      return at != o.at ? at > o.at : what != o.what ? what > o.what : id > o.id;
-    }
+    bool operator>(const Due& o) const { return at != o.at ? at > o.at : what != o.what ? what > o.what : id > o.id; }
   };
   struct Sym {
     Locate locate = 0;

@@ -40,10 +40,10 @@ int usage() {
 }
 
 void write(m8::Table& orders, m8::Table& fills, std::uint64_t row, const m8::Scene& c, const m8::Ghost& g) {
-  orders << c.locate << (c.side == book::Side::buy ? "B" : "S") << c.price << c.shares << c.decided
-         << c.at_decision.bid << c.at_decision.ask << c.at_exit.bid << c.at_exit.ask
-         << (c.at_exit.trading ? "1" : "0") << m8::kEndName[static_cast<std::size_t>(c.end)]
-         << static_cast<std::uint64_t>(c.level0) << (c.at_best ? "1" : "0");
+  orders << c.locate << (c.side == book::Side::buy ? "B" : "S") << c.price << c.shares << c.decided << c.at_decision.bid
+         << c.at_decision.ask << c.at_exit.bid << c.at_exit.ask << (c.at_exit.trading ? "1" : "0")
+         << m8::kEndName[static_cast<std::size_t>(c.end)] << static_cast<std::uint64_t>(c.level0)
+         << (c.at_best ? "1" : "0");
   orders.real(c.i0);
   for (const std::uint64_t t : c.turned) {
     orders << t;
@@ -77,9 +77,13 @@ int main(int argc, char** argv) {
     std::uint64_t shares = 100;
     std::uint64_t start = 36'000;
     std::uint64_t end = 57'300;
-    const std::pair<std::string_view, std::uint64_t*> numbers[] = {
-        {"--places", &places}, {"--life-ms", &life_ms}, {"--spacing-ms", &spacing_ms}, {"--latency-us", &latency_us},
-        {"--shares", &shares}, {"--start", &start},     {"--end", &end}};
+    const std::pair<std::string_view, std::uint64_t*> numbers[] = {{"--places", &places},
+                                                                   {"--life-ms", &life_ms},
+                                                                   {"--spacing-ms", &spacing_ms},
+                                                                   {"--latency-us", &latency_us},
+                                                                   {"--shares", &shares},
+                                                                   {"--start", &start},
+                                                                   {"--end", &end}};
     for (int i = 1; i < argc; ++i) {
       const std::string_view a = argv[i];
       const bool more = i + 1 < argc;
@@ -105,8 +109,8 @@ int main(int argc, char** argv) {
         return usage();
       }
     }
-    if (path.empty() || out.empty() || day.empty() || o.symbols.empty() || places == 0 || places > 100 ||
-        shares == 0 || shares > 1'000'000 || life_ms == 0 || spacing_ms == 0 || latency_us >= life_ms * 1000) {
+    if (path.empty() || out.empty() || day.empty() || o.symbols.empty() || places == 0 || places > 100 || shares == 0 ||
+        shares > 1'000'000 || life_ms == 0 || spacing_ms == 0 || latency_us >= life_ms * 1000) {
       return usage();
     }
     o.places = static_cast<unsigned>(places);

@@ -57,6 +57,32 @@ jobs:
       - name: Reference parser and mutation tests
         run: ITCH_STATS=build/release/itch-stats ITCH_BOOK=build/release/itch-book uv run --group analysis pytest -q
 
+  studies:
+    # M7 to M10 build on their own (the main build is frozen for M6). Each recorder is compared with a slow, separate
+    # version on synthetic days, and each analysis with a plain version and with planted effects.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build zlib1g-dev
+      - name: Build
+        run: |
+          for m in m7 m8 m9; do
+            cmake -S $m -B build/$m -G Ninja -DCMAKE_BUILD_TYPE=Release -DITCHBOOK_WERROR=ON
+            cmake --build build/$m
+          done
+      - name: Lint
+        run: uv run ruff check m7 m8 m9 m10 && uv run ruff format --check m7 m8 m9 m10
+      - name: Recorders against their slow versions
+        run: |
+          uv run --group analysis python m7/ref/watchref.py --itch-watch build/m7/itch-watch
+          uv run --group analysis python m8/ref/placeref.py --itch-place build/m8/itch-place --itch-watch build/m7/itch-watch
+          uv run --group analysis python m9/ref/cancelref.py --itch-cancels build/m9/itch-cancels
+      - name: Analysis tests
+        run: |
+          for m in m7 m8 m9 m10; do uv run --group analysis pytest -q $m/test_analysis.py; done
+
   lint:
     runs-on: ubuntu-24.04
     steps:
