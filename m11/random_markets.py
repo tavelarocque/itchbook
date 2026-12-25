@@ -39,12 +39,11 @@ MESSAGES, SECONDS = 240_000, 21_300  # to 15:55
 TRADE = "            left, limit = size, best(loc, side)\n"
 LEAVES = "ref = refs[-rng.randint(1, min(len(refs), 15))]  # young orders are cancelled most"
 MOVES = '            if rng.random() < 0.12:\n                mid[loc] += -1 if side == b"B" else 1\n'
-QUEUE = """top = best(loc, side)
-            queue = [r for r, o in bk.items() if o[0] == side and o[1] == top] or refs
+QUEUE = """queue = bk.at(side, best(loc, side)) or refs
             """
-LEAN = """far = best(loc, b"S" if side == b"B" else b"B")
+LEAN = """other = b"S" if side == b"B" else b"B"
             own = sum(bk[r][2] for r in queue)
-            opp = sum(o[2] for o in bk.values() if o[0] != side and o[1] == far)
+            opp = sum(bk[r][2] for r in bk.at(other, best(loc, other)))
             often = 0.55 * math.exp(-1.5 * (own - opp) / max(own + opp, 1)) / 1.8
             """
 MARKETS = {
@@ -56,15 +55,56 @@ MARKETS = {
 }
 
 
+# The generator looks through the whole book for its best price. A book that knows its prices makes the same days
+# in seconds, byte for byte (test_confirm.py).
+FASTER = {
+    "books = {i: {} for i": "books = {i: Book() for i",
+    """        prices = [o[1] for o in books[loc].values() if o[0] == side]
+        return (max(prices) if side == b"B" else min(prices)) if prices else None
+""": "        return books[loc].top(side)\n",
+    "refs = [r for r, o in bk.items() if o[0] == side and o[1] == px]": "refs = bk.at(side, px)",
+}
+
+
+class Book(dict):
+    """Orders by number, [side, price, shares], in order of arrival, and the numbers at each price."""
+
+    def __init__(self):
+        super().__init__()
+        self.prices = {b"B": {}, b"S": {}}
+
+    def __setitem__(self, ref, order):
+        super().__setitem__(ref, order)
+        self.prices[order[0]].setdefault(order[1], {})[ref] = None
+
+    def pop(self, ref):
+        order = super().pop(ref)
+        there = self.prices[order[0]][order[1]]
+        del there[ref]
+        if not there:
+            del self.prices[order[0]][order[1]]
+        return order
+
+    __delitem__ = pop
+
+    def top(self, side):
+        there = self.prices[side]
+        return (max(there) if side == b"B" else min(there)) if there else None
+
+    def at(self, side, price):
+        return list(self.prices[side].get(price, ()))
+
+
 def market(name: str):
     """M6's generator, with other rules for who leaves and what a trade does."""
     text = SYNTH.read_text()
-    if text.count(TRADE) != 1 or text.count(LEAVES) != 1:
-        raise SystemExit(f"{SYNTH} has changed")
-    if name != "young":
-        text = text.replace(TRADE, TRADE + MOVES)
-    space = {"__name__": name, "__file__": str(SYNTH), "math": math}
-    exec(compile(text.replace(LEAVES, MARKETS[name]), str(SYNTH), "exec"), space)
+    changes = FASTER | {LEAVES: MARKETS[name]} | ({} if name == "young" else {TRADE: TRADE + MOVES})
+    for old, new in changes.items():
+        if text.count(old) != 1:
+            raise SystemExit(f"{SYNTH} has changed")
+        text = text.replace(old, new)
+    space = {"__name__": name, "__file__": str(SYNTH), "math": math, "Book": Book}
+    exec(compile(text, str(SYNTH), "exec"), space)
     return space
 
 

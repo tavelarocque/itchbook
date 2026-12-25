@@ -89,7 +89,7 @@ def caught(bug) -> tuple[bool, str]:
     file, _, old, new = bug
     with tempfile.TemporaryDirectory() as d:
         root = Path(d) / "repo"
-        for part in ("m7", "m9", "m10", "m11"):
+        for part in ("m6", "m7", "m9", "m10", "m11", "tools/itchref"):
             shutil.copytree(ROOT / part, root / part, ignore=shutil.ignore_patterns("__pycache__", "results"))
         subprocess.run(["git", "init", "-q", root], check=True)
         p = root / "m11" / file

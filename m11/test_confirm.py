@@ -240,6 +240,15 @@ def test_both_versions_agree_on_messy_days(tmp_path):
         assert python("ref/confirmref.py", "--against", out).returncode == 1
 
 
+def test_the_random_markets_are_made_by_m6s_generator():
+    markets = load("m11_markets", HERE / "random_markets.py")
+    slow = load("m6_synth", markets.SYNTH)
+    fast = markets.market("young")["stream"](15_000, 5, seconds=2000)
+    assert fast == slow.stream(15_000, 5, seconds=2000)
+    others = {name: markets.market(name)["stream"](15_000, 5, seconds=2000) for name in markets.MARKETS}
+    assert len(set(others.values())) == len(markets.MARKETS)
+
+
 # ---- the runner, in a small repository of its own ----------------------------------------------
 class Repo:
     """A repository with a registered commit, M6's manifest and five made-up cuts."""

@@ -151,7 +151,13 @@ M9's document explains why one withdrawal in four was too few. With every quiet,
 
 **The neighbour's number is below zero on all eight days** under the checked rules, and shows about two thirds of what the owner's place shows. That is still what M9 needed.
 
-**The index funds are the exception to watch.** In SPY, QQQ, IWM and TQQQ the neighbour's number is -0.016 [-0.023, -0.010] over the eight days, near the size that matters, and in the other stocks it is -0.001 [-0.006, 0.004]. Under the lock rules the funds show -0.004 [-0.009, 0.001]. This was looked at after the results (`m11/weights.py`).
+**The index funds are the exception to watch.** In SPY, QQQ, IWM and TQQQ the neighbour's number is -0.016 [-0.023, -0.010] over the eight days, near the size that matters, and in the other stocks it is -0.001 [-0.006, 0.004]. Under the lock rules the funds show -0.004 [-0.009, 0.001]. This was looked at after the results (`m11/weights.py` as it was at commit 2f01d02).
+
+## Second correction: finer steps
+
+*Added on 25 December 2026. The reason is in M9's document.*
+
+With the steps that M11 uses, W follow after one millisecond is -0.007 [-0.011, -0.002] on the eight old days, and -0.002 [-0.007, 0.003] under the lock rules. With the old steps the eight days gave -0.005 and -0.001. The answer does not change: do not follow. In made-up markets without knowledge the number is between 0.002 and 0.006 and not zero, so the news may be worse than it looks here by a few thousandths of a tick. That is small against the 0.02 that matters.
 
 ## Which data
 

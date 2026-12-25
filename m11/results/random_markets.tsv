@@ -1,0 +1,59 @@
+market	number	mean	standard error	days	days below 0
+young	A_front checked	0.20166	0.00900	16	0
+young	A_front lock	0.20228	0.00889	16	0
+young	G_front checked	0.41717	0.03035	16	0
+young	G_front lock	0.43817	0.02969	16	0
+young	W_follow checked, new steps	0.00342	0.00038	16	0
+young	W_follow checked, old steps	0.00163	0.00045	16	3
+young	W_follow lock, new steps	0.00350	0.00038	16	0
+young	W_follow lock, old steps	0.00172	0.00045	16	3
+young	W_own checked, new steps	0.00089	0.00054	13	4
+young	W_own checked, old steps	-0.00412	0.00031	16	16
+young	W_own lock, new steps	0.00105	0.00054	13	4
+young	W_own lock, old steps	-0.00409	0.00032	16	16
+impact	A_front checked	0.14035	0.00869	16	0
+impact	A_front lock	0.14051	0.00864	16	0
+impact	G_front checked	0.36324	0.04352	16	0
+impact	G_front lock	0.38649	0.03873	16	0
+impact	W_follow checked, new steps	0.00172	0.00036	16	2
+impact	W_follow checked, old steps	0.00004	0.00040	16	7
+impact	W_follow lock, new steps	0.00174	0.00037	16	2
+impact	W_follow lock, old steps	0.00006	0.00041	16	7
+impact	W_own checked, new steps	-0.00029	0.00027	16	10
+impact	W_own checked, old steps	-0.00390	0.00025	16	16
+impact	W_own lock, new steps	-0.00030	0.00027	16	10
+impact	W_own lock, old steps	-0.00394	0.00024	16	16
+best	A_front checked	0.18004	0.00526	16	0
+best	A_front lock	0.18002	0.00548	16	0
+best	G_front checked	0.54738	0.02668	16	0
+best	G_front lock	0.56139	0.02594	16	0
+best	W_follow checked, new steps	0.00226	0.00024	16	0
+best	W_follow checked, old steps	0.00154	0.00025	16	1
+best	W_follow lock, new steps	0.00248	0.00025	16	0
+best	W_follow lock, old steps	0.00176	0.00024	16	0
+best	W_own checked, new steps	0.00226	0.00036	16	1
+best	W_own checked, old steps	0.00084	0.00024	16	4
+best	W_own lock, new steps	0.00240	0.00036	16	1
+best	W_own lock, old steps	0.00086	0.00026	16	4
+last	A_front checked	0.18168	0.00568	16	0
+last	A_front lock	0.18076	0.00577	16	0
+last	G_front checked	0.50877	0.03683	16	0
+last	G_front lock	0.54105	0.03584	16	0
+last	W_follow checked, new steps	0.00254	0.00038	16	0
+last	W_follow checked, old steps	0.00177	0.00042	16	2
+last	W_follow lock, new steps	0.00267	0.00036	16	0
+last	W_follow lock, old steps	0.00191	0.00042	16	2
+last	W_own checked, old steps	-0.00535	0.00021	16	16
+last	W_own lock, old steps	-0.00565	0.00020	16	16
+visible	A_front checked	0.22423	0.00580	16	0
+visible	A_front lock	0.22526	0.00588	16	0
+visible	G_front checked	0.52537	0.04377	16	0
+visible	G_front lock	0.53937	0.04288	16	0
+visible	W_follow checked, new steps	0.00597	0.00074	16	0
+visible	W_follow checked, old steps	0.00517	0.00065	16	0
+visible	W_follow lock, new steps	0.00622	0.00072	16	0
+visible	W_follow lock, old steps	0.00549	0.00062	16	0
+visible	W_own checked, new steps	0.00623	0.00063	16	0
+visible	W_own checked, old steps	0.00437	0.00051	16	0
+visible	W_own lock, new steps	0.00650	0.00060	16	0
+visible	W_own lock, old steps	0.00445	0.00049	16	0

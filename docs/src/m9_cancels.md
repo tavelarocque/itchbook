@@ -1,6 +1,6 @@
 # M9: What do real traders escape when they cancel?
 
-*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results", and the numbers to quote are in "Correction". Everything here is exploratory, because all eight days have been used before.*
+*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results", and the numbers to quote are in the two corrections. Everything here is exploratory, because all eight days have been used before.*
 
 ## Where M7 and M8 leave off
 
@@ -187,7 +187,29 @@ The recorder can now keep only quiet, light withdrawals, and then all of them fi
 
 **Why it changed.** Using every withdrawal also lets one or two more stocks a day meet the counts, and they pull the average toward zero. On the same stocks the first quarter was still larger than the whole on six of the eight days. Random quarters drawn from the full files scatter by 0.002 to 0.004 on a day, and the first draw was at the lucky end, more than chance would usually give. I looked for a flaw in the scramble and found none: other quarters come out on both sides of the whole.
 
-**Does it hang on every stock counting the same?** (`m11/weights.py`, eight days, matched on the book after.) No. W is -0.010 with every stock equal, -0.006 for the median stock, and -0.011 when stocks count by their withdrawals. It is below zero on 98 of 119 stock-days. It is much larger in the four index funds (SPY, QQQ, IWM, TQQQ), -0.022 [-0.031, -0.014], than in the other stocks, -0.006 [-0.010, -0.002]. That would fit owners who watch the futures market. But under the lock rules the two are close, -0.008 and -0.006, so the gap depends on the disputed fills. And I looked at it after the results, so it is an idea for another study and not a finding.
+**Does it hang on every stock counting the same?** (`m11/weights.py` as it was at commit 2f01d02, eight days, matched on the book after, old steps.) No. W is -0.010 with every stock equal, -0.006 for the median stock, and -0.011 when stocks count by their withdrawals. It is below zero on 98 of 119 stock-days. It is much larger in the four index funds (SPY, QQQ, IWM, TQQQ), -0.022 [-0.031, -0.014], than in the other stocks, -0.006 [-0.010, -0.002]. That would fit owners who watch the futures market. But under the lock rules the two are close, -0.008 and -0.006, so the gap depends on the disputed fills. And I looked at it after the results, so it is an idea for another study and not a finding.
+
+## Second correction: what W shows when nobody knows anything
+
+*Added on 25 December 2026, after a review of the plan that M11 makes from this study.*
+
+W should be zero in a market without knowledge. The placebo above checks that ordinary places compared with ordinary places give zero. It does not check withdrawn places, because withdrawn orders are not ordinary ones. So the recorder and the analysis were run on made-up markets in which every order, trade and withdrawal is drawn without a look at what comes next (`m11/random_markets.py`). W, matched on the book after, was about -0.004 there in the plainest one, below zero on all 16 days, and between -0.005 and 0.004 in the five that were tried.
+
+**Why.** Two things about the matching. Place in the queue had three steps, and inside the last one withdrawn orders stood well behind the ordinary ones. On the real days that gap was 14% of the queue. And a withdrawn order can be the last in its queue, so that nobody is behind the ghost. An ordinary ghost always has at least the order whose place it took behind it.
+
+**The repair.** Place gets five steps, the size of the queue four, and withdrawals with nobody behind them are left out. In the made-up markets W is then between -0.0003 and 0.006, and no longer below zero where it had been. Which steps to use was decided on made-up markets, before the chosen ones were run on real days. It was not fully blind: while I searched for the cause, one still finer version had been run on a quarter of the old withdrawals, and gave -0.010 where the old steps gave -0.009. On the eight old days:
+
+| Eight days, matched on the book after | Old steps | New steps |
+|---|---|---|
+| **W, quiet and light** | -0.010 [-0.014, -0.007] | **-0.015 [-0.020, -0.009]** |
+| the same under the lock rules | -0.006 [-0.011, -0.002] | -0.008 [-0.014, -0.003] |
+| Withdrawals used | 94% | 40% |
+
+**So the finding stands, and it was partly hidden.** The flaw did not make the effect here. In the real days it worked against it. But the first design could not have told, and that was a mistake: a comparison has to be tried where the answer is known to be nothing before it is used where the answer is wanted.
+
+**It does not hang on the average either.** With the new steps and the clocks of M11 W is -0.014 with every stock equal, -0.008 for the median stock and -0.012 when stocks count by their withdrawals, and below zero on 101 of 114 stock-days (`m11/results/old_days_weights.tsv`).
+
+**What it still does not say.** The new steps are five coarse facts about the book. Owners may have used finer facts that everybody can see, and others may leave because the owner left. W says that the place is worse than places that look the same, and not that the owner knew it.
 
 ## Three questions asked afterwards
 
