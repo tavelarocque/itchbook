@@ -99,8 +99,8 @@ struct Watched {
   Bbo at_exit;
   End end = End::expired;
   std::uint64_t ahead0 = 0;
-  bool at_best = false;  // on joining, its level was the best on its side
-  double i0 = 0;         // imbalance on joining, if at_best
+  bool at_best = false;                                   // on joining, its level was the best on its side
+  double i0 = 0;                                          // imbalance on joining, if at_best
   std::array<std::uint64_t, kThreshold.size()> turned{};  // 0 = never
   std::array<std::uint64_t, kEighths.size()> low{};       // 0 = never
   std::uint64_t thin_since = 0;  // when its level last fell below half of ahead0, before the first checked fill
@@ -301,7 +301,7 @@ class Watch {
     std::int64_t level = 0;  // displayed shares at its price
     std::uint64_t thin = 0;  // since when the level has been below half of ahead0; 0 = it is not
     bool thin_done = false;
-    bool traded = false;  // since I was last read, a trade took shares from its level
+    bool traded = false;     // since I was last read, a trade took shares from its level
     bool withdrawn = false;  // or an owner did
     std::array<Shares, 3> filled{};
   };
@@ -379,24 +379,12 @@ class Watch {
       const Due d = due_.top();
       due_.pop();
       switch (d.what) {
-        case Do::join:
-          join(d.at, d.decided);
-          break;
-        case Do::calm:
-          calm(d.at, d.decided);
-          break;
-        case Do::mark:
-          mark(d);
-          break;
-        case Do::leave:
-          leave(d.decided);
-          break;
-        case Do::settle:
-          settle(d.decided);
-          break;
-        case Do::decide:
-          decide(d.at);
-          break;
+        case Do::join: join(d.at, d.decided); break;
+        case Do::calm: calm(d.at, d.decided); break;
+        case Do::mark: mark(d); break;
+        case Do::leave: leave(d.decided); break;
+        case Do::settle: settle(d.decided); break;
+        case Do::decide: decide(d.at); break;
       }
     }
     now_ = ts;

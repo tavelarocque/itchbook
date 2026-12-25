@@ -203,10 +203,12 @@ int main(int argc, char** argv) {
     o.start_ns = start * m7::kSec;
     o.end_ns = end * m7::kSec;
 
-    Table orders(out + ".orders.tsv.gz",
-                 "locate\tside\tprice\tshares\tdecided\tdec_bid\tdec_ask\texit_bid\texit_ask\texit_trading\tend\tahead0\t"
-                 "at_best\ti0\tturn_0\tturn_25\tturn_50\tturn_75\tlow_8\tlow_7\tlow_6\tlow_5\tlow_4\tlow_3\tlow_2\tlow_1\tlow_0\t"
-                 "thin_since\n");
+    Table orders(
+        out + ".orders.tsv.gz",
+        "locate\tside\tprice\tshares\tdecided\tdec_bid\tdec_ask\texit_bid\texit_ask\texit_trading\tend\tahead0\t"
+        "at_best\ti0\tturn_0\tturn_25\tturn_50\tturn_75\tlow_8\tlow_7\tlow_6\tlow_5\tlow_4\tlow_3\tlow_2\tlow_1\tlow_"
+        "0\t"
+        "thin_since\n");
     Table fills(out + ".fills.tsv.gz", "row\trules\tts\tshares\tbid1\task1\ttrading1\tbid5\task5\ttrading5\n");
     std::uint64_t row = 0;
     o.on_order = [&](const m7::Watched& w) {
