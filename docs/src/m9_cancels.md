@@ -177,7 +177,7 @@ The eight old days, as in M7 and M8. The recorder was run on one stock of 30 Dec
 ## How the code is checked
 
 - **The recorder** is M8's, with places that open at any moment. After that change it still writes M8's tables exactly.
-- **A slow reference** finds the withdrawals, the ordinary moments, the state of the book and the fills again, from the raw messages and plain lists.
+- **A slow reference** finds the withdrawals, the ordinary moments, the state of the book and the fills again, from the raw messages and plain lists. It agrees on the synthetic days, and on all 182,182 ghosts of SBUX on 30 December 2019, a run made before the second ghost was added.
 - **The analysis** is checked against a plain version that handles one place at a time, and on synthetic days where owners know a planted amount, and none. In those days withdrawals happen mostly when the queue is short, so an unmatched comparison finds a large false effect and the matched one must not.
 - **Planted bugs.** 58 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
 
