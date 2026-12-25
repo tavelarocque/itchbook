@@ -187,6 +187,8 @@ The recorder can now keep only quiet, light withdrawals, and then all of them fi
 
 **Why it changed.** Using every withdrawal also lets one or two more stocks a day meet the counts, and they pull the average toward zero. On the same stocks the first quarter was still larger than the whole on six of the eight days. Random quarters drawn from the full files scatter by 0.002 to 0.004 on a day, and the first draw was at the lucky end, more than chance would usually give. I looked for a flaw in the scramble and found none: other quarters come out on both sides of the whole.
 
+**Does it hang on every stock counting the same?** (`m11/weights.py`, eight days, matched on the book after.) No. W is -0.010 with every stock equal, -0.006 for the median stock, and -0.011 when stocks count by their withdrawals. It is below zero on 98 of 119 stock-days. It is much larger in the four index funds (SPY, QQQ, IWM, TQQQ), -0.022 [-0.031, -0.014], than in the other stocks, -0.006 [-0.010, -0.002]. That would fit owners who watch the futures market. But under the lock rules the two are close, -0.008 and -0.006, so the gap depends on the disputed fills. And I looked at it after the results, so it is an idea for another study and not a finding.
+
 ## Three questions asked afterwards
 
 These were asked once the results were known, so they can suggest and not confirm. They use the same six days and light withdrawals.

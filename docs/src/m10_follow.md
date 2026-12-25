@@ -151,6 +151,8 @@ M9's document explains why one withdrawal in four was too few. With every quiet,
 
 **The neighbour's number is below zero on all eight days** under the checked rules, and shows about two thirds of what the owner's place shows. That is still what M9 needed.
 
+**The index funds are the exception to watch.** In SPY, QQQ, IWM and TQQQ the neighbour's number is -0.016 [-0.023, -0.010] over the eight days, near the size that matters, and in the other stocks it is -0.001 [-0.006, 0.004]. Under the lock rules the funds show -0.004 [-0.009, 0.001]. This was looked at after the results (`m11/weights.py`).
+
 ## Which data
 
 The recorder is run on the eight old days. Two design days first, then the other six once, with committed code. M6's five test days are not touched.
