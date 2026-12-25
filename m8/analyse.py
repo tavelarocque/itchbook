@@ -11,6 +11,8 @@ stock and with m in ticks at a mark:
     G  = H - F, the losing fills avoided minus the others avoided
     m_avoided, m_kept = mean m of the fills the signal avoids and leaves
     V  = shares filled x their m, per share posted;  V_kept = the same after cancelling
+    B  = mean m of the fills the signal leaves - mean m of those the own-queue rule leaves, at equal shares.
+         A says the same about the avoided fills. With a the share avoided, B = -A x a / (1 - a).
     place-back:metric = the difference to the back, over stocks that count at both
 
 The split. Every share that fills at the back fills at a nearer place too, at
@@ -33,7 +35,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "m7"))
 import analyse as m7  # noqa: E402
 
-DIFFERENCES = ("A_", "S_", "G_", "K_", "V_", "m_", "H_", "F_", "fill_", "net_")
+DIFFERENCES = ("A_", "B_", "S_", "G_", "K_", "V_", "m_", "H_", "F_", "fill_", "net_")
 
 
 def more(o: m7.Orders, base: dict[str, float]) -> dict[str, float]:
@@ -57,6 +59,9 @@ def more(o: m7.Orders, base: dict[str, float]) -> dict[str, float]:
                 if f"S_fill1_{k}" in base:
                     out[f"m_avoided_{k}"] = m7.ratio(m, gone)
                     out[f"m_kept_{k}"] = m7.ratio(m, f.shares - gone)
+                    a = gone.sum() / f.shares.sum()
+                    if a < 1:
+                        out[f"B_{k}"] = float(-base[f"A_fill1_{k}"] * a / (1 - a))
     return out
 
 

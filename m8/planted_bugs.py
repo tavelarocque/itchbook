@@ -48,6 +48,7 @@ BUGS = [
     ("analyse.py", "the profit is per filled share", "float((f.shares * m).sum() / posted)", "float((f.shares * m).sum() / f.shares.sum())"),
     ("analyse.py", "cancelling knows no delay", "gone = f.shares * (behind > ns)", "gone = f.shares * (behind > 0)"),
     ("analyse.py", "the avoided and the kept fills are swapped", 'out[f"m_avoided_{k}"] = m7.ratio(m, gone)', 'out[f"m_avoided_{k}"] = m7.ratio(m, f.shares - gone)'),
+    ("analyse.py", "the kept fills are weighed like the avoided ones", "* a / (1 - a))", "* (1 - a) / a)"),
     ("analyse.py", "the split uses the strict rules", 'pick = f["rules"] == "C"', 'pick = f["rules"] == "S"'),
     ("analyse.py", "the split counts fills and not shares", 'f["shares"][pick].astype(float))', "100.0)"),
     ("analyse.py", "the split takes orders posted against the signal", '    use &= t["i0"].astype(float) > 0\n', ""),

@@ -72,6 +72,29 @@ If the front is better, its extra shares must be good ones. That is a direct loo
 
 I got the sign of S wrong in M7 and of D in M6. If 3 or 5 is wrong here, my explanation of M7 is wrong as well, and the write-up will say so.
 
+## The design days
+
+30 December 2019 and 30 January 2020, run on 24 December 2026 with commit `0a761cf`. The tables for the back of the queue were identical to M7's, and no order nearer the front ever filled later or less than one behind it. The output is in `m8/results/design.tsv`. At one millisecond, checked rules, first day / second day:
+
+| | Front | Behind 1/4 | Behind 1/2 | Back |
+|---|---|---|---|---|
+| Share of the queue really ahead | 0 / 0 | 0.56 / 0.62 | 0.73 / 0.77 | 1 / 1 |
+| mean m of all fills | -0.17 / -0.35 | -0.34 / -0.49 | -0.39 / -0.51 | -0.41 / -0.53 |
+| **A**, against the own-queue rule | -0.010 / -0.004 | -0.004 / -0.001 | 0.006 / 0.002 | 0.004 / 0.003 |
+| **S**, against the blind control | -0.014 / -0.002 | 0.009 / 0.013 | 0.021 / 0.017 | 0.021 / 0.017 |
+| **H minus F**, points | 10.5 / 9.3 | 1.2 / 2.8 | -1.1 / 1.5 | -1.9 / 1.4 |
+| **K**, fills left against all | 0.14 / 0.18 | 0.02 / 0.08 | 0.00 / 0.06 | -0.01 / 0.04 |
+| Extra shares filled, per 100 posted | 2.9 / 2.6 | 0.8 / 0.7 | 0.4 / 0.4 | |
+| mean m of the extra shares | 0.73 / 1.08 | 0.67 / 0.81 | 0.79 / 0.80 | |
+
+**Queues are short lists.** "Behind one quarter" really means behind more than half, because the first order is often a large one. The places between front and back therefore say less than planned.
+
+**Prediction 3 already looks wrong.** The signal does begin to separate at the front: H minus F is ten points instead of zero, and the fills that are left are better. But neither control is beaten by anything near 0.10. A rule that watches only its own queue separates just as well.
+
+**One measure added.** A compares the fills that are avoided. When a rule avoids 70% of all fills, their average cannot be far from the average of everything, so A is small by construction. The fills that are *left* show a difference better. **B** is the mean m of the fills the signal leaves, minus the mean m of those the own-queue rule leaves, at equal shares avoided. It holds the same information as A (B = -A x a / (1 - a), with a the share avoided), and A stays primary. It was added after these two days and before the other six. No rule of the simulation was changed.
+
+**For the six days I now expect:** at the front, A and S within 0.05 of zero, B within 0.10 of zero, H minus F between 5 and 15 points, and K between 0.05 and 0.25. The extra shares earn more than 0.30 ticks, and number fewer than 5 per 100 posted.
+
 ## Which data
 
 The eight old days. The code is tried on 30 December 2019 and 30 January 2020, then committed and run once on the other six, which give the main numbers. M6's five test days are not touched. The ridge forecast is left out: M7 already reported it, and it is not needed for this question.
@@ -82,7 +105,7 @@ The eight old days. The code is tried on 30 December 2019 and 30 January 2020, t
 - **Other places.** A slow Python version keeps every queue as a plain list of orders with the simulated one standing in it, and must agree on every fill.
 - **Order between places.** An order nearer the front must never fill later, or less, than one behind it. This is checked for every order on every day.
 - **Analysis.** M7's tested functions are reused unchanged for each place. The split in Q1 is new, and is checked against a plain version and against its own sum.
-- **Planted bugs.** 37 deliberate errors in the new code. The tests catch all of them. Two were missed at first, because the synthetic days never have a trade below a price where real orders still stand, or a locking order that is replaced at its own price. A ten-second day made by hand now has both.
+- **Planted bugs.** 38 deliberate errors in the new code. The tests catch all of them. Two were missed at first, because the synthetic days never have a trade below a price where real orders still stand, or a locking order that is replaced at its own price. A ten-second day made by hand now has both.
 
 All of it lives in `m8/` with its own build file, and M7's code is unchanged.
 

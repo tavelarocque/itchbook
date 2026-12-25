@@ -90,6 +90,10 @@ def test_the_planted_places(tmp_path):
     assert m[f"p0:m_kept_{k}"] == pytest.approx(1.5 + rebate, abs=1e-9)
     assert m["p1:V_checked"] == pytest.approx(0.5 * (0.5 + rebate), abs=0.02)
     assert m["p0:V_checked"] == pytest.approx(0.5 * (0.5 + rebate) + 0.15 * (1 + rebate), abs=0.02)
+    # The own queue shrank before 40% of all fills, at random. To avoid 0.5375 of 0.65 it needs the rest at random
+    # too, so what it leaves is an average fill, and the signal leaves winners only.
+    everything = 0.5 + rebate + (0.3625 - 0.2875) / 0.65
+    assert m[f"p0:B_{k}"] == pytest.approx(1.5 + rebate - everything, abs=0.05)
     assert m[f"p0:V_kept_{k}"] == pytest.approx(0.1125 * (1.5 + rebate), abs=0.02)
     assert m["p0:extra"] == pytest.approx(0.15, abs=0.01)
     assert m["p0:m_extra"] == pytest.approx(1 + rebate, abs=0.04)
