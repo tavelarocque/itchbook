@@ -151,9 +151,9 @@ def read_day(
             lost=lost[i],
             drift=move[i] - 0.5,
             book={
-                "ahead": v["ahead"] / v["level"],
+                "ahead": v["ahead"] / np.maximum(v["level"], 1),
                 "imbalance": (v["level"] - v["opposite"]) / (v["level"] + v["opposite"]),
-                "queue": np.log2(v["level"]),
+                "queue": np.log2(np.maximum(v["level"], 1)),  # an order alone leaves an empty queue
                 "pace": np.log2(1 + v["busy"]),
                 "calm": np.log10(1 + v["quiet"]),
             },

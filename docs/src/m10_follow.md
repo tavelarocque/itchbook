@@ -69,3 +69,35 @@ The recorder is run on the eight old days. Two design days first, then the other
 ## Limits
 
 All of M9's. And a follower is compared with somebody who stands still. If many people followed, the withdrawals themselves would change.
+
+## The two design days
+
+*30 December 2019 and 30 January 2020. The same two days were used to try the code, so they count for less.*
+
+All of M9's numbers come out the same from the new files, except the placebo, which draws another random quarter.
+
+| Ticks per share standing | 30 December 2019 | 30 January 2020 |
+|---|---:|---:|
+| **W follow, 1 ms** | **-0.004** | **-0.013** |
+| W follow, no delay | -0.004 | -0.015 |
+| W follow, 1 s | -0.002 | -0.004 |
+| W own, no delay | -0.008 | -0.022 |
+| W follow, 1 ms, lock rules | -0.001 | -0.002 |
+| placebo, 1 ms | -0.003 | 0.003 |
+| V follow, 1 ms | -0.057 | -0.193 |
+| V ordinary, 1 ms | -0.053 | -0.181 |
+| quiet, light withdrawals per second and side | 0.38 | 0.41 |
+
+The neighbour's place is also worse than it looks, by a little more than half of what the owner's place shows. A millisecond costs about a seventh of it. After a second a third is left.
+
+Two things already speak against following. The first day's number is hardly larger than its placebo. And under the lock rules, which let an order fill earlier, almost nothing is left. An effect that depends on how a fill is defined is not one to act on.
+
+**What I expect from the six other days**, written before they are run:
+
+1. W follow at 1 ms is between -0.014 and -0.003, and its interval lies below zero.
+2. It is between 40% and 80% of W own at 1 ms.
+3. Under the lock rules it is between -0.006 and 0.001.
+4. Between 75% and 95% of W follow is left at 1 ms, and between 15% and 50% after 1 s.
+5. The placebo is within 0.004 of zero.
+
+No rule changes after this.
