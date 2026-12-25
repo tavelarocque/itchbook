@@ -58,7 +58,7 @@ jobs:
         run: ITCH_STATS=build/release/itch-stats ITCH_BOOK=build/release/itch-book uv run --group analysis pytest -q
 
   studies:
-    # M7 to M10 build on their own (the main build is frozen for M6). Each recorder is compared with a slow, separate
+    # M7 to M11 build on their own (the main build is frozen for M6). Each recorder is compared with a slow, separate
     # version on synthetic days, and each analysis with a plain version and with planted effects.
     runs-on: ubuntu-24.04
     steps:
@@ -73,7 +73,7 @@ jobs:
             cmake --build build/$m
           done
       - name: Lint
-        run: uv run ruff check m7 m8 m9 m10 && uv run ruff format --check m7 m8 m9 m10
+        run: uv run ruff check m7 m8 m9 m10 m11 && uv run ruff format --check m7 m8 m9 m10 m11
       - name: Recorders against their slow versions
         run: |
           uv run --group analysis python m7/ref/watchref.py --itch-watch build/m7/itch-watch
@@ -82,6 +82,7 @@ jobs:
       - name: Analysis tests
         run: |
           for m in m7 m8 m9 m10; do uv run --group analysis pytest -q $m/test_analysis.py; done
+          uv run --group analysis pytest -q m11/test_confirm.py
 
   lint:
     runs-on: ubuntu-24.04
