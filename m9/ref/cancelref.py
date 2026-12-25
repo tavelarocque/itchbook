@@ -80,7 +80,7 @@ class Watched(Stock):
         return self.one_tick() and price == self.best(side)
 
 
-def reference(path, symbols, life, spacing, one_in, shares, end):
+def reference(path, symbols, life, spacing, one_in, shares, end, quiet, light):
     stocks, by_name, scenes = {}, {}, []
     last, tick, found = None, START, 0
 
@@ -141,7 +141,9 @@ def reference(path, symbols, life, spacing, one_in, shares, end):
             whole = kind == "D" or (kind == "X" and num(b, 19, 4) >= have) or (kind == "U" and (p != price or not n))
             if whole and START <= t < end and s.withdrawal(ref):
                 found += 1
-                if scramble(ref) % one_in == 0:
+                still = t - (s.changes[-1] if s.changes else 0) >= quiet
+                small = not light or have / s.shares(side, price) < 1 / light
+                if scramble(ref) % one_in == 0 and still and small:
                     away = "S" if side == "B" else "B"
                     there = s.reals(away, s.best(away))
                     twin = there[scramble(ref ^ MASK) % len(there)]
@@ -163,8 +165,8 @@ def reference(path, symbols, life, spacing, one_in, shares, end):
     return scenes, found
 
 
-def check(prefix, path, symbols, life, spacing, one_in, shares, end):
-    scenes, found = reference(path, symbols, life, spacing, one_in, shares, end)
+def check(prefix, path, symbols, life, spacing, one_in, shares, end, quiet=0, light=0):
+    scenes, found = reference(path, symbols, life, spacing, one_in, shares, end, quiet, light)
     fills = {}
     for r in rows(prefix + ".fills.tsv.gz"):
         fills.setdefault(int(r["row"]), []).append(r)
@@ -217,13 +219,15 @@ def main() -> int:
 
     total = 0
     with tempfile.TemporaryDirectory() as d:
-        # life, spacing in ms; one in; shares; seed; clock step in ns
-        for life, spacing, one_in, shares, seed, step in (
-            (5000, 1000, 1, 350, None, 1),  # the day made by hand
-            (1000, 250, 4, 100, 1, 1),
-            (300, 100, 2, 100, 2, 1),
-            (2000, 500, 7, 350, 3, 1),
-            (300, 100, 3, 100, 4, 5 * 10**6),
+        # life, spacing in ms; one in; shares; seed; clock step in ns; only quiet ms; only light, less than one in
+        for life, spacing, one_in, shares, seed, step, quiet, light in (
+            (5000, 1000, 1, 350, None, 1, 0, 0),  # the day made by hand
+            (1000, 250, 4, 100, 1, 1, 0, 0),
+            (300, 100, 2, 100, 2, 1, 0, 0),
+            (2000, 500, 7, 350, 3, 1, 0, 0),
+            (300, 100, 3, 100, 4, 5 * 10**6, 0, 0),
+            (300, 100, 1, 100, 5, 1, 1, 4),
+            (300, 100, 1, 100, 6, 5 * 10**6, 5, 3),
         ):
             f = Path(d) / "x.itch"
             f.write_bytes(coarse(synth.stream(a.messages, seed, seconds=a.seconds), step) if seed else by_hand())
@@ -232,13 +236,15 @@ def main() -> int:
                 36_000 + (a.seconds * 3 // 4 if seed else 5),
             )  # the stream goes on after it
             cmd = ["--symbols", ",".join(symbols), "--life-ms", life, "--spacing-ms", spacing, "--one-in", one_in]
-            cmd += ["--shares", shares, "--end", end, "--out", d + "/c", f]
+            cmd += ["--shares", shares, "--end", end, "--out", d + "/c"]
+            cmd += ["--quiet-ms", quiet, "--light-under", light, f]
             p = subprocess.run([a.itch_cancels, *map(str, cmd)], check=True, capture_output=True, text=True)
             bad, seen, found = check(
-                d + "/c", f, symbols, life * 10**6, spacing * 10**6, one_in, shares, end * SEC
+                d + "/c", f, symbols, life * 10**6, spacing * 10**6, one_in, shares, end * SEC, quiet * 10**6, light
             )  # fmt: skip
             bad += f"withdrawals\t{found}\n" not in p.stdout
-            print(f"life {life} ms, 1 in {one_in}, {shares} shares: {dict(seen)} {'MATCH' if not bad else bad}")
+            what = f"life {life} ms, 1 in {one_in}, {shares} shares, quiet {quiet} ms, light {light}"
+            print(f"{what}: {dict(seen)} {'MATCH' if not bad else bad}")
             total += bad
     print("MATCH" if not total else "DIFFERENT")
     return int(total > 0)

@@ -1,6 +1,6 @@
 # M9: What do real traders escape when they cancel?
 
-*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results". Everything here is exploratory, because all eight days have been used before.*
+*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results", and the numbers to quote are in "Correction". Everything here is exploratory, because all eight days have been used before.*
 
 ## Where M7 and M8 leave off
 
@@ -162,6 +162,31 @@ The six remaining days were run once on 24 December 2026, with the code of commi
 
 **What this means for M7 and M8.** The public signals there could not tell which fills to avoid better than a look at the order's own queue. Real owners do a little better than the matched book. The difference is real in these days and small: 0.016 ticks a share is less than the 0.02 set beforehand as the size that matters.
 
+## Correction: every withdrawal instead of one in four
+
+*Added on 25 December 2026, after M10. These numbers replace the ones above wherever they are quoted.*
+
+The recorder used one withdrawal in four, picked by a fixed scramble of the order's number, to keep the files small. When the run for new days was rehearsed, the orders had other numbers, so another quarter was drawn. On 30 January 2020 W, matched on the book after, went from -0.022 to -0.002. So the draw mattered, and a study should not hang on one.
+
+The recorder can now keep only quiet, light withdrawals, and then all of them fit. The rules, the days and the analysis are the same (`m9/results/every_withdrawal_six.tsv`):
+
+| Six days | One in four | Every one |
+|---|---|---|
+| **W, quiet and light** | -0.016 [-0.020, -0.011] | **-0.013 [-0.018, -0.008]** |
+| the same under the lock rules | -0.012 [-0.017, -0.007] | -0.009 [-0.015, -0.004] |
+| W, matched on the book after | -0.013 [-0.017, -0.009] | -0.011 [-0.015, -0.007] |
+| W across the book | 0.011 [0.004, 0.018] | 0.007 [-0.0005, 0.015] |
+| Difference between the two sides | -0.027 [-0.037, -0.016] | -0.022 [-0.033, -0.010] |
+| Mid five seconds later, owner's side | -0.087 | -0.079 [-0.103, -0.054] |
+| Mid five seconds later, other side | 0.074 | 0.062 [0.038, 0.087] |
+| Share that fills, points | +3.5 | +3.2 [2.6, 3.8] |
+
+**What stands.** The places that owners give up quietly are worse than they look, on all eight days, and by less than the size that matters. The mid still moves against the side they left and toward the other.
+
+**What is weaker.** Every effect is smaller. The profit of the place across the book can no longer be told from zero by itself. The difference between the sides can.
+
+**Why it changed.** Using every withdrawal also lets one or two more stocks a day meet the counts, and they pull the average toward zero. On the same stocks the first quarter was still larger than the whole on six of the eight days. Random quarters drawn from the full files scatter by 0.002 to 0.004 on a day, and the first draw was at the lucky end, more than chance would usually give. I looked for a flaw in the scramble and found none: other quarters come out on both sides of the whole.
+
 ## Three questions asked afterwards
 
 These were asked once the results were known, so they can suggest and not confirm. They use the same six days and light withdrawals.
@@ -182,7 +207,7 @@ The eight old days, as in M7 and M8. The recorder was run on one stock of 30 Dec
 - **A slow reference** finds the withdrawals, the ordinary moments, the state of the book and the fills again, from the raw messages and plain lists. It agrees on the synthetic days, and on all 182,182 ghosts of SBUX on 30 December 2019, a run made before the second ghost was added.
 - **The analysis** is checked against a plain version that handles one place at a time, and on synthetic days where owners know a planted amount, and none. In those days withdrawals happen mostly when the queue is short, so an unmatched comparison finds a large false effect and the matched one must not.
 - **A rebuild of the main numbers**, written from this document with data frames instead of the analysis code. It agrees on every day to six decimals.
-- **Planted bugs.** 58 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
+- **Planted bugs.** 62 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
 
 ## Limits
 

@@ -1,6 +1,6 @@
 # M10: When somebody leaves quietly, should you follow?
 
-*itchbook design document, milestone 10, 24 December 2026. The question, the comparison and the predictions were written and committed before this comparison was run on any market day. It is a sequel to M9 and uses the same eight days, so everything here is exploratory.*
+*itchbook design document, milestone 10, 24 December 2026. The question, the comparison and the predictions were written and committed before this comparison was run on any market day. It is a sequel to M9 and uses the same eight days, so everything here is exploratory. The numbers to quote are in "Correction".*
 
 ## Where M9 leaves off
 
@@ -26,7 +26,7 @@ That cancellations come in clusters and move the price is well documented. One s
 V(L) = share filled later than L  x  m of those fills
 ```
 
-and it is computed in the same way for ordinary moments. **W(L)** is V(L) for the neighbour, minus V(L) at matched ordinary moments. L is 0, 10 and 100 microseconds, 1, 10 and 100 milliseconds, and 1 second. One millisecond is primary, as in M6 to M8.
+and it is computed in the same way for ordinary moments. **W(L)** is V(L) for the neighbour, minus V(L) at matched ordinary moments. L is 0, 10 and 100 microseconds, 1, 10 and 100 milliseconds, and 1 second. With L = 0 every fill after the withdrawal counts, also one in the same nanosecond. One millisecond is primary, as in M6 to M8.
 
 **Matched on the book after.** The follower can see that the queue is shorter. So the neighbour is matched on the book as it stands *after* the withdrawal: the imbalance, the size of the queue and the share of it ahead. What the shorter queue already says is then not counted as news. The pace and the time since the last change are those just before the withdrawal. The other matching rules are M9's.
 
@@ -131,6 +131,25 @@ The six other days were run once on 24 December 2026, with the code of commit `e
 | Placebo within 0.004 of zero | Right |
 
 These are easier to get right than M9's were, because M9 had already seen the same days.
+
+## Correction: every withdrawal instead of one in four
+
+*Added on 25 December 2026. These numbers replace the ones above wherever they are quoted.*
+
+M9's document explains why one withdrawal in four was too few. With every quiet, light withdrawal, the same days and the same rules (`m10/results/every_withdrawal_six.tsv`):
+
+| Six days | One in four | Every one |
+|---|---|---|
+| **W follow, 1 ms** | -0.008 [-0.011, -0.006] | **-0.006 [-0.011, -0.002]** |
+| the same under the lock rules | -0.005 [-0.008, -0.002] | -0.003 [-0.007, 0.002] |
+| W follow, no delay | -0.010 [-0.013, -0.007] | -0.008 [-0.012, -0.003] |
+| W follow, 0.1 s | -0.006 [-0.008, -0.003] | -0.003 [-0.007, 0.000] |
+| W follow, 1 s | -0.004 [-0.006, -0.001] | -0.002 [-0.004, 0.001] |
+| W own, 1 ms | -0.011 [-0.015, -0.008] | -0.009 [-0.014, -0.005] |
+
+**The answer to the question gets firmer: do not follow.** The news is worth 0.006 ticks a share, about a third of the size that matters. Under the lock rules it cannot be told from zero. After a tenth of a second it cannot either, so speed matters more than the text above says.
+
+**The neighbour's number is below zero on all eight days** under the checked rules, and shows about two thirds of what the owner's place shows. That is still what M9 needed.
 
 ## Which data
 

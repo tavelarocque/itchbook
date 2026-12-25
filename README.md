@@ -40,8 +40,8 @@ Each milestone has a walkthrough that explains the method and every design choic
 | M6 | Passive orders: do the M5 forecasts still pay once an order has to be filled, and how much does the fill rule change the answer? | plan and code frozen at the tag `m6-prereg-freeze-v3`; the five test days have not been downloaded or run. [Plan](docs/src/m6_registration.md), [design and pilot](docs/src/m6_passive.md) |
 | M7 | Does cancelling on a turn of the queue imbalance avoid the bad fills? Exploratory, 8 old days | done: it avoids 74% of losing fills and 75% of the others, and does no better than a rule that watches only its own queue (0.004 ticks [-0.003, 0.012], where positive means the signal did worse). [Study](docs/src/m7_cancel.md) |
 | M8 | The same signal for an order at five places in the queue. Exploratory | done: at the front the signal begins to separate (70% of losing fills against 61% of the others), and the own-queue rule still does as well. The extra shares that only the front gets earn 0.89 ticks, the shared ones lose 0.36. [Study](docs/src/m8_place.md) |
-| M9 | What were real owners escaping when they withdrew from the best price? Exploratory | done: a place given up quietly is worth 0.016 ticks a share less than a matched ordinary place [-0.020, -0.011], below the 0.02 set beforehand as the size that matters. [Study](docs/src/m9_cancels.md) |
-| M10 | Should the rest of the queue follow? Exploratory | done: a millisecond later another place in the queue is still worth 0.008 ticks less [-0.011, -0.006], too little to act on. [Study](docs/src/m10_follow.md) |
+| M9 | What were real owners escaping when they withdrew from the best price? Exploratory | done: a place given up quietly is worth 0.013 ticks a share less than a matched ordinary place [-0.018, -0.008], below the 0.02 set beforehand as the size that matters. [Study](docs/src/m9_cancels.md) |
+| M10 | Should the rest of the queue follow? Exploratory | done: no: a millisecond later another place in the queue is worth 0.006 ticks less [-0.011, -0.002], a third of the size that matters. [Study](docs/src/m10_follow.md) |
 | Research 3 | Pre-registered out-of-sample test of Maitrier and Bouchaud (2026) on 8 NASDAQ days | done: registered on OSF (osf.io/z4t7x); one 8-test Holm family; P-F rejected in Q-T1 and Q-T3; P-V, P-R and P-M not rejected; the run reproduces bit for bit |
 
 ## Performance
@@ -232,7 +232,7 @@ tools/itchref/           independent Python reference parser and cross-checks
 tools/itch_trades.cpp    per-execution tape of a day (input to Research 3)
 tools/tape/              tape reader and run builder (Research 3)
 tools/est/               Research 3 estimators, synthetic studies, frozen primary tests, Phase 4 driver
-m7/  m8/  m9/  m10/      resting-order studies: recorder, slow reference, analysis, planted bugs and results each
+m7/ to m10/              resting-order studies: recorder, slow reference, analysis, planted bugs and results each
 data/                    manifest, universe, synthetic-study tables, Phase 4 results
 tests/  bench/  fuzz/    GoogleTest + RapidCheck, Google Benchmark, libFuzzer
 docs/                    walkthroughs (one PDF per milestone)

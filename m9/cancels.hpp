@@ -61,13 +61,21 @@ struct State {
 // spacing: between ordinary moments. life: how long a ghost stands.
 struct Options : m8::Options {
   Options() { spacing_ns = m8::kSec / 4; }
-  std::uint64_t one_in = 4;  // one withdrawal in this many is used
+  std::uint64_t one_in = 4;       // one withdrawal in this many is used
+  std::uint64_t quiet_ns = 0;     // and only if nothing has changed at the best prices for this long
+  std::uint64_t light_under = 0;  // and only if its size is less than one in this many of its queue; 0: any size
   std::function<void(const m8::Scene&, const State&)> on_place;
 };
 
 class Cancels : public m8::Ghosts {
  public:
-  explicit Cancels(const Options& o) : Ghosts(plain(o)), one_in_(o.one_in), on_(o.on_place), last_(o.symbols.size()) {}
+  explicit Cancels(const Options& o)
+      : Ghosts(plain(o)),
+        one_in_(o.one_in),
+        quiet_ns_(o.quiet_ns),
+        light_under_(o.light_under),
+        on_(o.on_place),
+        last_(o.symbols.size()) {}
 
   void add(std::uint64_t ts, Locate l, OrderRef ref, char side, Shares n, Price p) {
     Ghosts::add(ts, l, ref, side, n, p);
@@ -183,8 +191,9 @@ class Cancels : public m8::Ghosts {
       return;
     }
     ++withdrawals_;
-    if (scramble(ref) % one_in_ == 0) {
-      const auto which = static_cast<std::size_t>(&s - syms_.data());
+    const auto which = static_cast<std::size_t>(&s - syms_.data());
+    const bool light = light_under_ == 0 || light_under_ * x.shares < static_cast<std::uint64_t>(best(s, x.side));
+    if (scramble(ref) % one_in_ == 0 && light && ts - last_[which].changed >= quiet_ns_) {
       const std::uint32_t other = pick(s, opposite(x.side), scramble(~ref));
       stand(ts, which, i, How::withdrawn);
       stand(ts, which, other, How::across);
@@ -211,6 +220,8 @@ class Cancels : public m8::Ghosts {
   void done(std::uint32_t k) override { on_(pool_[k], state_[k]); }
 
   std::uint64_t one_in_;
+  std::uint64_t quiet_ns_;
+  std::uint64_t light_under_;
   std::function<void(const m8::Scene&, const State&)> on_;
   std::vector<Lively> last_;
   std::vector<State> state_;  // by slot in pool_
