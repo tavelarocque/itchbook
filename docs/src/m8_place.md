@@ -1,6 +1,6 @@
 # M8: Does the warning work at the front of the queue?
 
-*itchbook design document, milestone 8, 24 December 2026. The question, the controls and the predictions below were written before the code, and committed with it before any market day was run. Everything here is exploratory, because all eight days have been used before.*
+*itchbook design document, milestone 8, 24 December 2026. The question, the controls and the predictions below were written before the code, and committed with it before any market day was run. The code was then tried on two design days and run once on the other six. The results are in "Results". Everything here is exploratory, because all eight days have been used before.*
 
 ## Where M7 leaves off
 
@@ -94,6 +94,48 @@ I got the sign of S wrong in M7 and of D in M6. If 3 or 5 is wrong here, my expl
 **One measure added.** A compares the fills that are avoided. When a rule avoids 70% of all fills, their average cannot be far from the average of everything, so A is small by construction. The fills that are *left* show a difference better. **B** is the mean m of the fills the signal leaves, minus the mean m of those the own-queue rule leaves, at equal shares avoided. It holds the same information as A (B = -A x a / (1 - a), with a the share avoided), and A stays primary. It was added after these two days and before the other six. No rule of the simulation was changed.
 
 **For the six days I now expect:** at the front, A and S within 0.05 of zero, B within 0.10 of zero, H minus F between 5 and 15 points, and K between 0.05 and 0.25. The extra shares earn more than 0.30 ticks, and number fewer than 5 per 100 posted.
+
+## Results
+
+The six remaining days were run once on 24 December 2026, with the code of commit `5b53185`. On all eight days the back of the queue is identical to M7's tables. Intervals are 95% over the six days, at one millisecond, checked rules.
+
+| | Front | Behind 1/4 | Behind 1/2 | Back |
+|---|---|---|---|---|
+| Share of the queue really ahead | 0 | 0.56 | 0.73 | 1 |
+| mean m of all fills | -0.19 | -0.31 | -0.34 | -0.36 |
+| **A**, against the own-queue rule | 0.001 [-0.006, 0.007] | 0.001 | 0.004 | 0.004 |
+| **B**, the same for the fills left | 0.004 [-0.017, 0.026] | -0.002 | -0.008 | -0.008 |
+| **S**, against the blind control | -0.015 [-0.027, -0.003] | 0.012 | 0.014 | 0.014 |
+| **H minus F**, points | 8.8 [5.9, 11.8] | 0.9 | -0.2 | -0.8 |
+| **K**, fills left against all | 0.13 [0.07, 0.18] | 0.02 | 0.00 | -0.01 |
+| Extra shares filled, per 100 posted | 2.9 [2.3, 3.5] | 0.8 | 0.4 | |
+| mean m of the extra shares | 0.89 [0.79, 1.00] | 0.82 | 0.87 | |
+
+**At the front the warning starts to separate.** Cancelling when imbalance turns avoids 70% of losing fills there and 61% of the others. At the back it was 74% and 75%. The fills that are left improve by 0.13 ticks a share, against nothing at the back. So part of M7's result was about the place, as suspected.
+
+**But the other side of the book adds nothing.** A rule that watches only its own queue, and avoids as many shares, leaves fills that are just as good. The difference is 0.004 ticks, with an interval far inside 0.10. Whatever the signal knows at the front, a shrinking queue already says. The interval around B also excludes any gain larger than about 0.03.
+
+![Left: share of losing and other fills avoided, by place. Right: improvement in the fills that are left, for three ways of cancelling. Six days, exploratory.](docs/figures/m8_place.png)
+
+**What the front is worth.** Over five seconds the front fills 2.9 more shares per 100 posted than the back, and those shares earn 0.89 ticks each at the mid, rebate included. The shares both places fill lose 0.36. That is the reason Moallemi and Yuan give, seen directly: the trades that reach only the front are the harmless ones.
+
+**There are few of them.** In 100 shares posted at the front 27 fill, and 24 of those would have filled at the back as well. When the book favours an order, few trades arrive at its price within five seconds, and most of those that do take the whole level. A separate count of trades from the raw messages gives the same share of front fills, 3.6% for AT&T on 18 October 2019. So the front adds only 0.027 ticks per share posted over these five seconds. That is not the full value of a place, which also lies in what happens after them.
+
+**Should the holder of the front cancel?** The fills the signal avoids there average -0.22 ticks, so cancelling helps. But so does cancelling on the own queue. The fills the signal leaves still lose 0.95 ticks after crossing the spread to leave.
+
+**The predictions.**
+
+| Prediction | Result |
+|---|---|
+| m rises toward the front, by at least 0.20 | The direction was right. The rise is 0.17 [0.15, 0.20], a little less. |
+| The front's extra shares make money, the shared ones lose | Right: 0.89 and -0.36 |
+| S at the front is below -0.10 | Wrong: -0.015 |
+| A at the front is below zero, but smaller than 0.10 | The size was right. The sign was not shown. |
+| H is at least five points above F at the front | Right on average. On one day the gap was 4.8 points. |
+| The fills left at the front make money at the mid, but not after crossing | Wrong at the mid: -0.06 [-0.13, 0.00]. Right after crossing: -0.95. |
+| After the design days: A and S within 0.05, B within 0.10, H minus F 5 to 15 points, K 0.05 to 0.25, extra shares above 0.30 ticks and fewer than 5 per 100 | All right on average |
+
+**What this means for M7.** M7 offered one reason why the warning failed: an order at the back fills only after its queue has gone. M8 supports half of it. Place decides whether *any* warning can separate good fills from bad ones. It does not rescue imbalance, because the order's own queue carries the same warning.
 
 ## Which data
 
