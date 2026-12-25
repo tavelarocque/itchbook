@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""The five claims of docs/src/m11_registration.md, and nothing else.
+"""The four claims of docs/src/m11_registration.md, and nothing else.
 
-    confirm.py --places DIR --cancels DIR --days A,B,C --rebates 2026 [--tsv OUT]
+    confirm.py --places DIR --cancels DIR --days A,B,C --rebates 2026 [--tsv OUT] [--quiet]
 
 --places holds what itch-place wrote (M8), --cancels what itch-cancels wrote
-about every quiet, light withdrawal (M9 and M10). Every number is computed by the code that found it first. This file
-only picks the five, tests them over the days and gives the verdicts.
+about every quiet, light withdrawal (M9 and M10). A and W are computed by the
+code that found them first, with one change: W compares places in finer steps
+(cells), because the old steps found an effect in random markets where nobody
+knows anything (random_markets.py).
 
 Each claim says that a number lies on one side of a bound. Over the days,
 
-    t = (mean - bound) / (standard deviation / root of the number of days),
+    t = (mean - bound) / (1.5 x standard deviation / root of the number of days),
 
 in the claimed direction, and p is the one-sided probability of a larger t. The
-five p values go through Holm's procedure at 5%. A claim that passes is
-confirmed only if it also points the same way, at 5% by itself, with the lock
-fill rules.
+1.5 pays for days that lie next to each other. The larger p of the two fill
+rules goes through Holm's procedure at 5%.
 """
 
 from __future__ import annotations
@@ -47,6 +48,8 @@ m9.table = lambda path: {k: x.copy() for k, x in keep(path).items()}
 
 ALPHA = 0.05
 SMALL = 0.02  # ticks: the size that matters, from M9; stricter than the 0.10 of M7 and M8
+INFLATE = 1.5  # the standard error, for days that are neighbours
+LEAST_STOCKS = 5  # a day with fewer has no number
 RULES = ("checked", "lock")
 FRONT, BACK = "p0", "p4"
 
@@ -61,32 +64,56 @@ class Claim:
 
 CLAIMS = (
     Claim("A_back", -SMALL, 1, "At the back, imbalance beats the own-queue rule by less than 0.02 ticks"),
-    Claim("G_front", 0.0, 1, "At the front, the warning avoids more of the losing fills than of the others"),
-    Claim("A_front", -SMALL, 1, "At the front, imbalance still beats the own-queue rule by less than 0.02 ticks"),
+    Claim("A_front", -SMALL, 1, "At the front as well"),
     Claim("W_own", 0.0, -1, "A place given up quietly is worse than it looks"),
     Claim("W_follow", -SMALL, 1, "A millisecond later, another place in that queue is worse by less than 0.02 ticks"),
 )
 
 
+def cells(p) -> np.ndarray:
+    """A number for the stock, side, half hour and book: the same number means alike. Place and size have finer
+    steps than in M9. Everything else is as it was."""
+    usual, ahead, queue, pace = p.how == 0, p.book["ahead"], p.book["queue"], p.book["pace"]
+    out = np.zeros(len(ahead), dtype=np.int64)
+    for x in (
+        p.loose,
+        np.minimum((p.book["imbalance"] + 1) / 2 * 5 + 1e-9, 4).astype(int),  # an exact fifth goes up
+        np.where(ahead == 0, 0, 1 + np.searchsorted([0.25, 0.5, 0.75], ahead, side="left")),
+        np.searchsorted(np.quantile(queue[usual], [0.25, 0.5, 0.75]), queue, side="left"),
+        np.searchsorted(np.quantile(pace[usual], m9.PACE), pace, side="left"),
+        np.searchsorted(np.log10(1 + np.array(m9.CALM)), p.book["calm"], side="right"),
+    ):
+        out = np.unique(out * (x.max() + 1) + x, return_inverse=True)[1]
+    return out
+
+
 def day_numbers(places: Path, cancels: Path, day: str, rebates: dict[str, float]) -> dict[str, dict[str, float]]:
-    """rule_claim -> stock -> the number, for the stocks that meet the counts."""
-    out: dict[str, dict[str, float]] = {}
+    """rule_claim -> stock -> the number, for the stocks that meet the counts under both rules."""
+    out: dict[str, dict[str, float]] = {f"{rule}:{c.key}": {} for rule in RULES for c in CLAIMS}
     for place, name in ((BACK, "back"), (FRONT, "front")):
         for symbol, o in sorted(m7.read_day(places / place, day, "imbalance", rebates).items()):
             got = m7.stock_metrics(o)
             for rule in RULES:
-                k = f"turn_0_{rule}_{m7.PRIMARY}"
-                if f"A_fill1_{k}" in got:
-                    out.setdefault(f"{rule}:A_{name}", {})[symbol] = got[f"A_fill1_{k}"]
-                if f"H_{k}" in got:
-                    out.setdefault(f"{rule}:G_{name}", {})[symbol] = got[f"H_{k}"] - got[f"F_{k}"]
+                k = f"A_fill1_turn_0_{rule}_{m7.PRIMARY}"
+                if k in got and math.isfinite(got[k]):
+                    out[f"{rule}:A_{name}"][symbol] = got[k]
     for rule in RULES:
         for key, how, after in (("W_own", 1, 0), ("W_follow", 3, m9.MS)):
             for symbol, p in m9.read_day(cancels, day, rebates, rule, after, book_after=True).items():
-                got = m9.compare(p, p.cell, (p.how == how) & p.quiet & p.light, p.how == 0, "x")
-                if got:
-                    out.setdefault(f"{rule}:{key}", {})[symbol] = got["W_x"]
-    return {k: {s: v for s, v in x.items() if math.isfinite(v)} for k, x in out.items()}
+                # A place with nobody behind it has no ordinary counterpart.
+                cases = (p.how == how) & p.quiet & p.light & (p.book["ahead"] < 1)
+                if got := m9.compare(p, cells(p), cases, p.how == 0, "x"):
+                    out[f"{rule}:{key}"][symbol] = got["W_x"]
+    for c in CLAIMS:
+        both = set.intersection(*(set(out[f"{rule}:{c.key}"]) for rule in RULES))
+        for rule in RULES:
+            x = out[f"{rule}:{c.key}"]
+            out[f"{rule}:{c.key}"] = {s: x[s] for s in sorted(both)}
+    return out
+
+
+def day_means(per: dict[str, dict[str, float]], least: int = LEAST_STOCKS) -> dict[str, float]:
+    return {k: float(np.mean(list(x.values()))) for k, x in per.items() if len(x) >= least}
 
 
 def upper_tail(t: float, df: int) -> float:
@@ -113,7 +140,7 @@ def p_value(x: list[float], claim: Claim) -> float:
     spread = a.std(ddof=1)
     if spread == 0:
         return 0.0 if a.mean() > 0 else 1.0
-    return upper_tail(float(a.mean() / (spread / math.sqrt(len(a)))), len(a) - 1)
+    return upper_tail(float(a.mean() / (INFLATE * spread / math.sqrt(len(a)))), len(a) - 1)
 
 
 def holm(p: list[float]) -> list[float]:
@@ -125,6 +152,11 @@ def holm(p: list[float]) -> list[float]:
     return out
 
 
+def interval(x: list[float]) -> tuple[float, float, float]:
+    mean, low, high = m7.interval(x)
+    return mean, mean - INFLATE * (mean - low), mean + INFLATE * (high - mean)
+
+
 def verdicts(days: list[dict[str, float]]) -> list[dict]:
     """One row per claim. A claim without a number on every day gets no test, and still counts for Holm."""
     rows = []
@@ -134,16 +166,18 @@ def verdicts(days: list[dict[str, float]]) -> list[dict]:
             x = [d.get(f"{rule}:{c.key}", float("nan")) for d in days]
             whole = len(x) > 1 and all(map(math.isfinite, x))
             r[rule] = {"days": x, "whole": whole, "p": p_value(x, c) if whole else 1.0}
-            r[rule]["mean"], r[rule]["low"], r[rule]["high"] = m7.interval(x) if whole else (float("nan"),) * 3
+            r[rule]["mean"], r[rule]["low"], r[rule]["high"] = interval(x) if whole else (float("nan"),) * 3
         rows.append(r)
-    for r, p in zip(rows, holm([r["checked"]["p"] for r in rows]), strict=True):
-        r["holm"] = p
-        if not r["checked"]["whole"]:
+    alone = holm([r["checked"]["p"] for r in rows])
+    both = holm([max(r[rule]["p"] for rule in RULES) for r in rows])
+    for r, one, two in zip(rows, alone, both, strict=True):
+        r["holm"] = {"checked": one, "both": two}
+        if not all(r[rule]["whole"] for rule in RULES):
             r["verdict"] = "no test"
-        elif p > ALPHA:
-            r["verdict"] = "not shown"
+        elif two <= ALPHA:
+            r["verdict"] = "confirmed"
         else:
-            r["verdict"] = "confirmed" if r["lock"]["p"] <= ALPHA else "depends on the disputed fills"
+            r["verdict"] = "depends on the disputed fills" if one <= ALPHA else "not shown"
         r["size"] = ""
         if r["claim"].key == "W_own" and r["checked"]["whole"]:
             within = p_value(r["checked"]["days"], Claim("", -SMALL, 1, "")) <= ALPHA
@@ -158,30 +192,26 @@ def main() -> int:
     ap.add_argument("--days", required=True)
     ap.add_argument("--rebates", choices=sorted(m7.REBATES), required=True)
     ap.add_argument("--tsv", type=Path)
+    ap.add_argument("--least-stocks", type=int, default=LEAST_STOCKS, help="for tests on small made-up days")
+    ap.add_argument("--quiet", action="store_true", help="show nothing: the second version has to agree first")
     a = ap.parse_args()
-    names, days, stocks = a.days.split(","), [], []
-    for d in names:
-        per = day_numbers(a.places, a.cancels, d, m7.REBATES[a.rebates])
-        days.append({k: float(np.mean(list(x.values()))) for k, x in per.items() if x})
-        stocks.append({k: len(x) for k, x in per.items()})
+    names = a.days.split(",")
+    per = [day_numbers(a.places, a.cancels, d, m7.REBATES[a.rebates]) for d in names]
     lines = ["claim\trule\tmean\tlow\thigh\tp\tholm\tverdict\tsize\t" + "\t".join(names) + "\tstocks"]
-    for r in verdicts(days):
+    for r in verdicts([day_means(x, a.least_stocks) for x in per]):
         for rule in RULES:
             x, key = r[rule], r["claim"].key
-            main_row = rule == "checked"
-            n = "/".join(str(s.get(f"{rule}:{key}", 0)) for s in stocks)
-            lines.append(
-                "\t".join(
-                    [key, rule, *(f"{x[k]:.6f}" for k in ("mean", "low", "high")), f"{x['p']:.6f}"]
-                    + ([f"{r['holm']:.6f}", r["verdict"], r["size"]] if main_row else ["", "", ""])
-                    + [f"{v:.6f}" for v in x["days"]]
-                    + [n]
-                )
-            )
+            n = "/".join(str(len(d[f"{rule}:{key}"])) for d in per)
+            # The checked row holds Holm's p for the checked rules alone, the lock row the one for both.
+            last = [f"{r['holm']['checked' if rule == 'checked' else 'both']:.6f}"]
+            last += [r["verdict"], r["size"]] if rule == "checked" else ["", ""]
+            numbers = [f"{x[k]:.6f}" for k in ("mean", "low", "high", "p")]
+            lines.append("\t".join([key, rule, *numbers, *last, *(f"{v:.6f}" for v in x["days"]), n]))
     text = "\n".join(lines) + "\n"
     if a.tsv:
         a.tsv.write_text(text)
-    print(text, end="")
+    if not a.quiet:
+        print(text, end="")
     return 0
 
 

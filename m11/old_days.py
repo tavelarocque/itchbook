@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Make m11/results/old_days.tsv again from NASDAQ's raw files, or a version with the clocks moved.
+"""Make m11/results/old_days.tsv again from NASDAQ's raw files, or old_days_round.tsv with the round clocks.
 
-    old_days.py --data DIR --work DIR [--shifted] [--days 20191230,20200130]
+    old_days.py --data DIR --work DIR [--round] [--days 20191230,20200130] [--write]
 
 DIR holds the eight files of 2019 and 2020 (scripts and data/manifest.tsv say
 where they come from). The recorders read them whole. With all eight days the
@@ -28,7 +28,7 @@ FILES = {
     "20200130": "01302020.NASDAQ_ITCH50.gz",
 }
 SYMBOLS = "SPY,AMD,AAPL,MSFT,NVDA,FB,QQQ,BABA,MU,TSLA,AMZN,T,QCOM,INTC,IWM,TQQQ,CRON,EBAY,VZ,SBUX"
-SHIFTS = {"places": 2137, "cancels": 137}  # ms
+CLOCKS = {"places": 2137, "cancels": 137}  # ms, as in registered_run.py
 
 
 def call(*cmd) -> str:
@@ -44,7 +44,8 @@ def main() -> int:
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--build", type=Path, default=ROOT / "build")
     ap.add_argument("--days", default=",".join(FILES))
-    ap.add_argument("--shifted", action="store_true")
+    ap.add_argument("--round", action="store_true")
+    ap.add_argument("--write", action="store_true", help="put the table in m11/results")
     ap.add_argument("--jobs", type=int, default=2)
     a = ap.parse_args()
     a.data, a.work, a.build = a.data.resolve(), a.work.resolve(), a.build.resolve()
@@ -59,7 +60,7 @@ def main() -> int:
 
     def record(day: str) -> None:
         file, stocks = a.data / FILES[day], ["--symbols", SYMBOLS]
-        late = {k: ["--offset-ms", v] if a.shifted else [] for k, v in SHIFTS.items()}
+        late = {k: ["--offset-ms", v] if not a.round else [] for k, v in CLOCKS.items()}
         call(a.build / "m8" / "itch-place", *stocks, *late["places"], "--out", places, "--day", day, file)
         only = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4]
         call(a.build / "m9" / "itch-cancels", *stocks, *late["cancels"], *only, "--out", cancels / day, file)
@@ -67,13 +68,15 @@ def main() -> int:
 
     with ThreadPoolExecutor(a.jobs) as pool:
         list(pool.map(record, days))
-    name = "old_days_shifted.tsv" if a.shifted else "old_days.tsv"
+    name = "old_days_round.tsv" if a.round else "old_days.tsv"
     out = a.work / name
     these = ["--places", places, "--cancels", cancels, "--days", a.days, "--rebates", "2019"]
     print(call(sys.executable, "-B", "m11/confirm.py", *these, "--tsv", out), end="")
     print(call(sys.executable, "-B", "m11/ref/confirmref.py", *these, "--against", out), end="")
     if days != list(FILES):
         return 0
+    if a.write:
+        (ROOT / "m11" / "results" / name).write_text(out.read_text())
     same = out.read_text() == (ROOT / "m11" / "results" / name).read_text()
     print(f"the committed {name}: {'the same' if same else 'DIFFERENT'}")
     return int(not same)

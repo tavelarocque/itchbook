@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do claims 4 and 5 hang on every stock counting the same? Looked at after the results, on the old days.
+"""Do claims 3 and 4 hang on every stock counting the same? Looked at after the results, on the old days.
 
     weights.py --cancels DIR --days A,B,C [--tsv OUT]
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from confirm import RULES, m7, m9  # noqa: E402
+from confirm import RULES, cells, m7, m9  # noqa: E402
 
 FUNDS = ("IWM", "QQQ", "SPY", "TQQQ")
 
@@ -35,8 +35,8 @@ def main() -> int:
             for key, how, after in (("W_own", 1, 0), ("W_follow", 3, m9.MS)):
                 w, n = {}, {}
                 for symbol, p in m9.read_day(a.cancels, day, m7.REBATES["2019"], rule, after, book_after=True).items():
-                    cases = (p.how == how) & p.quiet & p.light
-                    if got := m9.compare(p, p.cell, cases, p.how == 0, "x"):
+                    cases = (p.how == how) & p.quiet & p.light & (p.book["ahead"] < 1)
+                    if got := m9.compare(p, cells(p), cases, p.how == 0, "x"):
                         w[symbol], n[symbol] = got["W_x"], int(cases.sum())
                 x, k = np.array(list(w.values())), f"{key}\t{rule}"
                 per.setdefault(f"{k}\tmean", []).append(float(x.mean()))

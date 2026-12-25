@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The five numbers once more, written from docs/src/m11_registration.md with data frames.
+"""The four numbers once more, written from docs/src/m11_registration.md with data frames.
 
     confirmref.py --places DIR --cancels DIR --days A,B,C --rebates 2026 --against results.tsv
 
@@ -21,9 +21,10 @@ import pandas as pd
 MS = 10**6
 HALF_HOUR = 1800 * 10**9
 REBATE = {"2019": (0.15, 0.20), "2026": (0.13, 0.18)}  # listed on NASDAQ, others
-BOUND = {"A_back": -0.02, "G_front": 0.0, "A_front": -0.02, "W_own": 0.0, "W_follow": -0.02}
-UP = {"A_back": 1, "G_front": 1, "A_front": 1, "W_own": -1, "W_follow": 1}
-KEYS = ["side", "half_hour", "tilt", "place", "long_queue", "pace", "calm"]
+BOUND = {"A_back": -0.02, "A_front": -0.02, "W_own": 0.0, "W_follow": -0.02}
+UP = {"A_back": 1, "A_front": 1, "W_own": -1, "W_follow": 1}
+KEYS = ["side", "half_hour", "tilt", "place", "length", "pace", "calm"]
+WIDER = 1.5
 
 
 def tables(folder: Path, day: str, first: str, rebates: str) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -38,7 +39,7 @@ def tables(folder: Path, day: str, first: str, rebates: str) -> tuple[pd.DataFra
 
 
 # ---- the warning, at one place in the queue ------------------------------------
-def warning(folder: Path, day: str, rebates: str, rule: str) -> dict[str, tuple[float, float]]:
+def warning(folder: Path, day: str, rebates: str, rule: str) -> dict[str, float]:
     orders, fills = tables(folder, day, "orders", rebates)
     fits = (
         (orders.dec_ask - orders.dec_bid == 100) & (orders.end == "expired") & (orders.at_best == 1) & (orders.i0 > 0)
@@ -58,11 +59,6 @@ def warning(folder: Path, day: str, rebates: str, rule: str) -> dict[str, tuple[
         hit = gone(x.turn_0)
         if x[hit].row.nunique() < 30:
             continue
-        losing = x.gross < 0
-        g = (
-            x.shares[hit & losing].sum() / x.shares[losing].sum()
-            - x.shares[hit & ~losing].sum() / x.shares[~losing].sum()
-        )
         # The own-queue rule: avoided shares and their profit for each fraction, joined by straight lines.
         path = {0: 0.0}
         for k in range(9):
@@ -73,7 +69,7 @@ def warning(folder: Path, day: str, rebates: str, rule: str) -> dict[str, tuple[
         below, above = max(s for s in path if s <= want), min(s for s in path if s >= want)
         part = 0.0 if above == below else (want - below) / (above - below)
         own = path[below] + part * (path[above] - path[below])
-        out[symbol] = (float((x.shares[hit] * x.m[hit]).sum()) / want - own / want, float(g))
+        out[symbol] = float((x.shares[hit] * x.m[hit]).sum()) / want - own / want
     return out
 
 
@@ -99,15 +95,18 @@ def places(folder: Path, day: str, rebates: str, rule: int) -> dict[str, dict[st
             k = pd.DataFrame({"side": x.side, "half_hour": x.ts // HALF_HOUR})
             share = x.queue / (x.queue + x.opposite)
             k["tilt"] = np.minimum(np.floor(share * 5 + 1e-9), 4)
-            k["place"] = np.select([x.front == 0, x.front <= x.queue / 2], [0, 1], 2)
-            k["long_queue"] = x.queue > usual.level.median()
+            k["place"] = np.select([x.front == 0, *(4 * x.front <= n * x.queue for n in (1, 2, 3))], [0, 1, 2, 3], 4)
+            k["length"] = sum((x.queue > usual.level.quantile(q)).astype(int) for q in (0.25, 0.5, 0.75))
             k["pace"] = sum((x.busy > usual.busy.quantile(q)).astype(int) for q in (0.2, 0.4, 0.6, 0.8))
             k["calm"] = sum((x.quiet >= c * MS).astype(int) for c in (10, 100, 1000))
             k["earned"], k["part"] = x.earned, x.part
             plain = (
                 k[x.how == 0].groupby(KEYS).agg(there=("earned", "mean"), n=("earned", "size"), some=("part", "count"))
             )
-            case = k[(x.how == how) & x.light & (x.quiet >= 10 * MS)].join(plain[plain.n >= 5], on=KEYS, how="inner")
+            someone_behind = x.front < x.queue
+            case = k[(x.how == how) & x.light & (x.quiet >= 10 * MS) & someone_behind].join(
+                plain[plain.n >= 5], on=KEYS, how="inner"
+            )
             used = k[x.how == 0].merge(case[KEYS].drop_duplicates().reset_index(drop=True), on=KEYS)
             if len(case) >= 500 and (case.part > 0).sum() >= 100 and (used.part > 0).sum() >= 100:
                 out[key][symbol] = float((case.earned - case.there).mean())
@@ -128,15 +127,22 @@ def probability(x: np.ndarray, bound: float, up: int) -> float:
     if not np.isfinite(x).all() or len(x) < 2:
         return 1.0
     gap = up * (x.mean() - bound)
-    return tail(gap / x.std(ddof=1) * math.sqrt(len(x)), len(x) - 1)
+    return tail(gap / (WIDER * x.std(ddof=1)) * math.sqrt(len(x)), len(x) - 1)
+
+
+def passes(p: dict[str, float]) -> set[str]:
+    out = set()
+    for i, k in enumerate(sorted(p, key=p.get)):
+        if p[k] * (len(p) - i) > 0.05:
+            break
+        out.add(k)
+    return out
 
 
 def words(p: dict[str, float], lock: dict[str, float], whole: dict[str, bool]) -> dict[str, str]:
-    out, passing = {}, True
-    for i, k in enumerate(sorted(p, key=p.get)):
-        passing = passing and p[k] * (len(p) - i) <= 0.05
-        out[k] = "not shown" if not passing else "confirmed" if lock[k] <= 0.05 else "depends on the disputed fills"
-    return {k: v if whole[k] else "no test" for k, v in out.items()}
+    both, alone = passes({k: max(p[k], lock[k]) for k in p}), passes(p)
+    say = {k: "confirmed" if k in both else "depends on the disputed fills" if k in alone else "not shown" for k in p}
+    return {k: v if whole[k] else "no test" for k, v in say.items()}
 
 
 def main() -> int:
@@ -144,17 +150,23 @@ def main() -> int:
     for name in ("--places", "--cancels", "--against"):
         ap.add_argument(name, type=Path, required=True)
     ap.add_argument("--days", required=True)
+    ap.add_argument("--least-stocks", type=int, default=5)
     ap.add_argument("--rebates", choices=sorted(REBATE), required=True)
     a = ap.parse_args()
-    days, mine = a.days.split(","), {}
+    days, mine, counts = a.days.split(","), {}, {}
     for d in days:
+        got = {}
         for letter, number, rule in (("C", 1, "checked"), ("L", 2, "lock")):
             for place, folder in (("back", "p4"), ("front", "p0")):
-                got = warning(a.places / folder, d, a.rebates, letter)
-                mine[f"A_{place}", rule, d] = np.mean([x[0] for x in got.values()]) if got else math.nan
-                mine[f"G_{place}", rule, d] = np.mean([x[1] for x in got.values()]) if got else math.nan
+                got[f"A_{place}", rule] = warning(a.places / folder, d, a.rebates, letter)
             for key, x in places(a.cancels, d, a.rebates, number).items():
-                mine[key, rule, d] = np.mean(list(x.values())) if x else math.nan
+                got[key, rule] = x
+        for k in BOUND:  # the stocks that count under both rules, and at least five of them
+            one, two = got[k, "checked"], got[k, "lock"]
+            shared = [s for s in one if s in two]
+            counts[k, d] = len(shared)
+            for rule, x in (("checked", one), ("lock", two)):
+                mine[k, rule, d] = np.mean([x[s] for s in shared]) if len(shared) >= a.least_stocks else math.nan
     theirs = pd.read_csv(a.against, sep="\t").set_index(["claim", "rule"])
     worst, p = 0.0, {}
     for k in BOUND:
@@ -165,11 +177,13 @@ def main() -> int:
                 worst = math.inf
             worst = max(worst, np.nanmax(np.abs(x - y), initial=0.0))
             p[k, rule] = probability(x, BOUND[k], UP[k])
+            if [counts[k, d] for d in days] != [int(n) for n in str(theirs.loc[(k, rule), "stocks"]).split("/")]:
+                worst = math.inf
             worst = max(worst, abs(p[k, rule] - theirs.loc[(k, rule), "p"]))
     said = words(
         {k: p[k, "checked"] for k in BOUND},
         {k: p[k, "lock"] for k in BOUND},
-        {k: all(math.isfinite(mine[k, "checked", d]) for d in days) for k in BOUND},
+        {k: all(math.isfinite(mine[k, rule, d]) for d in days for rule in ("checked", "lock")) for k in BOUND},
     )
     same = all(theirs.loc[(k, "checked"), "verdict"] == v for k, v in said.items())
     ok = worst < 2e-6 and same
