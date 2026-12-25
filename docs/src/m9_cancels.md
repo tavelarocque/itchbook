@@ -27,7 +27,7 @@ A trades-and-quotes file cannot say, because it does not show whose turn it woul
 
 ## Withdrawals and ordinary moments
 
-**A withdrawal** is a whole order that its owner takes away from the best price on its side: a delete, a cancel of all that is left, or a replace that moves it to another price. A replace at the same price is not one. The spread must be one tick, and the time between 10:00:00 and 15:55:00. There are hundreds of thousands a day, so one in four is used, chosen by a fixed scramble of the order's number and not by anything about the market.
+**A withdrawal** is a whole order that its owner takes away from the best price on its side: a delete, a cancel of all that is left, or a replace that moves it to another price. A replace at the same price is not one. The spread must be one tick, and the time between 10:00:00 and 15:55:00. There are two to five million a day over the twenty stocks, so one in four is used, chosen by a fixed scramble of the order's number and not by anything about the market.
 
 **The ghost.** From that instant a simulated order of 100 shares stands exactly where the withdrawn order stood, behind the same orders and ahead of the same orders, for five seconds. M6's fill rules apply.
 
@@ -161,6 +161,14 @@ The six remaining days were run once on 24 December 2026, with the code of commi
 | Placebo within 0.01 of zero | Right |
 
 **What this means for M7 and M8.** The public signals there could not tell which fills to avoid better than a look at the order's own queue. Real owners do a little better than the matched book. The difference is real in these days and small: 0.016 ticks a share is less than the 0.02 set beforehand as the size that matters.
+
+## Two questions asked afterwards
+
+These were asked once the results were known, so they can suggest and not confirm (`m9/after.py`, the same six days, light withdrawals).
+
+**Are the owners only slow?** Somebody who reads this feed with a delay could react to a change that these groups call old. Then W should shrink when the best prices have been still for longer. It does not: it is -0.015 [-0.021, -0.009] after 10 to 100 milliseconds of quiet, and -0.018 [-0.025, -0.011] after 100 milliseconds to one second. Longer quiet had too few withdrawals to count.
+
+**Do they see more than imbalance?** W is -0.010 [-0.013, -0.007] when imbalance was against the order, and -0.020 [-0.027, -0.013] when it was in its favour. So owners add most exactly where the book looked good. The places they give up lose about 0.103 ticks a share in all three groups, whatever imbalance showed. The groups hold partly different stocks, so the comparison between them is rough.
 
 ## Which data
 

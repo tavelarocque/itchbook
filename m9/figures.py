@@ -14,6 +14,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import MultipleLocator  # noqa: E402
 
 RESULTS = Path(__file__).resolve().parent / "results"
 BLUE, ORANGE, GREY, INK, SOFT = "#257de0", "#f47230", "#8a8a8a", "#191919", "#666666"
@@ -43,6 +44,7 @@ def main() -> int:
             ax.plot(days, [y + 0.2] * len(days), "o", ms=3, color=colour, alpha=0.55, zorder=3)
             ax.plot(mean, y, "o", color=colour, ms=8, mec="white", mew=1.2, zorder=4)
             ax.annotate(f"{mean:+.3f}", (mean, y - 0.17), ha="center", va="bottom", fontsize=8.5, color=INK)
+        ax.xaxis.set_major_locator(MultipleLocator(0.05 if what == "drift" else 0.01))
         ax.axvline(0, color="#bdbdbd", lw=1, zorder=1)
         ax.set_title(title, loc="left", fontsize=10, color=INK)
         ax.grid(axis="x", color="#e6e6e6", lw=0.8)
