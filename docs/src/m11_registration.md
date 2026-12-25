@@ -107,7 +107,7 @@ The five p values go through **Holm's procedure at 5%**. The chance that any fal
 
 "Not shown" does not mean that the claim is false. The day values and a 95% interval are printed for every claim, so that a reader can see the difference between a clear no and a noisy one.
 
-**Is it large?** 0.02 ticks was set in M7 as the size that matters. For claim 4 one sentence is added: "smaller than 0.02" if a one-sided test at 5% puts W above -0.02, and "may be 0.02 or more" otherwise. It is outside Holm's procedure. Confirmed and smaller than 0.02 means real and not worth acting on.
+**Is it large?** M9 set 0.02 ticks per share standing as the size that matters, before its results. M7 and M8 had set 0.10 ticks per avoided share for A. The bound of claims 1 and 3 is the stricter 0.02, because the old results leave room for it. For claim 4 one sentence is added: "smaller than 0.02" if a one-sided test at 5% puts W above -0.02, and "may be 0.02 or more" otherwise. It is outside Holm's procedure. Confirmed and smaller than 0.02 means real and not worth acting on.
 
 **Power.** With the means and the day-to-day spread of the eight old days, five days pass each claim at the strictest step of Holm (p at most 0.01) with a probability of at least 90%. Claim 4 must also hold under the lock rules, where its old mean was -0.006, and that happens with about 73%. If the new days vary twice as much, the claims pass that strictest step with 35% to 70%, and claim 4 passes the lock rules with about 30%. So claim 4 is the one most likely to end without a confirmation even if it is true.
 

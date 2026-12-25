@@ -103,8 +103,6 @@ The six other days were run once on 24 December 2026, with the code of commit `e
 | V follow, 1 ms | -0.096 [-0.121, -0.070] |
 | Quiet, light withdrawals per second and side | 0.45 [0.29, 0.61] |
 
-![What a place is worth after a quiet, light withdrawal, against matched ordinary moments: by the time that a cancel needs, and by fill rule at one millisecond. Six days, exploratory.](docs/figures/m10_follow.png)
-
 **Most of the news belongs to the queue and not to the place.** After somebody leaves quietly, a random other place in the same queue is worse than it looks too, on each of the six days and on both design days. At one millisecond it shows three quarters of what the owner's own place shows. The owner's place is the worse of the two on every day, by 0.003.
 
 **A millisecond is not the obstacle.** It costs about a sixth of the effect. After a tenth of a second a little more than half is left, and after a full second a third. The bad fills come over seconds. So a follower does not need to win a race for this.
@@ -146,6 +144,8 @@ M9's document explains why one withdrawal in four was too few. With every quiet,
 | W follow, 0.1 s | -0.006 [-0.008, -0.003] | -0.003 [-0.007, 0.000] |
 | W follow, 1 s | -0.004 [-0.006, -0.001] | -0.002 [-0.004, 0.001] |
 | W own, 1 ms | -0.011 [-0.015, -0.008] | -0.009 [-0.014, -0.005] |
+
+![What a place is worth after a quiet, light withdrawal, against matched ordinary moments: by the time that a cancel needs, and by fill rule at one millisecond. Six days, every quiet, light withdrawal, exploratory.](docs/figures/m10_follow.png)
 
 **The answer to the question gets firmer: do not follow.** The news is worth 0.006 ticks a share, about a third of the size that matters. Under the lock rules it cannot be told from zero. After a tenth of a second it cannot either, so speed matters more than the text above says.
 

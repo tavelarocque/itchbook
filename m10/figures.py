@@ -38,7 +38,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=Path("docs/figures"))
     a = ap.parse_args()
     rows = {}
-    for line in (RESULTS / "six.tsv").read_text().splitlines()[1:]:
+    for line in (RESULTS / "every_withdrawal_six.tsv").read_text().splitlines()[1:]:
         k, *cells = line.split("\t")
         rows[k] = [float(x) for x in cells]
     fig, (left, right) = plt.subplots(1, 2, figsize=(8.6, 3.7), dpi=160, sharey=True, width_ratios=(2.3, 1))

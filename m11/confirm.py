@@ -46,7 +46,7 @@ keep = lru_cache(maxsize=2)(m9.table)  # a day's two tables are read once and us
 m9.table = lambda path: {k: x.copy() for k, x in keep(path).items()}
 
 ALPHA = 0.05
-SMALL = 0.02  # ticks: the size that matters, from M7 to M10
+SMALL = 0.02  # ticks: the size that matters, from M9; stricter than the 0.10 of M7 and M8
 RULES = ("checked", "lock")
 FRONT, BACK = "p0", "p4"
 

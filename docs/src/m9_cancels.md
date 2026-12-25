@@ -135,8 +135,6 @@ The six remaining days were run once on 24 December 2026, with the code of commi
 
 **It is about direction.** At the same instant a place on the other side of the book is *better* than usual. If withdrawals only came before lively moments, both sides would suffer. The mid moves by almost the same amount against one side and in favour of the other.
 
-![Quiet, light withdrawals: the mid five seconds later and the profit per share standing, for the place given up, a place on the other side, and a placebo. Six days, exploratory.](docs/figures/m9_cancels.png)
-
 **But a cancel is mostly insurance.** Of 100 shares given up quietly, 68 would not have filled within five seconds. Of the 32 that would, 22 would have lost and 10 would not. The owner escapes the losses and also gives up the rest. The price moves 0.087 ticks, and only 0.016 of that reaches the average place.
 
 **Is it knowledge, or the withdrawal itself?** The price moves further after a large order leaves, so part of that move is effect. In the same stocks the mid falls by 0.08, 0.10 and 0.13 for orders of less than a tenth, up to a quarter, and more of the queue. W does not follow that pattern at the small end: it is -0.017, -0.017 and -0.032. An order of less than a tenth of its queue changes the book very little, and its place is still worse by 0.017. So most of the primary number is probably not the effect of the withdrawal. This design cannot prove it, because others may react even to a small one.
@@ -180,6 +178,8 @@ The recorder can now keep only quiet, light withdrawals, and then all of them fi
 | Mid five seconds later, owner's side | -0.087 | -0.079 [-0.103, -0.054] |
 | Mid five seconds later, other side | 0.074 | 0.062 [0.038, 0.087] |
 | Share that fills, points | +3.5 | +3.2 [2.6, 3.8] |
+
+![Quiet, light withdrawals: the mid five seconds later and the profit per share standing, for the place given up, a place on the other side, and a placebo. Six days, every quiet, light withdrawal, exploratory.](docs/figures/m9_cancels.png)
 
 **What stands.** The places that owners give up quietly are worse than they look, on all eight days, and by less than the size that matters. The mid still moves against the side they left and toward the other.
 
