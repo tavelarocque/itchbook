@@ -1,6 +1,6 @@
 # M9: What do real traders escape when they cancel?
 
-*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written before the code, and committed with it before any market day was run. Everything here is exploratory, because all eight days have been used before.*
+*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results". Everything here is exploratory, because all eight days have been used before.*
 
 ## Where M7 and M8 leave off
 
@@ -114,6 +114,53 @@ With all three, first day / second day (`m9/results/design.tsv`), in ticks per s
 **What the steps leave over.** Inside the matched groups, withdrawn orders still stand a little further back than ordinary ones, by 6.5% of the queue. M8 found that places in the back half are worth nearly the same, so this should matter little. The gaps in imbalance, queue size and pace are small as well and are in the output (`gap_`).
 
 **For the six days I now expect:** W for quiet, light withdrawals between -0.035 and 0, and closer to zero under the lock rules. W across the book between 0 and 0.02. The mid 0.04 to 0.09 ticks lower on the owner's side and 0.03 to 0.07 higher on the other. The share that fills 1 to 4 points higher than at ordinary moments. W right after a visible change within 0.01 of zero. In the same stocks, W largest for the heaviest orders and smallest for the lightest. The placebo within 0.01 of zero.
+
+## Results
+
+The six remaining days were run once on 24 December 2026, with the code of commit `db31aa5`. They hold 18 million withdrawals from the best price, of which a quarter was used. Between 12 and 15 stocks a day meet the counts for the primary number. Of the quiet, light withdrawals 5% had no matching ordinary moments and were left out. Of all withdrawals it was 37%, mostly in busy bursts, so the numbers for all of them describe the calmer part. Intervals are 95% over the six days. All numbers are per share standing, in ticks, against matched ordinary moments, unless stated.
+
+| | Six days |
+|---|---|
+| **W, quiet and light withdrawals** (primary) | **-0.016 [-0.020, -0.011]** |
+| the same under the lock rules | -0.012 [-0.017, -0.007] |
+| W across the book at the same moment | 0.011 [0.004, 0.018] |
+| Placebo | 0.002 [-0.002, 0.005] |
+| Mid five seconds later, owner's side | -0.087 [-0.107, -0.067] |
+| Mid five seconds later, other side | 0.074 [0.055, 0.094] |
+| Share that fills, points | +3.5 [2.8, 4.1] |
+| W, light, right after a visible change | -0.009 [-0.019, 0.001] |
+| W, all withdrawals | -0.026 [-0.032, -0.019] |
+
+**Owners leave places that are worse than they look.** After a quiet withdrawal the place earns 0.016 ticks a share less than the same kind of place in the same kind of book. It is below zero on each of the six days, and on both design days. An ordinary place of this kind loses 0.090, so the places given up are about a sixth worse.
+
+**It is about direction.** At the same instant a place on the other side of the book is *better* than usual. If withdrawals only came before lively moments, both sides would suffer. The mid moves by almost the same amount against one side and in favour of the other.
+
+![Quiet, light withdrawals: the mid five seconds later and the profit per share standing, for the place given up, a place on the other side, and a placebo. Six days, exploratory.](docs/figures/m9_cancels.png)
+
+**But a cancel is mostly insurance.** Of 100 shares given up quietly, 68 would not have filled within five seconds. Of the 32 that would, 22 would have lost and 10 would not. The owner escapes the losses and also gives up the rest. The price moves 0.087 ticks, and only 0.016 of that reaches the average place.
+
+**Is it knowledge, or the withdrawal itself?** The price moves further after a large order leaves, so part of that move is effect. In the same stocks the mid falls by 0.08, 0.10 and 0.13 for orders of less than a tenth, up to a quarter, and more of the queue. W does not follow that pattern at the small end: it is -0.017, -0.017 and -0.032. An order of less than a tenth of its queue changes the book very little, and its place is still worse by 0.017. So most of the primary number is probably not the effect of the withdrawal. This design cannot prove it, because others may react even to a small one.
+
+**What this says and does not say.** Nothing had changed at the best prices of this stock on this exchange for at least ten milliseconds. So whatever moved the owners was not a fresh change there. It could be another exchange, a future, another stock, deeper prices in the same book, or a slower reading of the same feed that these groups do not capture. "Knowledge" here means only that the place was worse than the matched book made it look.
+
+**The predictions.**
+
+| Prediction | Result |
+|---|---|
+| Fewer than 30% of the withdrawn orders would have filled | Wrong: 37% of all, and 32% of the quiet, light ones |
+| The places given up lose money | Right: V is -0.14 for all, and -0.11 for quiet, light ones |
+| W for all withdrawals is below zero by more than 0.02 | Right: -0.026 |
+| W for quiet, light withdrawals is below zero but smaller than 0.02 | Right on average. On one day it was -0.021. |
+| W is larger for heavy orders than for light ones | Right: -0.032 against -0.017, in the same stocks |
+| After the design days: W between -0.035 and 0, closer to zero under the lock rules | Right |
+| W across the book between 0 and 0.02 | Right on average. On one day it was 0.021. |
+| The mid 0.04 to 0.09 lower on the owner's side, 0.03 to 0.07 higher on the other | Right for the owner's side. The other side moved a little more, 0.074. |
+| The share that fills 1 to 4 points higher | Right on average |
+| W right after a visible change within 0.01 of zero | Right on average, but the days run from -0.021 to 0.004 |
+| W smallest for the lightest orders | Wrong: the two light groups are equal |
+| Placebo within 0.01 of zero | Right |
+
+**What this means for M7 and M8.** The public signals there could not tell which fills to avoid better than a look at the order's own queue. Real owners do a little better than the matched book. The difference is real in these days and small: 0.016 ticks a share is less than the 0.02 set beforehand as the size that matters.
 
 ## Which data
 
