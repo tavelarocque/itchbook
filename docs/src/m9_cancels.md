@@ -41,10 +41,10 @@ A trades-and-quotes file cannot say, because it does not show whose turn it woul
 | imbalance at the best prices, seen from the order | five equal steps from -1 to 1 |
 | share of the queue ahead of the order | none, up to one half, more than one half |
 | size of the queue | below or above the median of the stock's ordinary moments that day |
-| how busy it was: changes at the best prices in the last second | thirds of the stock's ordinary moments that day |
-| time since the last such change | below or above 10 milliseconds |
+| how busy it was: changes at the best prices in the last second | fifths of the stock's ordinary moments that day |
+| time since the last such change | up to 10 milliseconds, 100 milliseconds, one second, or more |
 
-Each group of ordinary moments is weighted by how many withdrawals fall in it. Withdrawals in a group with fewer than five ordinary moments are left out, and the share left out is reported. A stock has about 4,300 groups on a day, and up to 170,000 ordinary moments to fill them.
+Each group of ordinary moments is weighted by how many withdrawals fall in it. Withdrawals in a group with fewer than five ordinary moments are left out, and the share left out is reported. A stock has about 14,400 groups on a day, and up to 170,000 ordinary moments to fill them.
 
 ## What is measured
 
@@ -56,6 +56,7 @@ V is the profit per share of standing there: m for a share that fills, zero for 
 | **W** | V after a withdrawal, minus V at matched ordinary moments | Q2 |
 | **W quiet and light** | W for orders of less than a quarter of their queue, withdrawn after 10 milliseconds or more without a change at the best prices | Q2, **primary** |
 | **fill and m** | the same differences for the share that fills, and for m of the fills | Q2 |
+| **W across** | W for a second ghost on the other side of the book at the same instant, in the place of an order picked at random there | Q2 |
 | **W loose** | W matched on stock, side and half hour only: how much of the difference the book explains | Q2 |
 | **placebo** | W with a random quarter of the ordinary moments in the part of the withdrawals; it should be zero | check |
 
@@ -66,6 +67,10 @@ V is the profit per share of standing there: m for a share that fills, zero for 
 **Why light withdrawals are primary.** A withdrawal is also an event. The queue is shorter afterwards, and others may leave because of that. If the order was the whole queue, the best price itself moves, by the withdrawal and not by any knowledge. Such effects grow with the size of the order. So the primary number uses orders of less than a quarter of their queue. W is also shown for less than a tenth, and for the heavy rest. If W grows steadily with size, much of it is effect and not knowledge.
 
 *This restriction was added on 24 December, after looking at the sizes of withdrawn orders in SBUX on 30 December 2019, and before any fill or profit was looked at. About two thirds of them were light.*
+
+**Why a second ghost across the book.** Withdrawals may simply come before lively moments. Then places on both sides get worse, and nobody needed to know a direction. If owners know which way the price will go, their own side gets worse and the other side does not. So W is split in two: what both sides share, and what only the owner's side has.
+
+*The second ghost was added on 24 December after the first look at the design days, and before the other six.*
 
 **Averages.** Within a stock and day, then across stocks with equal weight, and each day is one observation. For each number, a stock counts on a day with at least 500 matched withdrawals of that kind and 100 of them filled. Places whose life was cut by a halt, or with a fill that has no valid quote one second later, are left out.
 
@@ -79,6 +84,37 @@ V is the profit per share of standing there: m for a share that fills, zero for 
 
 If 4 is wrong in size, real traders do carry information that this feed does not show, and a rule built on it can only do so well.
 
+## The design days
+
+30 December 2019 and 30 January 2020, run on 24 December 2026. The first run used the code of commit `9a68540`. Its output is kept in `m9/results/design_first_matching.tsv`.
+
+**Three changes were made after that first run**, and before any other day:
+
+- **Finer matching.** Quiet had meant anything above ten milliseconds, and pace was split in thirds. Withdrawals crowd toward the short and busy end of both, so a difference could have come from the matching. The time since the last change now has four steps and pace has five. The primary number went from -0.009 / -0.028 to -0.010 / -0.027, so the first matching was not the cause.
+- **Sizes in the same stocks.** Light and heavy orders come from different stocks, so their numbers could not be compared. W is now also shown for less than a tenth, a tenth to a quarter, and more, over the stocks that count for all three.
+- **The second ghost across the book**, described above.
+
+With all three, first day / second day (`m9/results/design.tsv`), in ticks per share standing:
+
+| | 30 Dec 2019 | 30 Jan 2020 |
+|---|---|---|
+| **W, quiet and light** (primary) | -0.010 | -0.027 |
+| W across the book at the same moment | 0.005 | 0.008 |
+| W, quiet and light, under the lock rules | -0.005 | -0.009 |
+| Share that fills, against ordinary moments, points | +2.3 | +2.0 |
+| Mid five seconds later, against ordinary moments: own side / other side | -0.067 / 0.051 | -0.060 / 0.052 |
+| W, right after a visible change, light | -0.003 | -0.001 |
+| W, same stocks: less than a tenth / up to a quarter / more | -0.010 / -0.013 / -0.036 | -0.010 / -0.024 / -0.051 |
+| Placebo | 0.000 | 0.008 |
+| V of the places given up, quiet and light | -0.065 | -0.206 |
+| Share of them that would have filled | 22% | 37% |
+
+**What it looks like.** After a quiet withdrawal the price moves against the owner's side and in favour of the other side, by nearly the same amount on both days. So these are not just lively moments: the withdrawal points in a direction. Little of that turns into a loss avoided, because most places would not have filled. And W grows with the size of the order, so part of it is what the withdrawal does and not what the owner knew.
+
+**What the steps leave over.** Inside the matched groups, withdrawn orders still stand a little further back than ordinary ones, by 6.5% of the queue. M8 found that places in the back half are worth nearly the same, so this should matter little. The gaps in imbalance, queue size and pace are small as well and are in the output (`gap_`).
+
+**For the six days I now expect:** W for quiet, light withdrawals between -0.035 and 0, and closer to zero under the lock rules. W across the book between 0 and 0.02. The mid 0.04 to 0.09 ticks lower on the owner's side and 0.03 to 0.07 higher on the other. The share that fills 1 to 4 points higher than at ordinary moments. W right after a visible change within 0.01 of zero. In the same stocks, W largest for the heaviest orders and smallest for the lightest. The placebo within 0.01 of zero.
+
 ## Which data
 
 The eight old days, as in M7 and M8. The recorder was run on one stock of 30 December 2019 while it was being built, and only the number of withdrawals was read. The code is tried on 30 December 2019 and 30 January 2020, then committed and run once on the other six. M6's five test days are not touched.
@@ -88,7 +124,7 @@ The eight old days, as in M7 and M8. The recorder was run on one stock of 30 Dec
 - **The recorder** is M8's, with places that open at any moment. After that change it still writes M8's tables exactly.
 - **A slow reference** finds the withdrawals, the ordinary moments, the state of the book and the fills again, from the raw messages and plain lists.
 - **The analysis** is checked against a plain version that handles one place at a time, and on synthetic days where owners know a planted amount, and none. In those days withdrawals happen mostly when the queue is short, so an unmatched comparison finds a large false effect and the matched one must not.
-- **Planted bugs.** 47 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
+- **Planted bugs.** 58 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
 
 ## Limits
 

@@ -9,8 +9,11 @@
 //     messages, and later messages of the same nanosecond already count;
 //   - every `spacing`, on each side of each stock, a real order at the best
 //     price is picked at random. The ghost stands just ahead of it.
-// In both cases the ghost has ahead of it what the real order had, and the real
-// order itself is counted as behind it. For each scene the state of the public
+// With each withdrawal a second ghost stands on the other side of the book, in the
+// place of a real order picked at random there. What both have in common is the
+// moment, and what only the first has is the withdrawal's side.
+// A ghost has ahead of it what the real order had, and the real order itself is
+// counted as behind it. For each scene the state of the public
 // book just before is kept, and how lively the best prices had been.
 //
 // A change at the best prices is a message after which one of the two best
@@ -41,8 +44,10 @@ using book::Side;
   return x ^ (x >> 31U);
 }
 
+enum class How : std::uint8_t { ordinary, withdrawn, across };
+
 struct State {
-  bool withdrawn = false;     // or an ordinary moment
+  How how = How::ordinary;
   Shares size = 0;            // of the real order whose place it is
   std::int64_t level = 0;     // displayed shares at its price, itself included
   std::int64_t opposite = 0;  // displayed shares at the other best price
@@ -124,15 +129,28 @@ class Cancels : public m8::Ghosts {
       }
     }
   }
+  // One of the real orders at the best price of this side, by a random number.
+  [[nodiscard]] std::uint32_t pick(const Sym& s, Side side, std::uint64_t random) const {
+    const Level& lv = s.book[at(side)].begin()->second;
+    std::uint64_t n = 0;
+    for (std::uint32_t k = lv.head; k != kNil; k = real_[k].next) {
+      ++n;
+    }
+    std::uint32_t k = lv.head;
+    for (std::uint64_t left = random % n; left > 0; --left) {
+      k = real_[k].next;
+    }
+    return k;
+  }
   // Put a ghost in the place of real order i at time t.
-  void stand(std::uint64_t t, std::size_t which, std::uint32_t i, bool withdrawn) {
+  void stand(std::uint64_t t, std::size_t which, std::uint32_t i, How how) {
     const Real& x = real_[i];
     Lively& v = last_[which];
     while (!v.recent.empty() && v.recent.front() + m8::kSec <= t) {
       v.recent.pop_front();
     }
     State a;
-    a.withdrawn = withdrawn;
+    a.how = how;
     a.size = x.shares;
     a.level = level(syms_[which], x.side, x.price)->shares;
     a.opposite = best(syms_[which], opposite(x.side));
@@ -161,7 +179,10 @@ class Cancels : public m8::Ghosts {
     }
     ++withdrawals_;
     if (scramble(ref) % one_in_ == 0) {
-      stand(ts, static_cast<std::size_t>(&s - syms_.data()), i, true);
+      const auto which = static_cast<std::size_t>(&s - syms_.data());
+      const std::uint32_t other = pick(s, opposite(x.side), scramble(~ref));
+      stand(ts, which, i, How::withdrawn);
+      stand(ts, which, other, How::across);
     }
   }
   void decide(std::uint64_t t) override {
@@ -171,17 +192,8 @@ class Cancels : public m8::Ghosts {
         continue;
       }
       for (const Side side : {Side::buy, Side::sell}) {
-        const Level& lv = s.book[at(side)].begin()->second;
-        std::uint64_t n = 0;
-        for (std::uint32_t k = lv.head; k != kNil; k = real_[k].next) {
-          ++n;
-        }
-        std::uint64_t pick = scramble(t ^ (std::uint64_t{s.locate} << 48U) ^ (side == Side::buy ? 0 : 1)) % n;
-        std::uint32_t k = lv.head;
-        while (pick-- > 0) {
-          k = real_[k].next;
-        }
-        stand(t, which, k, false);
+        const std::uint64_t random = scramble(t ^ (std::uint64_t{s.locate} << 48U) ^ (side == Side::buy ? 0 : 1));
+        stand(t, which, pick(s, side, random), How::ordinary);
       }
     }
     if (t + o_.spacing_ns < o_.end_ns) {

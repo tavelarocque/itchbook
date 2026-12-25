@@ -7,8 +7,9 @@
 // Writes PREFIX.scenes.tsv.gz, one row per ghost; PREFIX.fills.tsv.gz, one row
 // per partial fill, where `row` counts the scenes from 0 and rules are 0 strict,
 // 1 checked, 2 lock; and PREFIX.names.tsv. Every column is a number: side is 0
-// for buy, how 0 for an ordinary moment and 1 for a withdrawal, end 0 for a ghost
-// that stood its whole life and 2 for one that a halt ended.
+// for buy, how 0 for an ordinary moment, 1 for a withdrawal and 2 for its twin
+// across the book, in the next row; end 0 for a ghost that stood its whole life and
+// 2 for one that a halt ended.
 
 #include <algorithm>
 #include <charconv>
@@ -93,7 +94,7 @@ int main(int argc, char** argv) {
     m8::Table fills(out + ".fills.tsv.gz", "row\trules\tts\tshares\tbid1\task1\ttrading1\tbid5\task5\ttrading5\n");
     std::uint64_t row = 0;
     o.on_place = [&](const m8::Scene& c, const m9::State& a) {
-      scenes << c.locate << (c.side == book::Side::buy ? "0" : "1") << c.price << c.decided << (a.withdrawn ? "1" : "0")
+      scenes << c.locate << (c.side == book::Side::buy ? "0" : "1") << c.price << c.decided << static_cast<std::uint64_t>(a.how)
              << a.size << static_cast<std::uint64_t>(a.level) << static_cast<std::uint64_t>(a.opposite)
              << static_cast<std::uint64_t>(a.ahead) << a.quiet << a.busy << static_cast<std::uint64_t>(c.end)
              << c.at_exit.bid << c.at_exit.ask << (c.at_exit.trading ? "1" : "0");

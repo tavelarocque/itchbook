@@ -42,15 +42,22 @@ def scene(rng, locate, ts, how, up=0, **kw):
     ) | kw  # fmt: skip
 
 
+def twin(s: dict, **kw) -> dict:
+    """The ghost on the other side at the same moment."""
+    side = 1 - s["side"]
+    return s | dict(side=side, price=100000 + 100 * side, how=2) | kw
+
+
 def fill(row, s, at, shares, up, rules=(0, 1, 2), on=1):
     move = 100 * up * (1 if s["side"] == 0 else -1)
     return [(row, r, at, shares, 100000 + move, 100100 + move, on, 100000, 100100, 1) for r in rules]
 
 
-def world(d: Path, seed: int, n: int, knowledge: float) -> None:
+def world(d: Path, seed: int, n: int, knowledge: float, lively: float = 0.0) -> None:
     """Places are worse when the queue is short, and owners withdraw mostly then. Only `knowledge` is news.
 
     A ghost fills with chance 0.5 in a short queue and 0.1 in a long one, plus `knowledge` after a withdrawal.
+    Withdrawals come at lively moments, which add `lively` on both sides of the book.
     Every fill loses: the mid ends 1.5 ticks below the fill price."""
     rng = random.Random(seed)
     scenes, fills = [], []
@@ -60,9 +67,15 @@ def world(d: Path, seed: int, n: int, knowledge: float) -> None:
             short = rng.random() < (0.8 if how else 0.3)
             ts = 36_000 * SEC + rng.randrange(3600 * SEC)
             s = scene(rng, locate, ts, how, level=200 if short else 3000, opposite=1000, busy=rng.randint(0, 30))
-            if rng.random() < (0.5 if short else 0.1) + how * knowledge:
+            if rng.random() < (0.5 if short else 0.1) + how * (knowledge + lively):
                 fills += fill(len(scenes), s, ts + SEC, 100, -2)
             scenes.append(s)
+            if how:
+                short = rng.random() < 0.3
+                s = twin(s, level=200 if short else 3000, busy=rng.randint(0, 30))
+                if rng.random() < (0.5 if short else 0.1) + lively:
+                    fills += fill(len(scenes), s, ts + SEC, 100, -2)
+                scenes.append(s)
     write(d, scenes, fills)
 
 
@@ -83,6 +96,17 @@ def test_only_what_the_book_does_not_show_is_left(tmp_path, knowledge):
     assert m["W_placebo"] == pytest.approx(0, abs=0.02)
 
 
+def test_a_lively_moment_is_not_knowledge(tmp_path):
+    world(tmp_path, 2, 60_000, 0.1, lively=0.15)
+    m = m9.day_metrics(tmp_path, DAY, RATES)
+    loss = -1.5 + 0.175
+    # Every withdrawal is quiet; the light ones, of 100 shares in a queue of 3000, are those with a long queue.
+    assert m["W_quiet_light"] == pytest.approx(0.25 * loss, abs=0.02)
+    assert m["W_across"] == pytest.approx(0.15 * loss, abs=0.02)
+    assert m["W_side"] == pytest.approx(0.1 * loss, abs=0.03)
+    assert m["fill_side"] == pytest.approx(0.1, abs=0.02)
+
+
 def messy(d: Path, seed: int, n: int) -> None:
     rng = random.Random(seed)
     scenes, fills = [], []
@@ -94,7 +118,8 @@ def messy(d: Path, seed: int, n: int) -> None:
             rng, locate, ts, int(rng.random() < 0.4), rng.randint(-2, 2), level=level,
             size=rng.choice([10, 49, 50, 51, 100, 125, 250]), opposite=rng.choice([100, 300, 1000, 2000]),
             ahead=rng.choice([0, level // 2, level // 2 + 1, level - 50]),
-            quiet=rng.choice([0, 10**7 - 1, 10**7, SEC]), busy=rng.randint(0, 9), end=int(rng.random() < 0.02) * 2,
+            quiet=rng.choice([0, 10**7 - 1, 10**7, 10**8 - 1, 10**8, SEC - 1, SEC]),
+            busy=rng.randint(0, 9), end=int(rng.random() < 0.02) * 2,
             exit_trading=int(rng.random() < 0.97),
         )  # fmt: skip
         if rng.random() < 0.6:
@@ -104,6 +129,12 @@ def messy(d: Path, seed: int, n: int) -> None:
             if rng.random() < 0.5:
                 fills += fill(len(scenes), s, at + 5, 40, rng.randint(-2, 2), rules)
         scenes.append(s)
+        if s["how"]:
+            level = rng.choice([100, 300, 1000])
+            s = twin(s, level=level, size=rng.choice([10, 50, 100]), ahead=rng.choice([0, level // 2]), end=0)
+            if rng.random() < 0.6:
+                fills += fill(len(scenes), s, ts + 7, 80, rng.randint(-2, 2))
+            scenes.append(s)
     write(d, scenes, fills)
 
 
@@ -116,6 +147,8 @@ def plain(d: Path, rule: int) -> dict[str, float]:
             return [dict(zip(head, map(int, line.split()), strict=True)) for line in f]
 
     scenes = read("scenes")
+    for before, s in zip([None, *scenes], scenes, strict=False):
+        s["part"] = (before if s["how"] == 2 else s)["size"] / (before if s["how"] == 2 else s)["level"]
     parts: dict[int, list] = {}
     for f in read("fills"):
         if f["rules"] == rule:
@@ -138,39 +171,36 @@ def plain(d: Path, rule: int) -> dict[str, float]:
                 up * ((s["exit_bid"] + s["exit_ask"]) / 2 - s["price"]) / 100 - 0.5 if s["exit_trading"] else None
             )
             kept.append(s)
-        ordinary = [s for s in kept if not s["how"]]
+        ordinary = [s for s in kept if s["how"] == 0]
         middle = float(np.median([s["level"] for s in ordinary]))
-        low, high = np.quantile([s["busy"] for s in ordinary], [1 / 3, 2 / 3])
+        fifths = np.quantile([s["busy"] for s in ordinary], [0.2, 0.4, 0.6, 0.8])
 
-        def key(s, loose, middle=middle, low=low, high=high):
+        def key(s, loose, middle=middle, fifths=fifths):
             where = (s["side"], s["ts"] // (1800 * SEC))
             if loose:
                 return where
             share = s["level"] / (s["level"] + s["opposite"])
             step = next(k for k in range(5) if share < (k + 1) / 5 - 1e-12 or k == 4)
             place = 0 if s["ahead"] == 0 else 1 if s["ahead"] / s["level"] <= 0.5 else 2
-            return (
-                *where,
-                step,
-                place,
-                s["level"] > middle,
-                sum(s["busy"] > x for x in (low, high)),
-                s["quiet"] >= 10**7,
-            )
+            calm = sum(s["quiet"] >= x for x in (10**7, 10**8, 10**9))
+            busy = sum(s["busy"] > x for x in fifths)
+            return (*where, step, place, s["level"] > middle, busy, calm)
 
         for name, takes, loose in (
             ("all", lambda s: True, False),
             ("loose", lambda s: True, True),
             ("quiet", lambda s: s["quiet"] >= 10**7, False),
             ("prompt", lambda s: s["quiet"] < 10**7, False),
-            ("light", lambda s: s["size"] / s["level"] < 0.25, False),
-            ("quiet_tiny", lambda s: s["size"] / s["level"] < 0.1 and s["quiet"] >= 10**7, False),
-            ("front", lambda s: s["ahead"] == 0 and s["size"] / s["level"] < 0.25, False),
+            ("light", lambda s: s["part"] < 0.25, False),
+            ("quiet_tiny", lambda s: s["part"] < 0.1 and s["quiet"] >= 10**7, False),
+            ("quiet_medium", lambda s: 0.1 <= s["part"] < 0.25 and s["quiet"] >= 10**7, False),
+            ("across", lambda s: s["part"] < 0.25 and s["quiet"] >= 10**7, False),
+            ("front", lambda s: s["ahead"] == 0 and s["part"] < 0.25, False),
         ):
-            cases = [s for s in kept if s["how"] and takes(s)]
+            cases = [s for s in kept if s["how"] == (2 if name == "across" else 1) and takes(s)]
             for what, pick in (
                 ("W", lambda s: s["value"]), ("fill", lambda s: s["shares"]), ("loss", lambda s: s["lost"]),
-                ("drift", lambda s: s["move"]),
+                ("drift", lambda s: s["move"]), ("gap_ahead", lambda s: s["ahead"] / s["level"]),
             ):  # fmt: skip
                 cells: dict[tuple, list[float]] = {}
                 for s in ordinary:
@@ -187,25 +217,50 @@ def plain(d: Path, rule: int) -> dict[str, float]:
 
 @pytest.mark.parametrize("rule", ["checked", "lock"])
 def test_the_plain_version_agrees(tmp_path, rule):
-    messy(tmp_path, 5, 40_000)
+    messy(tmp_path, 5, 70_000)
     got, want = m9.day_metrics(tmp_path, DAY, RATES), plain(tmp_path, {"checked": 1, "lock": 2}[rule])
-    assert len(want) == 28
-    assert {got[f"stocks_{k}"] for k in ("all", "loose", "quiet", "prompt", "light", "quiet_tiny", "front")} == {2}
+    assert len(want) == 45
+    assert {
+        got[f"stocks_{k}"]
+        for k in ("all", "loose", "quiet", "prompt", "light", "quiet_tiny", "quiet_medium", "across", "front")
+    } == {2}
     for k, x in want.items():
         assert got[k if rule == "checked" else f"{k}_lock"] == pytest.approx(x, abs=1e-9), k
 
 
 def test_the_parts_add_up(tmp_path):
-    messy(tmp_path, 6, 12_000)
+    messy(tmp_path, 6, 70_000)
     for p in m9.read_day(tmp_path, DAY, RATES).values():
-        m = m9.compare(p, p.cell, p.withdrawn, ~p.withdrawn, "x")
-        use, w = m9.matched(p.cell, p.withdrawn, ~p.withdrawn)
+        m = m9.compare(p, p.cell, p.how == 1, p.how == 0, "x")
+        use, w = m9.matched(p.cell, p.how == 1, p.how == 0)
         assert w.sum() == pytest.approx(use.sum())
         assert m["V_x"] == pytest.approx(m["filled_x"] * m["mean_m_x"])
         ordinary_fill, ordinary_m = m["filled_x"] - m["fill_x"], m["mean_m_x"] - m["m_x"]
         assert m["W_x"] == pytest.approx(m["filled_x"] * m["mean_m_x"] - ordinary_fill * ordinary_m)
         late = p.late[use].mean() - (w * p.late).sum() / use.sum()
         assert np.isfinite(late) or np.isnan(p.late).any()
+
+
+def test_sizes_are_compared_in_the_same_stocks(tmp_path):
+    """In BBB every order is tiny, so only AAA can say what the size of an order does."""
+    rng = random.Random(8)
+    scenes, fills = [], []
+    for k in range(60_000):
+        locate, how = 1 + k % 2, int(k % 6 < 2)
+        size = 50 if locate == 2 else rng.choice([50, 150, 500])
+        s = scene(rng, locate, 36_000 * SEC + rng.randrange(3600 * SEC), how, size=size, level=1000)
+        chance = 0.2 + how * (0.5 if locate == 2 else {50: 0.1, 150: 0.2, 500: 0.3}[size])
+        if rng.random() < chance:
+            fills += fill(len(scenes), s, s["ts"] + SEC, 100, -2)
+        scenes.append(s)
+    write(tmp_path, scenes, fills)
+    m = m9.day_metrics(tmp_path, DAY, RATES)
+    assert m["stocks_same_tiny"] == 1
+    assert m["stocks_quiet_tiny"] == 2
+    for size, x in (("tiny", 0.1), ("medium", 0.2), ("heavy", 0.3)):
+        assert m[f"fill_same_{size}"] == pytest.approx(x, abs=0.025)
+        assert m[f"W_same_{size}"] == pytest.approx(-1.35 * x, abs=0.035)
+    assert m["fill_quiet_tiny"] == pytest.approx(0.3, abs=0.025)
 
 
 def test_a_kind_with_few_withdrawals_is_left_out(tmp_path):
