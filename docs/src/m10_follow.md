@@ -55,6 +55,51 @@ The size that matters stays 0.02 ticks per share standing. Counts and averages a
 
 If 1 is wrong and the neighbour's W is zero, then what M9 measured belongs to the owner's place and not to the moment. That would be hard to explain, because the two places differ only in order, and it would count against M9.
 
+## Results
+
+The six other days were run once on 24 December 2026, with the code of commit `ea50329`. Between 12 and 15 stocks a day meet the counts. 5% of the neighbours had no matching ordinary moments and were left out. Intervals are 95% over the six days, and all numbers are in ticks per share standing.
+
+| | Six days |
+|---|---|
+| **W follow, 1 ms** (primary) | **-0.008 [-0.011, -0.006]** |
+| the same under the lock rules | -0.005 [-0.008, -0.002] |
+| W follow, no delay | -0.010 [-0.013, -0.007] |
+| W follow, 0.1 s | -0.006 [-0.008, -0.003] |
+| W follow, 1 s | -0.004 [-0.006, -0.001] |
+| W own, 1 ms | -0.011 [-0.015, -0.008] |
+| Placebo, 1 ms | 0.000 [-0.002, 0.001] |
+| V follow, 1 ms | -0.096 [-0.121, -0.070] |
+| Quiet, light withdrawals per second and side | 0.45 [0.29, 0.61] |
+
+![What a place is worth after a quiet, light withdrawal, against matched ordinary moments: by the time that a cancel needs, and by fill rule at one millisecond. Six days, exploratory.](docs/figures/m10_follow.png)
+
+**Most of the news belongs to the queue and not to the place.** After somebody leaves quietly, a random other place in the same queue is worse than it looks too, on each of the six days and on both design days. At one millisecond it shows three quarters of what the owner's own place shows. The owner's place is the worse of the two on every day, by 0.003.
+
+**A millisecond is not the obstacle.** It costs about a sixth of the effect. After a tenth of a second a little more than half is left, and after a full second a third. The bad fills come over seconds. So a follower does not need to win a race for this.
+
+**But it is too small to act on.** A follower who leaves a millisecond later escapes a place that loses 0.096 ticks a share. Somebody who leaves at an ordinary moment, in a queue that looks the same, escapes 0.087. The withdrawal adds 0.008 to that, less than half of the 0.02 set beforehand as the size that matters. Under the lock rules it is 0.005, and on one day nothing.
+
+**And the signal never stops.** There is a quiet, light withdrawal every two seconds or so on each side of each stock. Somebody who leaves after each one hardly ever stands in a queue. Every return starts at the back, and M8 found that a place at the front is worth more than one at the back. This study did not charge for that.
+
+**What this means for M9.** If the neighbour had shown nothing, M9's number would have been hard to explain. It passes this test. The owners' withdrawals carry a little news about the next seconds, and everybody in the queue shares it.
+
+**The predictions.**
+
+| Prediction | Result |
+|---|---|
+| Before any day: W follow below zero, closer to zero than W own | Right, on every day |
+| At least three quarters left at 1 ms | Right: 83% |
+| Primary number between -0.015 and 0 | Right |
+| Less than half left after 1 s | Right: 35% |
+| More than one quiet, light withdrawal every ten seconds | Right: one every 2.2 seconds |
+| After the design days: primary between -0.014 and -0.003, interval below zero | Right |
+| Between 40% and 80% of W own | Right: 74% |
+| Under the lock rules between -0.006 and 0.001 | Right on average. Two days were below -0.006. |
+| 75% to 95% left at 1 ms, 15% to 50% after 1 s | Right |
+| Placebo within 0.004 of zero | Right |
+
+These are easier to get right than M9's were, because M9 had already seen the same days.
+
 ## Which data
 
 The recorder is run on the eight old days. Two design days first, then the other six once, with committed code. M6's five test days are not touched.
@@ -64,7 +109,7 @@ The recorder is run on the eight old days. Two design days first, then the other
 - M9's recorder gets a third ghost. M9's own numbers must come out unchanged from the new files.
 - M9's slow reference picks the neighbour again and checks every field and fill.
 - The analysis is compared with a plain version, and with synthetic days where the news is planted and fades at a known time.
-- Planted bugs.
+- Planted bugs: 18 deliberate errors in what M10 adds, all caught. M9's own were run again for the lines that changed.
 
 ## Limits
 
