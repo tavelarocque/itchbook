@@ -174,6 +174,17 @@ This is the number that M7 to M10 did not have. They found that the warning avoi
 
 **The rules for fills and the limit do not change this.** Under the strict rule, under the lock rule and without a limit on the position, the uniform guess is too high by 0.030 to 0.034 for stay and by 0.063 to 0.067 for leave, and leaving costs 0.058 to 0.062. The strict rule does change the count of fills. There the guesses fill 37% too few or 21% too many shares, because no swept level puts them right.
 
+**It is not an effect of the clock.** A guess that fills too early is also marked too early, so a mark one second after the fill could flatter it for that reason alone. Then the error would fade with a later mark. It does not (`m12/results/sensitivity.tsv`, run after the results above):
+
+| Mark after | Uniform, stay | Uniform, leave | The lost place | Leaving, in all |
+|---|---|---|---|---|
+| 1 second | 0.033 [0.020, 0.045] | 0.063 [0.036, 0.089] | -0.033 [-0.046, -0.021] | -0.055 [-0.074, -0.036] |
+| 5 seconds | 0.026 [0.015, 0.037] | 0.055 [0.036, 0.075] | -0.031 [-0.041, -0.021] | -0.073 [-0.096, -0.050] |
+| 30 seconds | 0.023 [0.009, 0.037] | 0.049 [0.035, 0.064] | -0.028 [-0.039, -0.016] | -0.049 [-0.088, -0.011] |
+| 2 minutes | 0.027 [0.017, 0.036] | 0.054 [0.044, 0.065] | -0.027 [-0.036, -0.018] | -0.029 [-0.115, 0.057] |
+
+After two minutes the price has moved so much that leaving can no longer be told from staying. The error of the guess and the cost of the place still can. With a delay of ten microseconds, or of twenty milliseconds, instead of one, the uniform guess is off by 0.020 and 0.035 for stay and by 0.069 and 0.056 for leave, and the lost place costs 0.041 and 0.026.
+
 **In the made-up markets** the lost place costs between 0 and 0.035 ticks, so a cost of 0.033 is not a sign that anybody knows anything. It is what it costs to stand further back. The signal is another matter. In all ten made-up markets acting on it makes the shares that are left better, by 0.002 to 0.25 ticks, because of the way queues empty. On the real days it does not. Whatever cancels that gain in real life is not in those markets.
 
 **The predictions.**
