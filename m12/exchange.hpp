@@ -88,6 +88,14 @@ struct Fill {
 };
 static_assert(sizeof(State) == 64 && sizeof(Order) == 72 && sizeof(Fill) == 32);
 
+// What left the queues of our orders without a print, by the real share of the queue ahead of the order at the time: as
+// price-level data shows it, and what it really moved our order up. A guess that also expects the moves nobody can see
+// is fitted to the second over the first.
+struct Flow {
+  std::array<double, queue::Calibration::kBins> seen{};
+  std::array<double, queue::Calibration::kBins> moved{};
+};
+
 struct Options {
   int queue = -1;  // -1 = the exact place, otherwise a queue::Model
   Rule rule = Rule::checked;
@@ -165,6 +173,7 @@ class Exchange {
   [[nodiscard]] const State& state() const noexcept { return s_; }
   [[nodiscard]] const std::vector<Order>& orders() const noexcept { return orders_; }
   [[nodiscard]] const std::vector<Fill>& fills() const noexcept { return fills_; }
+  [[nodiscard]] const Flow& flow() const noexcept { return flow_; }
   // The first n prices of a side with their displayed shares; returns how many there are.
   std::size_t depth(unsigned side, std::size_t n, std::uint32_t* price, std::int64_t* shares) const {
     std::size_t k = 0;
@@ -385,6 +394,9 @@ class Exchange {
       if (x.price != p) {
         continue;
       }
+      const std::size_t bin = queue::Calibration::bin(static_cast<double>(x.ahead) / static_cast<double>(others));
+      flow_.seen[bin] += seen;
+      flow_.moved[bin] += id < x.behind ? n : 0;
       x.ahead -= id < x.behind ? n : 0;
       if (seen > 0) {
         x.guess = queue::after_cancel(o_.queue < 0 ? queue::Model::pessimistic : static_cast<queue::Model>(o_.queue),
@@ -453,6 +465,7 @@ class Exchange {
   std::deque<Way> way_;
   State s_;
   std::uint32_t news_ = 0;
+  Flow flow_;
 };
 
 }  // namespace itchbook::m12

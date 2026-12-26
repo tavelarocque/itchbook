@@ -241,3 +241,21 @@ Run once on 26 December 2026 with the code of commit `8b0457d`: the design days 
 | 5. Rank correlation above 0.5 | Right, 0.61 [0.52, 0.70] |
 
 Length is not the only thing that differs between these groups. Stocks with long queues are cheaper (13 dollars against 33 for the middle stock), their price moves less (the staying maker sends 880 orders a day there against 6,500), and sweeps fill fewer of its shares (19% against 45%). The groups describe where the error is large. They do not prove that length alone makes it so.
+
+## Can the guess be made better?
+
+*Added on 26 December 2026, after everything above and before this part was run. Exploratory.*
+
+Even the calibrated guess is wrong, and always in the same direction: it fills too little and shows too small a profit. M4 found the reason. When an order is replaced at its own price it goes to the back, and everybody behind it moves up. The size at the price does not show it. That is 6.6% of everything that leaves from ahead, and no guess that only looks at visible withdrawals can credit it.
+
+It can be expected, though. Instead of asking how many of the shares that *visibly* left stood ahead, ask how far the order really moved up for every 100 shares that visibly left, the unseen moves in between included. The curve has the same form and uses the same data as before when it is applied. Only the question it is fitted to is different (`m12/fit.py`). I call this guess **expecting**. It is fitted on the 160 stocks of one design day and used on all other days. The design day itself gets the curve of the other one.
+
+If it works, somebody with order data for a few days can make backtests on price-level data for all the others that get the profit about right.
+
+**What I expect:**
+
+1. For the maker that stays, the error in m is within 0.010 ticks of zero, in the eight stocks and over the 160.
+2. For the maker that leaves, within 0.015.
+3. It is closer to the real place than the calibrated guess for both makers.
+4. In the longest fifth it is still wrong by less than 0.03 for both.
+5. It does not fix the single fills. More than 5% of the shares are still filled too early.

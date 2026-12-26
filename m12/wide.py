@@ -53,14 +53,14 @@ def correlation(x: list[float], y: list[float]) -> float:
     return top / sum((p - mean) ** 2 for p in a)
 
 
-def errors(runs, day, symbol) -> dict[str, float] | None:
+def errors(runs, day, symbol, guesses) -> dict[str, float] | None:
     r = {(k, q): runs.get((day, symbol, k, q, "checked", True))
-         for k in ("stay", "leave", "pause") for q in ("exact", *GUESSES)}  # fmt: skip
+         for k in ("stay", "leave", "pause") for q in ("exact", *guesses)}  # fmt: skip
     if any(x is None or x["shares"] < MIN_SHARES or math.isnan(x["m"]) for x in r.values()):
         return None
     out = {"m.stay": r["stay", "exact"]["m"], "swept.stay": r["stay", "exact"]["swept"] / r["stay", "exact"]["shares"]}
     for k in ("stay", "leave"):
-        for q in GUESSES:
+        for q in guesses:
             out[f"dm.{k}.{q}"] = r[k, q]["m"] - r[k, "exact"]["m"]
             out[f"dF.{k}.{q}"] = r[k, q]["shares"] / r[k, "exact"]["shares"] - 1
             out[f"early.{k}.{q}"] = r[k, q]["early"] / r[k, q]["shares"]
@@ -87,7 +87,8 @@ def main() -> int:
         if len(x) == 2 and not any(math.isnan(v) for v in x) and not (a.without_the_first_eight and s in FIRST_EIGHT):
             length[s] = sum(x) / 2
     days = sorted({k[0] for k in runs})
-    got = {(d, s): errors(runs, d, s) for d in days for s in length}
+    guesses = [q for q in (*GUESSES, "expecting") if any(k[3] == q for k in runs)]
+    got = {(d, s): errors(runs, d, s, guesses) for d in days for s in length}
     stocks = sorted((s for s in length if any(got[d, s] for d in days)), key=length.__getitem__)
     lines = ["group\tstocks\tshares ahead\tmeasure\tmean\tlow\thigh\t" + "\t".join(days)]
     n = len(stocks)

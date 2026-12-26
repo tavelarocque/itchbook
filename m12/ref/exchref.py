@@ -75,6 +75,7 @@ class SlowExchange:
         self.real = {}  # reference -> [side, price, shares]
         self.mine, self.fills = [], []
         self.trading, self.now, self.position = False, 0, 0
+        self.seen_gone, self.moved = [0] * 20, [0] * 20
 
     # ---- looking -----------------------------------------------------------------------
     def shares(self, side, price):
@@ -166,6 +167,17 @@ class SlowExchange:
             q = self.queues[side][price]
             del q[next(i for i, x in enumerate(q) if not isinstance(x, Mine) and x == ref)]
 
+    def count(self, ref, total, gone, visible):
+        """`gone` shares of an order leave, and sizes fall by `visible`: by the share of the queue ahead of each of ours."""
+        side, price, _ = self.real[ref]
+        q = self.queues[side][price]
+        at = next(i for i, x in enumerate(q) if not isinstance(x, Mine) and x == ref)
+        for i, o in enumerate(q):
+            if isinstance(o, Mine):
+                k = min(19, 20 * self.ahead_of(o) // total)
+                self.seen_gone[k] += visible
+                self.moved[k] += gone if at < i else 0
+
     def think(self, side, price, total, n):
         """n of `total` shares at a price were withdrawn, and each model decides from where."""
         for o in [x for x in self.queues[side].get(price, []) if isinstance(x, Mine)]:
@@ -227,12 +239,14 @@ class SlowExchange:
                 self.execute(ref, num(b, 19, 4))
             elif kind in "CXD":
                 n = have if kind == "D" else min(have, num(b, 19, 4))
+                self.count(ref, total, n, n)
                 self.think(side, price, total, n)
                 self.shrink(ref, n)
             elif kind == "U":
                 new, n, p = num(b, 19, 8), num(b, 27, 4), num(b, 31, 4)
                 if new != ref and new in self.real:
                     return
+                self.count(ref, total, have, have if p != price or n == 0 else max(0, have - n))
                 if p != price or n < have:
                     self.think(side, price, total, have if p != price or n == 0 else have - n)
                 self.shrink(ref, have)
@@ -345,6 +359,8 @@ def compare(path, day, locate, start, end, seed, queue, rule, delay) -> tuple[in
                 same(f"order {k} guess", float(o["guess"]), m.guess)
             seen["ended with a queue ahead"] += m.ahead > 0
         seen[m.status] += 1
+    same("shares gone", sim.flow().round().astype(int).tolist(), [slow.seen_gone, slow.moved])
+    seen["moves nobody can see"] += sum(slow.moved) > 0
     paid = sum(f[2] * f[3] * (-1 if f[4] == "B" else 1) for f in slow.fills)
     same("cash", sim.state.cash, paid)
     seen["stops"] += len(stops)

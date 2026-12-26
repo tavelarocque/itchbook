@@ -82,6 +82,8 @@ const itchbook::m12::State* sim_state(const Exchange* x) { return &x->state(); }
 // These two are only good until the next call.
 const itchbook::m12::Order* sim_orders(const Exchange* x) { return x->orders().data(); }
 const itchbook::m12::Fill* sim_fills(const Exchange* x) { return x->fills().data(); }
+// 40 numbers: seen, then moved.
+const double* sim_flow(const Exchange* x) { return x->flow().seen.data(); }
 std::uint64_t sim_depth(const Exchange* x, unsigned side, std::uint64_t n, std::uint32_t* price, std::int64_t* shares) {
   return x->depth(side, n, price, shares);
 }

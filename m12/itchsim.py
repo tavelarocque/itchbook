@@ -100,6 +100,7 @@ def _library():
         ("sim_state", ct.POINTER(_State), p),
         ("sim_orders", ct.POINTER(_Order), p),
         ("sim_fills", p, p),
+        ("sim_flow", p, p),
         ("sim_depth", u64, p, ct.c_uint, u64, p, p),
         ("sim_size_at", ct.c_int64, p, ct.c_uint, u32),
         ("sim_quotes", u64, p, u64, u32, p),
@@ -270,6 +271,11 @@ class Sim:
 
     def fills(self) -> np.ndarray:
         return self._table(self._lib.sim_fills(self._x), self.state.fills, FILL)
+
+    def flow(self) -> np.ndarray:
+        """Shares that left the queues of our orders without a print, by the share of the queue ahead of the order (20 bins):
+        as price-level data shows them, and how many really moved our order up."""
+        return self._table(self._lib.sim_flow(self._x), 40, np.dtype("<f8")).reshape(2, 20)
 
     def orders(self) -> np.ndarray:
         return self._table(self._lib.sim_orders(self._x), self.state.orders, ORDER)
