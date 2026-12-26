@@ -46,7 +46,7 @@ What came out, on 26 December 2026:
 
 | Check | Result |
 |---|---|
-| Random strategy, 324 runs on synthetic days | no differences in 204,183 fills |
+| Random strategy, 360 runs on synthetic days, the drawn guess below included | no differences in 227,101 fills |
 | Random strategy, ten minutes of SBUX, 11 runs | no differences |
 | M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
 | hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |

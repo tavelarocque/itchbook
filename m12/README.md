@@ -27,7 +27,9 @@ while bid.live and sim.now < 36_060 * SEC:
 print(bid.status, bid.ahead, sim.position, sim.cash)
 ```
 
-`queue="uniform"` (or any other of the eight models of M4) replaces the real place by that model's guess, as a backtest on price-level data has to.
+`queue="uniform"` (or any other of M4's seven simple models) replaces the real place by that model's guess, as a backtest on price-level data has to. Two need a fitted curve (`phi`, 20 numbers): `"calibrated"`, and `"drawn"`, which throws a coin at every withdrawal. `fit.py` makes the curve.
+
+If you only have price-level data: run the backtest with the pessimistic and with the uniform guess. For all 160 stocks of the study the average profit with the real place lay between the two.
 
 | File | What it is |
 |---|---|
@@ -36,6 +38,7 @@ print(bid.status, bid.ahead, sim.position, sim.cash)
 | `itchsim.py` | the same from Python |
 | `maker.py`, `study.py`, `analyse.py` | the study |
 | `wide.py` | the same makers on 160 stocks, by length of the queue |
+| `fit.py` | the curve for a better guess |
 | `chance.py` | the makers in M11's made-up markets |
 | `ref/exchref.py` | a slow second exchange on the raw messages, under a random strategy |
 | `ref/makerref.py` | the study's makers and results, written again on the slow exchange |
