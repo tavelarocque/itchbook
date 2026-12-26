@@ -4,7 +4,9 @@ It keeps one order of 100 shares at the best bid and one at the best ask. When
 the best price moves away it cancels and joins the new best at the back. It
 stops adding on one side at 1,000 shares. "stay" does only that. "leave" also
 cancels when imbalance turns against an order (below -0.5, M7's signal), and
-joins again once the book is on its side.
+joins again once the book is on its side. "pause" acts on the same signal and
+keeps its place while it is away. Nobody can do that. It is there to tell the
+cost of the lost place from what the signal avoids.
 """
 
 from __future__ import annotations
@@ -14,16 +16,19 @@ from itchsim import LIVE, ORDERS, PRICE, SEC, SIZE, TICK, TRADING, WHY, Day, Sim
 
 START, END = 36_000 * SEC, 57_300 * SEC  # 10:00 to 15:55, as in M6 to M10
 SHARES, LIMIT, AGAINST = 100, 1_000, -0.5
+MAKERS = ("stay", "leave", "pause")
 REBATE = {"nasdaq": 0.15, "other": 0.20}  # ticks per share in 2019, as in M6
 
 
-def make(sim: Sim, leave: bool, start: int = START, end: int = END, limit: int = LIMIT) -> None:
+def make(sim: Sim, how: str, start: int = START, end: int = END, limit: int = LIMIT) -> None:
     sim.run(start)
-    s, wake = sim.state, PRICE | ORDERS | TRADING | (SIZE if leave else 0)
+    signals, keeps = how != "stay", how == "pause"
+    s, wake = sim.state, PRICE | ORDERS | TRADING | (SIZE if signals else 0)
+    paused = [False, False]
     mine = [None, None]
     while s.now < end:
         open_now = s.trading and 0 < s.bid < s.ask
-        i = (s.bid_size - s.ask_size) / (s.bid_size + s.ask_size) if leave and open_now else 0.0
+        i = (s.bid_size - s.ask_size) / (s.bid_size + s.ask_size) if signals and open_now else 0.0
         for side, best, room, signal in (
             (0, s.bid, s.position + SHARES <= limit, i),
             (1, s.ask, s.position - SHARES >= -limit, -i),
@@ -31,12 +36,16 @@ def make(sim: Sim, leave: bool, start: int = START, end: int = END, limit: int =
             o = mine[side]
             if o is not None:
                 raw = o.raw
-                if raw.status < LIVE and open_now and room and raw.price == best and signal >= AGAINST:
+                if raw.status < LIVE and open_now and room and raw.price == best and (keeps or signal >= AGAINST):
+                    if paused[side] != (signal <= 0 if paused[side] else signal < AGAINST):
+                        paused[side] = not paused[side]
+                        sim.pause(o, paused[side])
                     continue
                 if raw.status < LIVE:
                     o.cancel()
                 mine[side] = None
-            if open_now and room and (not leave or signal > 0):
+            if open_now and room and (not signals or signal > 0):
+                paused[side] = False
                 mine[side] = sim._send(side, best, SHARES, False)
         sim.run(end, wake)
     for o in mine:
@@ -70,8 +79,8 @@ def result(day: Day, sim: Sim, end: int = END) -> dict[str, float]:
     }
 
 
-def one(day: Day, leave: bool, queue: str = "exact", rule: str = "checked", phi=None, delay: int = 1_000_000,
+def one(day: Day, how: str, queue: str = "exact", rule: str = "checked", phi=None, delay: int = 1_000_000,
         start: int = START, end: int = END, limit: int = LIMIT) -> dict[str, float]:  # fmt: skip
     sim = Sim(day, queue=queue, rule=rule, delay=delay, phi=phi)
-    make(sim, leave, start, end, limit)
+    make(sim, how, start, end, limit)
     return result(day, sim, end)

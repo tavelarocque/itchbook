@@ -64,6 +64,7 @@ def share_from_ahead(model: str, a: float, b: float) -> float:
 class Mine:
     def __init__(self, number, side, price, shares, take):
         self.number, self.side, self.price, self.left, self.take = number, side, price, shares, take
+        self.paused = False
         self.status, self.ended, self.ahead0, self.ahead, self.guess = "sent", 0, 0, 0, 0.0
 
 
@@ -108,7 +109,7 @@ class SlowExchange:
 
     # ---- our orders ----------------------------------------------------------------------
     def fill(self, o, n, why, price=None):
-        n = min(n, o.left)
+        n = 0 if o.paused else min(n, o.left)
         if n <= 0:
             return 0
         o.left -= n
@@ -188,7 +189,7 @@ class SlowExchange:
             else:
                 can = math.floor(max(0.0, n - o.guess) + 0.5)
             o.guess = min(max(0.0, o.guess - n), total - n)
-            o.about = can - (n - budget)
+            o.about = 0 if o.paused else can - (n - budget)
             budget -= max(0, min(o.about, o.left))
         self.shrink(ref, n)
         for o in ours:
@@ -246,7 +247,7 @@ def replay(path, locate, sent, stops, delay, queue, rule):
     x = SlowExchange(queue, rule)
     looks = []
     todo = [(t + delay, what, k) for t, what, k in sent]
-    x.mine = [Mine(k, *what) for _, what, k in sent if what != "cancel"]
+    x.mine = [Mine(k, *what) for _, what, k in sent if not isinstance(what, str)]
     at = look = 0
 
     def ours(until):
@@ -257,7 +258,11 @@ def replay(path, locate, sent, stops, delay, queue, rule):
             if a is not None and a < until and (s is None or (a <= s and at < before)):
                 x.now = a
                 o = x.mine[todo[at][2]]
-                x.withdraw(o) if todo[at][1] == "cancel" else x.arrive(o)
+                what = todo[at][1]
+                if what in ("pause", "resume"):
+                    o.paused = what == "pause"
+                else:
+                    x.withdraw(o) if what == "cancel" else x.arrive(o)
                 at += 1
             elif s is not None and s < until:
                 looks.append((s, *x.seen()))
@@ -291,6 +296,10 @@ def play(day, start, end, seed, queue, rule, delay):
             o = rng.choice(live)
             sent.append((sim.now, "cancel", o.id))
             o.cancel()
+        if live and rng.random() < 0.2:
+            o, on = rng.choice(live), rng.random() < 0.5
+            sent.append((sim.now, "pause" if on else "resume", o.id))
+            sim.pause(o, on)
         for _ in range(rng.choice([0, 1, 1, 2])):
             side = rng.choice("BS")
             best = (sim.bid if side == "B" else sim.ask) or 100_000

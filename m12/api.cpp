@@ -77,6 +77,7 @@ std::uint32_t sim_send(Exchange* x, unsigned side, std::uint32_t price, std::uin
   return x->send(side, price, shares, take != 0);
 }
 void sim_cancel(Exchange* x, std::uint32_t id) { x->cancel(id); }
+void sim_pause(Exchange* x, std::uint32_t id, int on) { x->pause(id, on != 0); }
 const itchbook::m12::State* sim_state(const Exchange* x) { return &x->state(); }
 // These two are only good until the next call.
 const itchbook::m12::Order* sim_orders(const Exchange* x) { return x->orders().data(); }

@@ -196,7 +196,7 @@ def test_maker_on_paper(tmp_path):
     events += [(5, "execute", "B", 0, 0, 0, 300), (5, "execute", "B", 1, 0, 0, 200)]
     events += [(20, "execute", "S", 2, 0, 0, 400), (30, "add", "B", 5, 0, 10_000, 50)]
     day = write(tmp_path, events)
-    r = maker.one(day, False, start=T0 + SEC, end=T0 + 40 * SEC)
+    r = maker.one(day, "stay", start=T0 + SEC, end=T0 + 40 * SEC)
     # Bought at 10000 when the level was swept; a second later the bid is 9999 and the ask 10001: the mid is 10000.
     # Sold at 10001, a second later the mid is (9999 + 10002) / 2 = 10000.5.
     assert r["shares"] == 200 and r["swept"] == 200
@@ -210,8 +210,8 @@ def test_maker_stops_at_its_limit(tmp_path):
         events += [(2 * k + 1, "add", "B", 2 + k, 0, 10_000, 100), (2 * k + 2, "execute", "B", 2 + k, 0, 0, 100)]
     day = write(tmp_path, events)
     end = T0 + 82 * SEC
-    assert maker.one(day, False, start=T0, end=end)["position"] == maker.LIMIT
-    assert maker.one(day, False, start=T0, end=end, limit=10**9)["position"] == 4000
+    assert maker.one(day, "stay", start=T0, end=end)["position"] == maker.LIMIT
+    assert maker.one(day, "stay", start=T0, end=end, limit=10**9)["position"] == 4000
 
 
 def test_leaves_on_the_signal(tmp_path):
@@ -219,8 +219,8 @@ def test_leaves_on_the_signal(tmp_path):
     events = [*BOOK, (3, "add", "S", 3, 0, 10_001, 1_600), (5, "execute", "B", 0, 0, 0, 300)]
     events += [(5, "execute", "B", 1, 0, 0, 200)]
     day = write(tmp_path, events)
-    stay = maker.one(day, False, start=T0 + SEC, end=T0 + 9 * SEC)
-    leave = maker.one(day, True, start=T0 + SEC, end=T0 + 9 * SEC)
+    stay = maker.one(day, "stay", start=T0 + SEC, end=T0 + 9 * SEC)
+    leave = maker.one(day, "leave", start=T0 + SEC, end=T0 + 9 * SEC)
     assert stay["position"] == 100
     assert (leave["position"], leave["shares"]) == (0, 0)
 
@@ -246,10 +246,10 @@ def test_numbers_of_a_day(tmp_path):
     assert got["dm.stay.uniform"] == pytest.approx(0.1)
     assert got["dm.leave.uniform"] == pytest.approx(-0.15)
     assert got["dT.stay.uniform"] == pytest.approx(((-500 + 600) + (600 - 400)) / 2)
-    assert got["gain_m.both.exact"] == pytest.approx(0.2)
-    assert got["gain_m.both.uniform"] == pytest.approx((0.1 - 0.2) / 2)
-    assert got["gain_F.both.exact"] == pytest.approx(-0.5)
-    assert got["gain_T.both.exact"] == pytest.approx(((-100 + 600) + (600 - 400)) / 2)
+    assert got["gain_m.leaving.exact"] == pytest.approx(0.2)
+    assert got["gain_m.leaving.uniform"] == pytest.approx((0.1 - 0.2) / 2)
+    assert got["gain_F.leaving.exact"] == pytest.approx(-0.5)
+    assert got["gain_T.leaving.exact"] == pytest.approx(((-100 + 600) + (600 - 400)) / 2)
     assert (got["swept.stay.exact"], got["early.stay.exact"]) == pytest.approx((0.25, 0.1))
 
 
@@ -257,3 +257,28 @@ def test_the_day_is_the_unit():
     mean, low, high = analyse.interval([1.0, 2.0, 3.0])
     assert mean == 2 and high - mean == pytest.approx(4.303 / math.sqrt(3)) and mean - low == pytest.approx(high - mean)
     assert math.isnan(analyse.interval([1.0])[1])
+
+
+def test_a_pause_keeps_the_place(tmp_path):
+    events = [*BOOK, (2, "add", "B", 3, 0, 10_000, 500), (3, "execute", "B", 0, 0, 0, 300)]
+    events += [(4, "execute", "B", 1, 0, 0, 200), (5, "execute", "B", 3, 0, 0, 100), (7, "execute", "B", 3, 0, 0, 100)]
+    sim = Sim(write(tmp_path, events))
+    sim.run(T0 + SEC)
+    o = sim.buy(sim.bid, 100)
+    sim.pause(o)
+    sim.run(T0 + 6 * SEC)
+    assert (o.ahead, o.left, sim.position) == (0, 100, 0)
+    sim.pause(o, False)
+    sim.run(T0 + 8 * SEC)
+    assert (o.status, sim.position) == ("filled", 100)
+
+
+def test_the_paused_maker(tmp_path):
+    # The ask grows, imbalance turns against the bid, half the queue trades, and the ask shrinks again.
+    events = [*BOOK, (2, "add", "B", 3, 0, 10_000, 500), (3, "add", "S", 4, 0, 10_001, 9_000)]
+    events += [(4, "execute", "B", 0, 0, 0, 300), (4, "execute", "B", 1, 0, 0, 200)]
+    events += [(5, "cancel", "S", 4, 0, 0, 9_000), (6, "add", "B", 5, 0, 10_000, 50), (7, "execute", "B", 3, 0, 0, 100)]
+    day = write(tmp_path, events)
+    held = {k: maker.one(day, k, start=T0 + SEC, end=T0 + 9 * SEC)["position"] for k in maker.MAKERS}
+    # "leave" has joined again behind the 500 shares, "pause" stands where it stood, and "stay" never moved.
+    assert held == {"stay": 100, "leave": 0, "pause": 100}

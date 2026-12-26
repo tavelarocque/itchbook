@@ -41,7 +41,8 @@ FILL = np.dtype([("ts", "<u8"), ("order", "<u4"), ("price", "<u4"), ("shares", "
 QUOTE = np.dtype([("ts", "<u8"), ("bid", "<u4"), ("ask", "<u4"), ("trading", "<u4"), ("zero", "<u4")])
 ORDER = np.dtype([("sent", "<u8"), ("arrives", "<u8"), ("ended", "<u8"), ("ahead", "<i8"), ("guess", "<f8"),
                   ("ahead0", "<i8"), ("behind", "<u4"), ("price", "<u4"), ("shares", "<u4"), ("left", "<u4"),
-                  ("side", "u1"), ("take", "u1"), ("status", "u1"), ("cancelling", "u1"), ("zero", "<u4")])  # fmt: skip
+                  ("side", "u1"), ("take", "u1"), ("status", "u1"), ("cancelling", "u1"), ("paused", "u1"),
+                  ("zero", "V3")])  # fmt: skip
 
 
 class _State(ct.Structure):
@@ -76,6 +77,7 @@ class _Order(ct.Structure):
         ("take", ct.c_uint8),
         ("status", ct.c_uint8),
         ("cancelling", ct.c_uint8),
+        ("paused", ct.c_uint8),
     ]
 
 
@@ -94,6 +96,7 @@ def _library():
         ("sim_step", u32, p, u64, u32),
         ("sim_send", u32, p, ct.c_uint, u32, u32, ct.c_int),
         ("sim_cancel", None, p, u32),
+        ("sim_pause", None, p, u32, ct.c_int),
         ("sim_state", ct.POINTER(_State), p),
         ("sim_orders", ct.POINTER(_Order), p),
         ("sim_fills", p, p),
@@ -231,6 +234,10 @@ class Sim:
 
     def cancel(self, order: Order) -> None:
         self._lib.sim_cancel(self._x, order.id)
+
+    def pause(self, order: Order, on: bool = True) -> None:
+        """A what-if that no exchange offers: keep the place in the queue and trade with nobody until resumed."""
+        self._lib.sim_pause(self._x, order.id, on)
 
     # ---- what it sees --------------------------------------------------------------------
     now = property(lambda self: self.state.now)

@@ -32,10 +32,10 @@ def curve(day: str) -> list[float]:
 def job(args) -> list[dict]:
     path, day = args
     d, phi, out = Day(path), curve(day), []
-    for leave in (False, True):
+    for how in maker.MAKERS:
         for queue, rule, limit in PLAN:
-            r = maker.one(d, leave, queue, rule, phi if queue == "calibrated" else None, limit=limit)
-            out.append({"day": day, "symbol": d.symbol, "maker": "leave" if leave else "stay", "queue": queue,
+            r = maker.one(d, how, queue, rule, phi if queue == "calibrated" else None, limit=limit)
+            out.append({"day": day, "symbol": d.symbol, "maker": how, "queue": queue,
                         "rule": rule, "limit": limit, **r})  # fmt: skip
     return out
 

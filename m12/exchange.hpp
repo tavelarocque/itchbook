@@ -72,6 +72,7 @@ struct Order {
   std::uint8_t take = 0;  // 1 = trade at once with what is displayed, up to the price, and drop the rest
   Status status = Status::sent;
   std::uint8_t cancelling = 0;
+  std::uint8_t paused = 0;  // keeps its place and trades with nobody. No exchange offers this: it is a what-if.
 };
 struct Fill {
   std::uint64_t ts;
@@ -122,7 +123,13 @@ class Exchange {
       while (!way_.empty() && way_.front().at <= t) {
         const Way w = way_.front();
         way_.pop_front();
-        w.cancel ? withdraw(w.order) : arrive(w.order);
+        if (w.what == What::order) {
+          arrive(w.order);
+        } else if (w.what == What::cancel) {
+          withdraw(w.order);
+        } else {
+          orders_[w.order].paused = w.what == What::pause ? 1 : 0;
+        }
       }
       all |= look();
       if ((all & wake) != 0) {
@@ -140,14 +147,19 @@ class Exchange {
     x.take = take ? 1 : 0;
     const auto id = static_cast<std::uint32_t>(orders_.size());
     orders_.push_back(x);
-    way_.push_back({x.arrives, id, false});
+    way_.push_back({x.arrives, id, What::order});
     s_.orders = id + 1;
     return id;
   }
   void cancel(std::uint32_t id) {
     if (id < orders_.size() && orders_[id].cancelling == 0) {
       orders_[id].cancelling = 1;
-      way_.push_back({s_.now + o_.delay, id, true});
+      way_.push_back({s_.now + o_.delay, id, What::cancel});
+    }
+  }
+  void pause(std::uint32_t id, bool on) {
+    if (id < orders_.size()) {
+      way_.push_back({s_.now + o_.delay, id, on ? What::pause : What::resume});
     }
   }
   [[nodiscard]] const State& state() const noexcept { return s_; }
@@ -176,10 +188,11 @@ class Exchange {
     std::uint32_t price = 0;
     std::uint32_t shares = 0;
   };
+  enum class What : std::uint8_t { order, cancel, pause, resume };
   struct Way {  // something of ours that has not arrived yet
     std::uint64_t at;
     std::uint32_t order;
-    bool cancel;
+    What what;
   };
   using Book = std::map<std::int64_t, std::int64_t>;  // best price first -> displayed shares
 
@@ -308,7 +321,7 @@ class Exchange {
   }
   std::uint32_t fill(std::uint32_t id, std::uint32_t price, std::uint32_t n, Why why) {
     Order& x = orders_[id];
-    const std::uint32_t got = std::min(n, x.left);
+    const std::uint32_t got = x.paused != 0 ? 0 : std::min(n, x.left);
     if (got == 0) {
       return 0;
     }

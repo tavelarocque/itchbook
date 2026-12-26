@@ -19,6 +19,8 @@ from pathlib import Path
 ONE_TICK = ("AMD", "CRON", "EBAY", "INTC", "MU", "SBUX", "T", "VZ")
 T975 = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571, 7: 2.447, 8: 2.365}  # by number of days
 MEASURES = ("orders", "shares", "m", "ticks", "swept", "early", "mean_ahead", "dollars")
+# What leaving does, the part of it that is the signal, and the part that is the lost place.
+STEPS = (("leaving", "leave", "stay"), ("signal", "pause", "stay"), ("place", "leave", "pause"))
 MIN_SHARES = 1_000  # a stock counts on a day if every run compared filled this many
 
 
@@ -37,13 +39,14 @@ def read(path) -> dict:
 def numbers(runs, day, symbols, rule, limited) -> dict[str, float]:
     """One day's averages over these stocks. Names are measure.maker.queue."""
     models = sorted({k[3] for k in runs if k[4] == rule and k[5] == limited})
+    makers = [m for m in ("stay", "leave", "pause") if any(k[2] == m for k in runs)]
     sums = defaultdict(list)
     for s in symbols:
-        r = {(k, q): runs[day, s, k, q, rule, limited] for k in ("stay", "leave") for q in models}
+        r = {(k, q): runs[day, s, k, q, rule, limited] for k in makers for q in models}
         if min(x["shares"] for x in r.values()) < MIN_SHARES:
             continue
         for q in models:
-            for k in ("stay", "leave"):
+            for k in makers:
                 x, true = r[k, q], r[k, "exact"]
                 put = lambda name, v, k=k, q=q: sums[f"{name}.{k}.{q}"].append(v)  # noqa: E731
                 put("shares", x["shares"])
@@ -57,10 +60,11 @@ def numbers(runs, day, symbols, rule, limited) -> dict[str, float]:
                     put("dF", x["shares"] / true["shares"] - 1)
                     put("dm", x["m"] - true["m"])
                     put("dT", x["ticks"] - true["ticks"])
-            a, b = r["leave", q], r["stay", q]
-            sums[f"gain_m.both.{q}"].append(a["m"] - b["m"])
-            sums[f"gain_T.both.{q}"].append(a["ticks"] - b["ticks"])
-            sums[f"gain_F.both.{q}"].append(a["shares"] / b["shares"] - 1)
+            for name, a, b in STEPS:
+                if a in makers and b in makers:
+                    sums[f"gain_m.{name}.{q}"].append(r[a, q]["m"] - r[b, q]["m"])
+                    sums[f"gain_T.{name}.{q}"].append(r[a, q]["ticks"] - r[b, q]["ticks"])
+                    sums[f"gain_F.{name}.{q}"].append(r[a, q]["shares"] / r[b, q]["shares"] - 1)
     out = {k: sum(v) / len(v) for k, v in sums.items()}
     out["stocks..all"] = max((len(v) for v in sums.values()), default=0)
     return out
