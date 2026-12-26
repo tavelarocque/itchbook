@@ -449,6 +449,11 @@ def test_an_attempt_that_broke_needs_a_reason(repo):
     assert "1 attempts were made" in repo.do("run", "--work", repo.d / "another")
     why.write_text("the disk was full\n")
     assert "commit it" in repo.do("run")
+    log = why.parent / "attempts.txt"
+    repo.git("add", log)
+    repo.git("commit", "-qm", "only the attempts")
+    assert "commit it with attempts.txt" in repo.do("run")
+    repo.git("rm", "-q", "--cached", log)
     repo.git("add", why)
     repo.git("commit", "-qm", "only the reason")
     assert "commit it with attempts.txt" in repo.do("run")
