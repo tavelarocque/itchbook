@@ -1,0 +1,43 @@
+# m12: a backtester with the real place in the queue
+
+`itchsim.py` replays a NASDAQ day and lets a strategy's orders stand in the real queues. The design, the checks and the study are in [docs/src/m12_simulator.md](../docs/src/m12_simulator.md).
+
+```bash
+cmake -S m12 -B build/m12 -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build/m12
+
+# one day once: 24 bytes for every message that matters, one file per stock
+build/m12/itch-events --symbols AMD,T --out events/20191230 12302019.NASDAQ_ITCH50.gz
+
+uv run --group analysis python m12/example.py events/20191230/AMD.ev
+```
+
+A strategy is a loop: run until something happens, look, send.
+
+```python
+from itchsim import Day, Sim, SEC, PRICE, ORDERS
+
+sim = Sim(Day("events/20191230/AMD.ev"), queue="exact", rule="checked", delay=1_000_000)
+sim.run(until=36_000 * SEC)  # 10:00
+bid = sim.buy(sim.bid, 100)  # joins the best bid one millisecond later, at the back
+while bid.live and sim.now < 36_060 * SEC:
+    sim.run(until=36_060 * SEC, wake=PRICE | ORDERS)
+    if sim.bid != bid.price:
+        bid.cancel()
+        break
+print(bid.status, bid.ahead, sim.position, sim.cash)
+```
+
+`queue="uniform"` (or any other of the eight models of M4) replaces the real place by that model's guess, as a backtest on price-level data has to.
+
+| File | What it is |
+|---|---|
+| `events.hpp`, `itch_events.cpp` | one stock's day as a flat file |
+| `exchange.hpp`, `api.cpp` | the exchange, and its C interface |
+| `itchsim.py` | the same from Python |
+| `maker.py`, `study.py`, `analyse.py` | the study |
+| `chance.py` | the makers in M11's made-up markets |
+| `ref/exchref.py` | a slow second exchange on the raw messages, under a random strategy |
+| `ref/makerref.py` | the study's makers and results, written again on the slow exchange |
+| `ref/against_m8.py` | the same fills as M8 at the back of the queue |
+| `ref/against_hftbacktest.py` | the same orders through hftbacktest |
+| `test_sim.py`, `planted_bugs.py` | days worked out on paper, and wrong lines that the checks must notice |
