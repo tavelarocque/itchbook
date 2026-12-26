@@ -12,7 +12,7 @@ one tick	checked	limited	dT	stay	calibrated	-3333.8	-4313.1	-2354.5	-5137.59	-32
 one tick	checked	limited	shares	leave	calibrated	78819.3	33607.1	124032	162025	70211.8	47427	50372.5	57718.9	85160.4
 one tick	checked	limited	m	leave	calibrated	-0.259621	-0.293431	-0.225812	-0.221283	-0.260584	-0.295246	-0.269204	-0.221605	-0.289806
 one tick	checked	limited	ticks	leave	calibrated	-20794.5	-29900.8	-11688.2	-36796.7	-18983.1	-15578.6	-16204.8	-13165	-24039.1
-one tick	checked	limited	dollars	leave	calibrated	-169.504	-247.027	-91.9809	-220.48	-70.4793	-189.163	-115.451	-146.83	-274.618
+one tick	checked	limited	dollars	leave	calibrated	-169.504	-247.027	-91.9809	-220.48	-70.4793	-189.164	-115.451	-146.83	-274.618
 one tick	checked	limited	early	leave	calibrated	0.0707598	0.0473473	0.0941723	0.0427625	0.077709	0.0836587	0.0855762	0.0924013	0.0424511
 one tick	checked	limited	swept	leave	calibrated	0.478144	0.42843	0.527858	0.539978	0.45427	0.437635	0.449933	0.449289	0.537759
 one tick	checked	limited	ahead	leave	calibrated	2716.41	1921.65	3511.16	2117.55	3757.28	3129.06	2780.95	2900.12	1613.48
@@ -38,6 +38,84 @@ one tick	checked	limited	gain_F	signal	calibrated	-0.689616	-0.728039	-0.651194	
 one tick	checked	limited	gain_m	place	calibrated	-0.0265154	-0.0370015	-0.0160294	-0.0116091	-0.0336212	-0.0334163	-0.0354484	-0.0282725	-0.0167251
 one tick	checked	limited	gain_T	place	calibrated	-1089.7	-1285.28	-894.122	-1216.19	-1371.89	-1125.99	-1020.71	-926.356	-877.069
 one tick	checked	limited	gain_F	place	calibrated	-0.0388645	-0.0526939	-0.0250352	-0.0207025	-0.0462605	-0.0469382	-0.0497534	-0.0463009	-0.0232316
+one tick	checked	limited	shares	stay	drawn	254848	144211	365485	449135	281756	158275	187488	198115	254315
+one tick	checked	limited	m	stay	drawn	-0.203616	-0.228249	-0.178983	-0.163953	-0.214332	-0.215519	-0.216295	-0.186382	-0.225215
+one tick	checked	limited	ticks	stay	drawn	-51859.7	-67539	-36180.4	-74670.4	-62127.1	-35971.6	-44629.1	-38642.7	-55117.4
+one tick	checked	limited	dollars	stay	drawn	-464.525	-617.411	-311.639	-708.462	-449.047	-441.234	-335.633	-311.767	-541.005
+one tick	checked	limited	early	stay	drawn	0.0554138	0.0408166	0.0700111	0.0403679	0.0554025	0.0704567	0.0603737	0.0683938	0.0374882
+one tick	checked	limited	swept	stay	drawn	0.453289	0.407198	0.49938	0.516288	0.428945	0.403159	0.443231	0.430633	0.497478
+one tick	checked	limited	ahead	stay	drawn	2709.16	1801.43	3616.88	2058.7	3906.61	3142.43	2803.09	2916.74	1427.37
+one tick	checked	limited	dF	stay	drawn	-0.0250813	-0.0298216	-0.020341	-0.0198597	-0.0327002	-0.0225561	-0.0277377	-0.0239636	-0.0236705
+one tick	checked	limited	dm	stay	drawn	-0.0157048	-0.0180305	-0.0133792	-0.0129625	-0.0170404	-0.0190777	-0.0139496	-0.0149813	-0.0162174
+one tick	checked	limited	dT	stay	drawn	-2494.51	-3461.47	-1527.54	-4256.49	-2514.72	-2058.91	-1708.18	-1919.74	-2508.99
+one tick	checked	limited	shares	leave	drawn	79648	34101.9	125194	163498	70925.2	48070.6	51056.8	58355.9	85981.4
+one tick	checked	limited	m	leave	drawn	-0.250537	-0.283858	-0.217215	-0.216532	-0.253187	-0.284578	-0.257935	-0.209359	-0.281629
+one tick	checked	limited	ticks	leave	drawn	-20456.2	-29546.1	-11366.3	-36483.4	-18793.6	-15259.1	-15921.7	-12798.2	-23481.2
+one tick	checked	limited	dollars	leave	drawn	-172.444	-257.988	-86.8996	-238.11	-63.9671	-197.403	-110.611	-143.322	-281.249
+one tick	checked	limited	early	leave	drawn	0.12295	0.0885846	0.157315	0.079287	0.134763	0.14285	0.153309	0.143967	0.0835229
+one tick	checked	limited	swept	leave	drawn	0.410397	0.354552	0.466241	0.484023	0.376314	0.378364	0.370379	0.379662	0.473637
+one tick	checked	limited	ahead	leave	drawn	2713.77	1919.7	3507.84	2114.03	3757.94	3116.68	2779.09	2901.14	1613.74
+one tick	checked	limited	dF	leave	drawn	-0.0119236	-0.0208769	-0.00297035	-0.0118228	-0.0179742	-0.00501894	0.00059323	-0.0226661	-0.014653
+one tick	checked	limited	dm	leave	drawn	-0.00778985	-0.0121336	-0.00344609	-0.00777192	-0.012287	-0.00594886	-0.000603538	-0.00993143	-0.0101964
+one tick	checked	limited	dT	leave	drawn	-387.186	-670.36	-104.013	-775.556	-574.8	-193.094	-13.3437	-368.331	-397.994
+one tick	checked	limited	shares	pause	drawn	82226.1	36156	128296	167270	74201.1	50554.4	53044.9	60903.1	87382.5
+one tick	checked	limited	m	pause	drawn	-0.224544	-0.257322	-0.191766	-0.202975	-0.215533	-0.252595	-0.224695	-0.18366	-0.267805
+one tick	checked	limited	ticks	pause	drawn	-19350.9	-28291.2	-10410.6	-35049.7	-17163.5	-14178	-15067.3	-11929.3	-22717.8
+one tick	checked	limited	dollars	pause	drawn	-157.793	-232.994	-82.5929	-217.602	-61.271	-185.811	-100.64	-133.479	-247.957
+one tick	checked	limited	early	pause	drawn	0.110264	0.079934	0.140593	0.073909	0.119116	0.11828	0.140313	0.134579	0.0753854
+one tick	checked	limited	swept	pause	drawn	0.348645	0.288055	0.409236	0.426999	0.301586	0.320019	0.304274	0.321276	0.417717
+one tick	checked	limited	ahead	pause	drawn	3016.09	2059.7	3972.48	2282.54	4297.67	3442.57	3121.5	3249	1703.26
+one tick	checked	limited	dF	pause	drawn	-0.0188173	-0.0302781	-0.00735653	-0.0143517	-0.0367863	-0.00569419	-0.0114137	-0.0214301	-0.0232278
+one tick	checked	limited	dm	pause	drawn	-0.0150548	-0.0209899	-0.00911958	-0.0119239	-0.0204461	-0.018992	-0.00542331	-0.0149215	-0.0186218
+one tick	checked	limited	dT	pause	drawn	-760.599	-1091.44	-429.757	-1230.11	-788.562	-810.063	-241.463	-706.588	-786.813
+one tick	checked	limited	gain_m	leaving	drawn	-0.0469207	-0.0637045	-0.0301368	-0.0525797	-0.0388546	-0.0690588	-0.0416405	-0.0229767	-0.0564139
+one tick	checked	limited	gain_T	leaving	drawn	31403.5	22737.3	40069.8	38187	43333.5	20712.5	28707.4	25844.6	31636.2
+one tick	checked	limited	gain_F	leaving	drawn	-0.698766	-0.739195	-0.658337	-0.639901	-0.739857	-0.699142	-0.733325	-0.711669	-0.668702
+one tick	checked	limited	gain_m	signal	drawn	-0.0209281	-0.042758	0.000901894	-0.0390227	-0.00120083	-0.0370757	-0.00840036	0.00272161	-0.0425904
+one tick	checked	limited	gain_T	signal	drawn	32508.8	23568	41449.6	39620.7	44963.6	21793.6	29561.7	26713.4	32399.5
+one tick	checked	limited	gain_F	signal	drawn	-0.687931	-0.726234	-0.649629	-0.631395	-0.726439	-0.685609	-0.723399	-0.697717	-0.663027
+one tick	checked	limited	gain_m	place	drawn	-0.0259926	-0.0367705	-0.0152147	-0.013557	-0.0376538	-0.0319831	-0.0332401	-0.0256983	-0.0138235
+one tick	checked	limited	gain_T	place	drawn	-1105.26	-1474.78	-735.732	-1433.69	-1630.17	-1081.11	-854.331	-868.881	-763.35
+one tick	checked	limited	gain_F	place	drawn	-0.0398539	-0.0558772	-0.0238306	-0.0241628	-0.0520089	-0.0516214	-0.0432659	-0.0506666	-0.0173978
+one tick	checked	limited	shares	stay	drawn from the visible	254042	143543	364541	448106	281026	157156	187492	197385	253088
+one tick	checked	limited	m	stay	drawn from the visible	-0.2056	-0.230879	-0.180321	-0.164659	-0.216912	-0.217707	-0.218565	-0.188243	-0.227512
+one tick	checked	limited	ticks	stay	drawn from the visible	-52147.5	-67768.6	-36526.3	-74792.3	-62497.5	-36249.8	-44999.3	-38979.4	-55366.5
+one tick	checked	limited	dollars	stay	drawn from the visible	-463.879	-624.811	-302.947	-711.677	-454.875	-436.61	-307.955	-314.714	-557.443
+one tick	checked	limited	early	stay	drawn from the visible	0.0423396	0.0308135	0.0538657	0.0291013	0.0443136	0.0518179	0.0468173	0.0534494	0.028538
+one tick	checked	limited	swept	stay	drawn from the visible	0.484456	0.440216	0.528696	0.545771	0.46741	0.434866	0.470924	0.462159	0.525605
+one tick	checked	limited	ahead	stay	drawn from the visible	2710.88	1803.78	3617.98	2063.51	3908.24	3146.52	2806.18	2911.58	1429.24
+one tick	checked	limited	dF	stay	drawn from the visible	-0.0284008	-0.033094	-0.0237077	-0.0218938	-0.0356903	-0.0291546	-0.0283628	-0.0264693	-0.0288342
+one tick	checked	limited	dm	stay	drawn from the visible	-0.0176885	-0.0205144	-0.0148626	-0.0136685	-0.0196198	-0.0212658	-0.0162198	-0.016842	-0.0185148
+one tick	checked	limited	dT	stay	drawn from the visible	-2782.26	-3664.04	-1900.47	-4378.39	-2885.12	-2337.13	-2078.38	-2256.36	-2758.14
+one tick	checked	limited	shares	leave	drawn from the visible	79294.3	33902.2	124686	162889	70665.5	47800.9	50823.1	58121.4	85465.5
+one tick	checked	limited	m	leave	drawn from the visible	-0.254322	-0.287532	-0.221112	-0.220124	-0.253146	-0.289012	-0.264394	-0.214374	-0.284884
+one tick	checked	limited	ticks	leave	drawn from the visible	-20635.3	-29802.4	-11468.3	-36873.5	-18718.3	-15389.7	-16085.1	-13100.9	-23644.4
+one tick	checked	limited	dollars	leave	drawn from the visible	-173.153	-256.156	-90.1491	-235.54	-62.2624	-201.246	-111.933	-153.92	-274.014
+one tick	checked	limited	early	leave	drawn from the visible	0.0938896	0.0645679	0.123211	0.0602966	0.109531	0.103249	0.113056	0.120368	0.0568372
+one tick	checked	limited	swept	leave	drawn from the visible	0.457405	0.403882	0.510928	0.522423	0.426669	0.426797	0.418681	0.426047	0.523812
+one tick	checked	limited	ahead	leave	drawn from the visible	2711.49	1919.77	3503.21	2118.85	3756.61	3118.35	2776.35	2883.64	1615.14
+one tick	checked	limited	dF	leave	drawn from the visible	-0.0180766	-0.0268295	-0.00932374	-0.0156384	-0.0223058	-0.00733673	-0.0101762	-0.0279449	-0.0250576
+one tick	checked	limited	dm	leave	drawn from the visible	-0.0115753	-0.0144372	-0.00871349	-0.0113632	-0.0122458	-0.0103826	-0.00706219	-0.0149467	-0.0134514
+one tick	checked	limited	dT	leave	drawn from the visible	-566.321	-925.424	-207.217	-1165.68	-499.45	-323.731	-176.819	-671.094	-561.15
+one tick	checked	limited	shares	pause	drawn from the visible	81735.5	36095.3	127376	165890	74038.2	50291.4	52698.4	60458.4	87036.8
+one tick	checked	limited	m	pause	drawn from the visible	-0.227176	-0.25829	-0.196061	-0.2053	-0.219117	-0.252565	-0.230981	-0.187602	-0.267489
+one tick	checked	limited	ticks	pause	drawn from the visible	-19414.8	-28324.3	-10505.4	-35091.3	-17404.7	-14120.6	-15136	-12088.3	-22648.1
+one tick	checked	limited	dollars	pause	drawn from the visible	-164.651	-239.945	-89.3568	-229.809	-65.3652	-203.542	-104.028	-143.19	-241.972
+one tick	checked	limited	early	pause	drawn from the visible	0.0871616	0.0601103	0.114213	0.0543116	0.0980166	0.102096	0.107821	0.106649	0.054076
+one tick	checked	limited	swept	pause	drawn from the visible	0.39095	0.334485	0.447415	0.467609	0.348206	0.364326	0.351614	0.362267	0.451679
+one tick	checked	limited	ahead	pause	drawn from the visible	3015.48	2059.98	3970.99	2283.75	4295.75	3444.69	3113.57	3251.06	1704.07
+one tick	checked	limited	dF	pause	drawn from the visible	-0.0281377	-0.0364649	-0.0198106	-0.0223697	-0.0394711	-0.0177764	-0.0268049	-0.0347433	-0.027661
+one tick	checked	limited	dm	pause	drawn from the visible	-0.0176864	-0.0221687	-0.0132042	-0.0142491	-0.0240299	-0.0189624	-0.0117089	-0.0188632	-0.0183051
+one tick	checked	limited	dT	pause	drawn from the visible	-824.486	-1164.66	-484.317	-1271.72	-1029.8	-752.638	-310.081	-865.606	-717.069
+one tick	checked	limited	gain_m	leaving	drawn from the visible	-0.0487225	-0.0656788	-0.0317662	-0.055465	-0.0362341	-0.0713045	-0.0458289	-0.0261313	-0.0573714
+one tick	checked	limited	gain_T	leaving	drawn from the visible	31512.1	22812.1	40212.2	37918.8	43779.2	20860.1	28914.1	25878.4	31722.2
+one tick	checked	limited	gain_F	leaving	drawn from the visible	-0.699541	-0.73996	-0.659122	-0.640568	-0.740397	-0.698539	-0.735004	-0.712291	-0.670446
+one tick	checked	limited	gain_m	signal	drawn from the visible	-0.0215761	-0.0416628	-0.00148937	-0.0406419	-0.00220524	-0.034858	-0.0124157	0.000640497	-0.0399762
+one tick	checked	limited	gain_T	signal	drawn from the visible	32732.6	23874.6	41590.7	39701	45092.8	22129.3	29863.3	26891	32718.4
+one tick	checked	limited	gain_F	signal	drawn from the visible	-0.689171	-0.727313	-0.651028	-0.63361	-0.726261	-0.68678	-0.725619	-0.69988	-0.662874
+one tick	checked	limited	gain_m	place	drawn from the visible	-0.0271464	-0.0367688	-0.0175241	-0.0148231	-0.0340288	-0.0364465	-0.0334132	-0.0267718	-0.0173952
+one tick	checked	limited	gain_T	place	drawn from the visible	-1220.5	-1550.3	-890.702	-1782.2	-1313.59	-1269.17	-949.187	-1012.62	-996.25
+one tick	checked	limited	gain_F	place	drawn from the visible	-0.0367586	-0.0501682	-0.023349	-0.0199636	-0.0536022	-0.0416431	-0.0387098	-0.0432907	-0.0233422
 one tick	checked	limited	shares	stay	exact	260968	148313	373623	458364	289834	162228	192722	202720	259939
 one tick	checked	limited	m	stay	exact	-0.187911	-0.211143	-0.164679	-0.15099	-0.197292	-0.196441	-0.202345	-0.171401	-0.208998
 one tick	checked	limited	ticks	stay	exact	-49365.2	-64199.3	-34531.2	-70413.9	-59612.4	-33912.7	-42920.9	-36723	-52608.4
@@ -47,7 +125,7 @@ one tick	checked	limited	swept	stay	exact	0.343124	0.286534	0.399713	0.423688	0.
 one tick	checked	limited	ahead	stay	exact	2686.04	1791.56	3580.53	2052.12	3866.39	3114.7	2783.35	2880.6	1419.1
 one tick	checked	limited	shares	leave	exact	80616.5	34583.7	126649	165258	72146.2	48336.1	51437.1	59483.1	87038.4
 one tick	checked	limited	m	leave	exact	-0.242747	-0.277107	-0.208387	-0.20876	-0.2409	-0.278629	-0.257332	-0.199427	-0.271432
-one tick	checked	limited	ticks	leave	exact	-20069	-28947.7	-11190.3	-35707.8	-18218.8	-15066	-15908.3	-12429.9	-23083.2
+one tick	checked	limited	ticks	leave	exact	-20069	-28947.7	-11190.3	-35707.8	-18218.9	-15066	-15908.3	-12429.9	-23083.2
 one tick	checked	limited	dollars	leave	exact	-169.297	-257.688	-80.9059	-253.15	-34.7047	-206.02	-117.327	-157.087	-247.493
 one tick	checked	limited	early	leave	exact	0	0	0	0	0	0	0	0	0
 one tick	checked	limited	swept	leave	exact	0.356092	0.294568	0.417616	0.440305	0.294724	0.327352	0.333714	0.322297	0.418161
@@ -60,7 +138,7 @@ one tick	checked	limited	early	pause	exact	0	0	0	0	0	0	0	0	0
 one tick	checked	limited	swept	pause	exact	0.292322	0.228139	0.356505	0.380625	0.22806	0.263269	0.261728	0.26346	0.35679
 one tick	checked	limited	ahead	pause	exact	3014.83	2057.25	3972.4	2285.26	4293.77	3447.05	3125.13	3243.01	1694.74
 one tick	checked	limited	gain_m	leaving	exact	-0.0548356	-0.0739563	-0.0357149	-0.0577703	-0.043608	-0.0821876	-0.0549865	-0.0280266	-0.0624348
-one tick	checked	limited	gain_T	leaving	exact	29296.2	20963.9	37628.5	34706.1	41393.6	18846.7	27012.6	24293.2	29525.2
+one tick	checked	limited	gain_T	leaving	exact	29296.2	20963.9	37628.5	34706.1	41393.6	18846.7	27012.6	24293.1	29525.2
 one tick	checked	limited	gain_F	leaving	exact	-0.702204	-0.743258	-0.661149	-0.642854	-0.743976	-0.704487	-0.738856	-0.711594	-0.671455
 one tick	checked	limited	gain_m	signal	exact	-0.0215781	-0.0431171	-3.91618e-05	-0.0400613	0.00220484	-0.0371614	-0.0169266	0.00266174	-0.040186
 one tick	checked	limited	gain_T	signal	exact	30774.9	22262.7	39287	36594.3	43237.5	20544.8	28095	25500.3	30677.3
@@ -68,6 +146,45 @@ one tick	checked	limited	gain_F	signal	exact	-0.689221	-0.727113	-0.651329	-0.63
 one tick	checked	limited	gain_m	place	exact	-0.0332575	-0.0455764	-0.0209386	-0.017709	-0.0458129	-0.0450262	-0.0380599	-0.0306883	-0.0222489
 one tick	checked	limited	gain_T	place	exact	-1478.67	-1867.63	-1089.71	-1888.24	-1843.94	-1698.08	-1082.45	-1207.14	-1152.17
 one tick	checked	limited	gain_F	place	exact	-0.0465931	-0.0647112	-0.028475	-0.0266953	-0.0702675	-0.0518964	-0.054805	-0.0499552	-0.0259391
+one tick	checked	limited	shares	stay	expecting	253388	143201	363575	446849	279980	156560	186685	197323	252931
+one tick	checked	limited	m	stay	expecting	-0.20761	-0.233307	-0.181914	-0.166688	-0.218502	-0.221605	-0.220836	-0.188658	-0.229373
+one tick	checked	limited	ticks	stay	expecting	-52465.9	-68201.4	-36730.4	-75464.2	-62608.4	-36682.4	-45378.8	-38967.3	-55694
+one tick	checked	limited	dollars	stay	expecting	-461.456	-615.376	-307.535	-702.252	-433.219	-450.569	-329.588	-306.551	-546.557
+one tick	checked	limited	early	stay	expecting	0.0356618	0.0252247	0.0460989	0.0276098	0.0341066	0.0449148	0.0362844	0.0485872	0.022468
+one tick	checked	limited	swept	stay	expecting	0.468589	0.421874	0.515304	0.532634	0.452424	0.415386	0.455914	0.443032	0.512143
+one tick	checked	limited	ahead	stay	expecting	2713.97	1803.11	3624.84	2059.97	3917.21	3154.83	2816.6	2905.22	1430.01
+one tick	checked	limited	dF	stay	expecting	-0.0312176	-0.0366781	-0.0257571	-0.0247019	-0.0393485	-0.0327089	-0.033544	-0.0270238	-0.0299785
+one tick	checked	limited	dm	stay	expecting	-0.0196993	-0.0232131	-0.0161855	-0.0156978	-0.0212105	-0.0251638	-0.0184912	-0.017257	-0.0203754
+one tick	checked	limited	dT	stay	expecting	-3100.65	-4157.42	-2043.88	-5050.34	-2996.03	-2769.72	-2457.95	-2244.26	-3085.6
+one tick	checked	limited	shares	leave	expecting	79175.6	33768.4	124583	162774	70492	47615.5	50642.9	58096.8	85433.1
+one tick	checked	limited	m	leave	expecting	-0.256309	-0.29012	-0.222498	-0.219181	-0.257983	-0.290597	-0.265956	-0.216696	-0.287441
+one tick	checked	limited	ticks	leave	expecting	-20675.1	-29773.1	-11577.1	-36663.1	-18912.2	-15474.1	-16119.9	-13001.8	-23879.6
+one tick	checked	limited	dollars	leave	expecting	-168.569	-251.515	-85.6232	-225.273	-56.7613	-190.064	-113.918	-148.804	-276.596
+one tick	checked	limited	early	leave	expecting	0.0968232	0.0665426	0.127104	0.0623213	0.106722	0.117592	0.114053	0.122182	0.0580696
+one tick	checked	limited	swept	leave	expecting	0.419839	0.36277	0.476909	0.491878	0.383281	0.382708	0.390048	0.383143	0.487977
+one tick	checked	limited	ahead	leave	expecting	2717.04	1921.84	3512.25	2118.78	3758.69	3132.51	2779.24	2899.3	1613.73
+one tick	checked	limited	dF	leave	expecting	-0.0212309	-0.028435	-0.0140267	-0.0168311	-0.0263306	-0.0140059	-0.0146535	-0.0298899	-0.0256744
+one tick	checked	limited	dm	leave	expecting	-0.0135622	-0.017459	-0.00966542	-0.0104208	-0.0170832	-0.0119678	-0.00862403	-0.0172687	-0.0160087
+one tick	checked	limited	dT	leave	expecting	-606.096	-888.433	-323.758	-955.281	-693.337	-408.062	-211.569	-571.938	-796.388
+one tick	checked	limited	shares	pause	expecting	81605.8	35851.4	127360	166020	73490.6	49999.6	52785.2	60364	86974.8
+one tick	checked	limited	m	pause	expecting	-0.230464	-0.262419	-0.198509	-0.208419	-0.22512	-0.258143	-0.231834	-0.188703	-0.270563
+one tick	checked	limited	ticks	pause	expecting	-19631.3	-28725.8	-10536.8	-35589.4	-17582	-14344.5	-15214.8	-12041.1	-23016
+one tick	checked	limited	dollars	pause	expecting	-166.001	-242.924	-89.0787	-212.666	-62.8239	-195.765	-102.009	-161.703	-261.041
+one tick	checked	limited	early	pause	expecting	0.0837994	0.0587972	0.108802	0.0564199	0.0913014	0.0924323	0.0991898	0.110977	0.0524758
+one tick	checked	limited	swept	pause	expecting	0.359873	0.300386	0.419361	0.436991	0.321045	0.325281	0.319004	0.328219	0.428701
+one tick	checked	limited	ahead	pause	expecting	3016.94	2060.09	3973.79	2284.34	4299.47	3444.27	3121.46	3249.06	1703.04
+one tick	checked	limited	dF	pause	expecting	-0.0290216	-0.0409334	-0.0171098	-0.023165	-0.0494372	-0.020828	-0.0189326	-0.0338015	-0.0279655
+one tick	checked	limited	dm	pause	expecting	-0.0209746	-0.0272674	-0.0146817	-0.0173674	-0.0300331	-0.0245403	-0.0125626	-0.0199646	-0.0213794
+one tick	checked	limited	dT	pause	expecting	-1040.97	-1519.56	-562.382	-1769.81	-1207.11	-976.594	-388.975	-818.375	-1084.96
+one tick	checked	limited	gain_m	leaving	expecting	-0.0486986	-0.0638262	-0.0335709	-0.0524932	-0.0394808	-0.0689916	-0.0451193	-0.0280383	-0.0580681
+one tick	checked	limited	gain_T	leaving	expecting	31790.8	23094.6	40486.9	38801.1	43696.2	21208.4	29258.9	25965.5	31814.4
+one tick	checked	limited	gain_F	leaving	expecting	-0.699551	-0.740116	-0.658987	-0.639969	-0.740155	-0.699423	-0.734932	-0.712452	-0.670378
+one tick	checked	limited	gain_m	signal	expecting	-0.0228534	-0.0427914	-0.0029154	-0.0417308	-0.00661775	-0.0365379	-0.010998	-4.58728e-05	-0.0411899
+one tick	checked	limited	gain_T	signal	expecting	32834.5	24047.2	41621.9	39874.8	45026.4	22337.9	30164	26926.2	32678
+one tick	checked	limited	gain_F	signal	expecting	-0.688824	-0.727197	-0.650451	-0.632733	-0.727821	-0.686721	-0.723407	-0.699804	-0.662461
+one tick	checked	limited	gain_m	place	expecting	-0.0258452	-0.0360639	-0.0156264	-0.0107624	-0.032863	-0.0324537	-0.0341213	-0.0279924	-0.0168782
+one tick	checked	limited	gain_T	place	expecting	-1043.79	-1224.91	-862.675	-1073.71	-1330.17	-1129.54	-905.044	-960.7	-863.6
+one tick	checked	limited	gain_F	place	expecting	-0.0389344	-0.0528343	-0.0250345	-0.0203911	-0.0475656	-0.0456322	-0.0503355	-0.0460251	-0.0236568
 one tick	checked	limited	shares	stay	front3	254359	143798	364919	448566	280975	157402	187666	197755	253788
 one tick	checked	limited	m	stay	front3	-0.205441	-0.230846	-0.180035	-0.163834	-0.216899	-0.220005	-0.217124	-0.188538	-0.226242
 one tick	checked	limited	ticks	stay	front3	-52101.7	-67552.6	-36650.8	-74481.2	-62343.2	-36458.4	-45059.8	-38945.4	-55322.1
@@ -141,7 +258,7 @@ one tick	checked	limited	gain_m	leaving	log	-0.0144077	-0.0417831	0.0129677	-0.0
 one tick	checked	limited	gain_T	leaving	log	25774.1	17392.5	34155.8	31596.6	37144.1	14521.4	23714	20895.6	26773.1
 one tick	checked	limited	gain_F	leaving	log	-0.685492	-0.720351	-0.650634	-0.631179	-0.715784	-0.687996	-0.718749	-0.69489	-0.664356
 one tick	checked	limited	gain_m	signal	log	0.0108459	-0.0199598	0.0416516	-0.01992	0.0460623	-0.00058385	0.0298572	0.0327212	-0.0230615
-one tick	checked	limited	gain_T	signal	log	27515.1	18672.6	36357.6	34128.1	39502.3	16070.4	24879.6	22148.5	28361.6
+one tick	checked	limited	gain_T	signal	log	27515.1	18672.6	36357.6	34128.1	39502.3	16070.4	24879.6	22148.4	28361.6
 one tick	checked	limited	gain_F	signal	log	-0.673683	-0.707074	-0.640292	-0.62083	-0.697638	-0.67563	-0.709285	-0.68322	-0.655495
 one tick	checked	limited	gain_m	place	log	-0.0252536	-0.0306077	-0.0198995	-0.0190964	-0.0332304	-0.0288521	-0.0248774	-0.0239078	-0.0215575
 one tick	checked	limited	gain_T	place	log	-1740.93	-2341.16	-1140.71	-2531.44	-2358.14	-1548.99	-1165.6	-1252.89	-1588.53
@@ -175,7 +292,7 @@ one tick	checked	limited	swept	pause	optimistic	0.149228	0.0975921	0.200863	0.21
 one tick	checked	limited	ahead	pause	optimistic	3000.64	2047.6	3953.68	2287.34	4273.66	3430.02	3106.63	3226.93	1679.23
 one tick	checked	limited	dF	pause	optimistic	0.201847	0.142146	0.261549	0.142187	0.280398	0.214164	0.239423	0.202939	0.131975
 one tick	checked	limited	dm	pause	optimistic	0.108868	0.0807916	0.136945	0.0705071	0.134854	0.131437	0.125152	0.107999	0.0832616
-one tick	checked	limited	dT	pause	optimistic	6344.72	4467.89	8221.55	9030.23	8131.74	5852.31	4825.93	5155.47	5072.68
+one tick	checked	limited	dT	pause	optimistic	6344.72	4467.89	8221.55	9030.22	8131.74	5852.31	4825.93	5155.47	5072.68
 one tick	checked	limited	gain_m	leaving	optimistic	0.00526291	-0.0272312	0.037757	-0.0263672	0.0411922	-0.00953034	0.0258509	0.0302749	-0.029843
 one tick	checked	limited	gain_T	leaving	optimistic	23619.5	15584.9	31654.1	27570.6	35076.5	12488.6	21983.6	19465.8	25131.8
 one tick	checked	limited	gain_F	leaving	optimistic	-0.674949	-0.707055	-0.642842	-0.62423	-0.69786	-0.677836	-0.709624	-0.682777	-0.657363
@@ -214,12 +331,12 @@ one tick	checked	limited	swept	pause	pessimistic	0.546143	0.508705	0.583581	0.59
 one tick	checked	limited	ahead	pause	pessimistic	3017.76	2057	3978.53	2276.98	4306.8	3446.53	3124.69	3249.2	1702.39
 one tick	checked	limited	dF	pause	pessimistic	-0.0533978	-0.0670088	-0.0397868	-0.0393613	-0.0734368	-0.0461854	-0.055959	-0.0622808	-0.0431636
 one tick	checked	limited	dm	pause	pessimistic	-0.0349019	-0.0435309	-0.026273	-0.0241286	-0.0439983	-0.0442453	-0.0315942	-0.036684	-0.0287612
-one tick	checked	limited	dT	pause	pessimistic	-1542.57	-2073.95	-1011.19	-2361.52	-1745.72	-1517.98	-812.438	-1417.07	-1400.67
+one tick	checked	limited	dT	pause	pessimistic	-1542.57	-2073.95	-1011.19	-2361.52	-1745.73	-1517.98	-812.437	-1417.07	-1400.67
 one tick	checked	limited	gain_m	leaving	pessimistic	-0.0494548	-0.0656112	-0.0332983	-0.0565722	-0.0385607	-0.0706768	-0.045775	-0.0274608	-0.0576833
 one tick	checked	limited	gain_T	leaving	pessimistic	32606.5	23970	41243.1	39074.1	44820.8	22231.7	30092.7	26813.7	32606.1
 one tick	checked	limited	gain_F	leaving	pessimistic	-0.70118	-0.741534	-0.660827	-0.642744	-0.74194	-0.70039	-0.736747	-0.713878	-0.671384
 one tick	checked	limited	gain_m	signal	pessimistic	-0.028563	-0.0467399	-0.0103862	-0.0453351	-0.0125053	-0.0436819	-0.0217563	-0.00609543	-0.0420042
-one tick	checked	limited	gain_T	signal	pessimistic	33449.6	24709.1	42190.1	40216.8	45761.4	23094.4	30724.3	27560.3	33340.4
+one tick	checked	limited	gain_T	signal	pessimistic	33449.6	24709.1	42190.1	40216.8	45761.4	23094.4	30724.3	27560.3	33340.5
 one tick	checked	limited	gain_F	signal	pessimistic	-0.692146	-0.731072	-0.65322	-0.636016	-0.731304	-0.689972	-0.728389	-0.702684	-0.66451
 one tick	checked	limited	gain_m	place	pessimistic	-0.0208917	-0.0274347	-0.0143488	-0.0112371	-0.0260553	-0.0269949	-0.0240186	-0.0213653	-0.0156791
 one tick	checked	limited	gain_T	place	pessimistic	-843.09	-1034.09	-652.093	-1142.7	-940.675	-862.681	-631.537	-746.631	-734.313
@@ -286,7 +403,7 @@ one tick	checked	limited	dT	leave	power3	575.986	411.317	740.656	825.519	397.525
 one tick	checked	limited	shares	pause	power3	85725.7	37942.2	133509	174091	77669.1	52840.4	55616.9	63810.2	90327.1
 one tick	checked	limited	m	pause	power3	-0.200423	-0.231268	-0.169577	-0.184166	-0.192875	-0.224239	-0.203813	-0.157415	-0.240027
 one tick	checked	limited	ticks	pause	power3	-18223.8	-26726.1	-9721.53	-33059.8	-16235.7	-13247.4	-14471.5	-10839.8	-21488.7
-one tick	checked	limited	dollars	pause	power3	-162.317	-242.817	-81.8163	-225.693	-50.4512	-184.295	-87.8274	-183.249	-242.386
+one tick	checked	limited	dollars	pause	power3	-162.317	-242.817	-81.8163	-225.693	-50.4512	-184.295	-87.8274	-183.249	-242.385
 one tick	checked	limited	early	pause	power3	0.277103	0.226929	0.327277	0.214444	0.297268	0.301553	0.315879	0.315607	0.217867
 one tick	checked	limited	swept	pause	power3	0.178599	0.122207	0.234991	0.250933	0.123564	0.170111	0.142389	0.145325	0.239273
 one tick	checked	limited	ahead	pause	power3	3013.2	2053.93	3972.47	2278.79	4295.94	3439.73	3128.67	3243.26	1692.82
@@ -390,7 +507,7 @@ one tick	checked	free	swept	stay	exact	0.348414	0.292218	0.40461	0.429828	0.2931
 one tick	checked	free	ahead	stay	exact	2629.45	1760.6	3498.3	2016.75	3777.5	3012.79	2753.29	2824.79	1391.6
 one tick	checked	free	shares	leave	exact	93427.9	38035.5	148820	195514	84509.2	53896	58482.4	68818.8	99347
 one tick	checked	free	m	leave	exact	-0.243071	-0.274256	-0.211886	-0.214653	-0.241833	-0.27858	-0.257285	-0.201889	-0.264184
-one tick	checked	free	ticks	leave	exact	-22864.9	-33511.3	-12218.6	-42011.3	-21531	-16259	-17745.5	-14450.8	-25192
+one tick	checked	free	ticks	leave	exact	-22864.9	-33511.3	-12218.6	-42011.3	-21531.1	-16259	-17745.5	-14450.8	-25192
 one tick	checked	free	dollars	leave	exact	501.245	-1365.05	2367.54	3895.08	599.529	-777.185	-290.123	-919.851	500.013
 one tick	checked	free	early	leave	exact	0	0	0	0	0	0	0	0	0
 one tick	checked	free	swept	leave	exact	0.351432	0.290194	0.41267	0.438057	0.297212	0.319782	0.32795	0.313985	0.411605
@@ -440,7 +557,7 @@ one tick	checked	free	swept	pause	pessimistic	0.542093	0.504196	0.57999	0.589647
 one tick	checked	free	ahead	pause	pessimistic	3054.18	2125.68	3982.68	2486.51	4307.57	3441.45	3133.72	3252.21	1703.64
 one tick	checked	free	dF	pause	pessimistic	-0.053452	-0.0659333	-0.0409708	-0.0383527	-0.0671486	-0.0625413	-0.0534521	-0.0590766	-0.0401409
 one tick	checked	free	dm	pause	pessimistic	-0.0341737	-0.0421411	-0.0262063	-0.0242554	-0.0411539	-0.0430375	-0.031399	-0.0375871	-0.0276092
-one tick	checked	free	dT	pause	pessimistic	-1696.48	-2312.86	-1080.1	-2720.27	-1886.13	-1383.92	-970.512	-1619.13	-1598.93
+one tick	checked	free	dT	pause	pessimistic	-1696.48	-2312.86	-1080.1	-2720.27	-1886.13	-1383.92	-970.512	-1619.13	-1598.92
 one tick	checked	free	gain_m	leaving	pessimistic	-0.05749	-0.0744284	-0.0405515	-0.0723381	-0.0415454	-0.0763804	-0.0551166	-0.0366252	-0.062934
 one tick	checked	free	gain_T	leaving	pessimistic	31851.2	23526.5	40176	35813.3	45330.6	23123.2	29958.4	25784.3	31097.5
 one tick	checked	free	gain_F	leaving	pessimistic	-0.679654	-0.724967	-0.634341	-0.615338	-0.721557	-0.681821	-0.725175	-0.689711	-0.644321
@@ -472,8 +589,8 @@ one tick	checked	free	dm	leave	uniform	0.0633692	0.0373318	0.0894067	0.0288115	0
 one tick	checked	free	dT	leave	uniform	2894.24	2369.97	3418.51	3374.81	3082.18	3290.45	2763.25	2858.18	1996.6
 one tick	checked	free	shares	pause	uniform	103489	46150.2	160828	209606	96993.8	63124.6	67612.4	77153.8	106445
 one tick	checked	free	m	pause	uniform	-0.152646	-0.188244	-0.117048	-0.16838	-0.128508	-0.160948	-0.141665	-0.109866	-0.20651
-one tick	checked	free	ticks	pause	uniform	-18139.5	-28369.3	-7909.68	-36161.6	-15920	-11327.5	-13558.7	-10098.5	-21770.7
-one tick	checked	free	dollars	pause	uniform	553.449	-1455.67	2562.56	4146.05	820.171	-849.292	-343.536	-1049.06	596.358
+one tick	checked	free	ticks	pause	uniform	-18139.5	-28369.3	-7909.68	-36161.6	-15920	-11327.5	-13558.6	-10098.5	-21770.7
+one tick	checked	free	dollars	pause	uniform	553.449	-1455.67	2562.56	4146.05	820.171	-849.291	-343.536	-1049.06	596.358
 one tick	checked	free	early	pause	uniform	0.37552	0.296951	0.45409	0.269762	0.397197	0.42471	0.431303	0.437921	0.29223
 one tick	checked	free	swept	pause	uniform	0.177986	0.117933	0.23804	0.258779	0.123065	0.160897	0.138739	0.145639	0.240799
 one tick	checked	free	ahead	pause	uniform	3041.74	2122.9	3960.59	2478.16	4277.61	3425.57	3118.75	3247.05	1703.32
@@ -502,7 +619,7 @@ one tick	lock	limited	dm	stay	calibrated	-0.0227547	-0.026831	-0.0186783	-0.0183
 one tick	lock	limited	dT	stay	calibrated	-3575.22	-4834.6	-2315.84	-5825.93	-3902.32	-3429.62	-2777.61	-2884.99	-2630.84
 one tick	lock	limited	shares	leave	calibrated	76083.7	32098.8	120069	157943	67852.9	46004.6	49983	55662	79056.5
 one tick	lock	limited	m	leave	calibrated	-0.26944	-0.302829	-0.236051	-0.231136	-0.277307	-0.310282	-0.274383	-0.232438	-0.291093
-one tick	lock	limited	ticks	leave	calibrated	-20959.3	-30147	-11771.6	-37303.9	-19403.9	-15667.3	-15992.4	-13663.5	-23724.8
+one tick	lock	limited	ticks	leave	calibrated	-20959.3	-30147	-11771.6	-37303.9	-19403.9	-15667.3	-15992.4	-13663.6	-23724.8
 one tick	lock	limited	dollars	leave	calibrated	-217.97	-319.655	-116.286	-346.358	-106.12	-155.63	-154.756	-227.152	-317.804
 one tick	lock	limited	early	leave	calibrated	0.0718487	0.0483079	0.0953896	0.0442031	0.0811394	0.0848791	0.0859332	0.0925488	0.0423888
 one tick	lock	limited	swept	leave	calibrated	0	0	0	0	0	0	0	0	0
@@ -561,7 +678,7 @@ one tick	lock	limited	gain_T	place	exact	-1473.86	-1924.2	-1023.53	-1911.82	-201
 one tick	lock	limited	gain_F	place	exact	-0.0514991	-0.0687666	-0.0342316	-0.0321775	-0.0739503	-0.0599748	-0.0560282	-0.0546872	-0.0321766
 one tick	lock	limited	shares	stay	pessimistic	269305	153443	385167	469777	307470	163840	205008	206136	263599
 one tick	lock	limited	m	stay	pessimistic	-0.220452	-0.247258	-0.193645	-0.174783	-0.234684	-0.24345	-0.232167	-0.206533	-0.231094
-one tick	lock	limited	ticks	stay	pessimistic	-58030.2	-75143.9	-40916.6	-82836	-71298.8	-41477.4	-50496.6	-43644.4	-58428.3
+one tick	lock	limited	ticks	stay	pessimistic	-58030.2	-75143.9	-40916.6	-82836	-71298.7	-41477.4	-50496.6	-43644.4	-58428.3
 one tick	lock	limited	dollars	stay	pessimistic	-541.428	-719.194	-363.663	-866.556	-513.482	-518.405	-380.838	-439.014	-530.276
 one tick	lock	limited	early	stay	pessimistic	0	0	0	0	0	0	0	0	0
 one tick	lock	limited	swept	stay	pessimistic	0	0	0	0	0	0	0	0	0
@@ -601,7 +718,7 @@ one tick	lock	limited	gain_F	place	pessimistic	-0.0419023	-0.0520161	-0.0317885	
 one tick	lock	limited	shares	stay	uniform	293066	169319	416814	507544	335354	183719	221650	225345	284787
 one tick	lock	limited	m	stay	uniform	-0.157957	-0.176071	-0.139843	-0.136793	-0.163301	-0.156509	-0.170273	-0.139857	-0.181008
 one tick	lock	limited	ticks	stay	uniform	-47494.3	-63395.1	-31593.5	-69668.4	-58369.3	-29854	-41154.2	-34443.7	-51476.3
-one tick	lock	limited	dollars	stay	uniform	-493.237	-635.165	-351.309	-739.465	-503.938	-494.357	-394.505	-349.394	-477.764
+one tick	lock	limited	dollars	stay	uniform	-493.237	-635.165	-351.309	-739.465	-503.937	-494.357	-394.505	-349.394	-477.764
 one tick	lock	limited	early	stay	uniform	0.217128	0.163584	0.270672	0.14836	0.226192	0.26885	0.228695	0.267226	0.163445
 one tick	lock	limited	swept	stay	uniform	0	0	0	0	0	0	0	0	0
 one tick	lock	limited	ahead	stay	uniform	2641.25	1770.92	3511.57	2018.13	3794.29	3046.2	2742.82	2833.16	1412.88
@@ -641,7 +758,7 @@ one tick	lock	limited	stocks		all	8	8	8	8	8	8	8	8	8
 one tick	strict	limited	shares	stay	calibrated	127136	79370.3	174901	212564	142440	93753.4	95930.4	102691	115435
 one tick	strict	limited	m	stay	calibrated	-0.200185	-0.221131	-0.179238	-0.181001	-0.211329	-0.214544	-0.212802	-0.168872	-0.212561
 one tick	strict	limited	ticks	stay	calibrated	-25951.7	-33507.3	-18396.2	-37903.6	-31001	-20799.1	-23425.8	-18610.6	-23970.3
-one tick	strict	limited	dollars	stay	calibrated	-305.04	-441.203	-168.876	-450.279	-469.511	-299.519	-152.04	-205.649	-253.24
+one tick	strict	limited	dollars	stay	calibrated	-305.04	-441.203	-168.876	-450.279	-469.511	-299.519	-152.04	-205.65	-253.24
 one tick	strict	limited	early	stay	calibrated	0.0455659	0.0348429	0.0562889	0.0374204	0.0414879	0.0511848	0.0453296	0.06284	0.0351325
 one tick	strict	limited	swept	stay	calibrated	0	0	0	0	0	0	0	0	0
 one tick	strict	limited	ahead	stay	calibrated	2718.69	1804.56	3632.82	2068.2	3928.47	3161.03	2816.46	2909.35	1428.62
@@ -672,7 +789,7 @@ one tick	strict	limited	gain_m	leaving	calibrated	-0.0631696	-0.0768158	-0.04952
 one tick	strict	limited	gain_T	leaving	calibrated	14233.1	10562.9	17903.2	16473.9	20075.4	11302.7	13993.2	10980.5	12572.7
 one tick	strict	limited	gain_F	leaving	calibrated	-0.671026	-0.709094	-0.632958	-0.615004	-0.70812	-0.678138	-0.705015	-0.677419	-0.642462
 one tick	strict	limited	gain_m	signal	calibrated	-0.0274164	-0.0443946	-0.0104382	-0.0464533	-0.0131904	-0.036025	-0.0142594	-0.011533	-0.043037
-one tick	strict	limited	gain_T	signal	calibrated	14073.2	10441.7	17704.8	15879.2	20148.6	11637.7	13725.2	10959.3	12089.4
+one tick	strict	limited	gain_T	signal	calibrated	14073.2	10441.7	17704.8	15879.2	20148.6	11637.7	13725.3	10959.3	12089.4
 one tick	strict	limited	gain_F	signal	calibrated	-0.621426	-0.65955	-0.583302	-0.561705	-0.657425	-0.628618	-0.653821	-0.629414	-0.597573
 one tick	strict	limited	gain_m	place	calibrated	-0.0357532	-0.0421849	-0.0293215	-0.0274439	-0.0426936	-0.0387611	-0.0415221	-0.0326676	-0.031431
 one tick	strict	limited	gain_T	place	calibrated	159.827	-210.915	530.569	594.687	-73.2188	-334.981	267.931	21.1937	483.35
@@ -693,7 +810,7 @@ one tick	strict	limited	swept	leave	exact	0	0	0	0	0	0	0	0	0
 one tick	strict	limited	ahead	leave	exact	2717.3	1928.22	3506.38	2110.32	3760.67	3113.6	2774.13	2910.12	1634.99
 one tick	strict	limited	shares	pause	exact	57457.8	28930.4	85985.3	110382	57477.2	38709.9	37747.4	45331.8	55099
 one tick	strict	limited	m	pause	exact	-0.194642	-0.221131	-0.168154	-0.190507	-0.181038	-0.22318	-0.193073	-0.157449	-0.222607
-one tick	strict	limited	ticks	pause	exact	-12033.4	-17561.6	-6505.26	-22339.8	-10999.6	-9289.93	-9470.08	-7877.04	-12224
+one tick	strict	limited	ticks	pause	exact	-12033.4	-17561.6	-6505.26	-22339.8	-10999.6	-9289.92	-9470.08	-7877.04	-12224
 one tick	strict	limited	dollars	pause	exact	-105.485	-180.815	-30.1552	-128.439	-28.4706	-225.986	-129.189	-69.1085	-51.7184
 one tick	strict	limited	early	pause	exact	0	0	0	0	0	0	0	0	0
 one tick	strict	limited	swept	pause	exact	0	0	0	0	0	0	0	0	0
@@ -720,7 +837,7 @@ one tick	strict	limited	dT	stay	pessimistic	8534.72	4506.04	12563.4	10631.5	1527
 one tick	strict	limited	shares	leave	pessimistic	32478.9	15408.9	49548.8	64498.9	29137.5	22730.8	21207	24490.2	32808.9
 one tick	strict	limited	m	leave	pessimistic	-0.263581	-0.296082	-0.231081	-0.245434	-0.261437	-0.299843	-0.264728	-0.216311	-0.293735
 one tick	strict	limited	ticks	leave	pessimistic	-9101.21	-13005.3	-5197.1	-16267.8	-7843.02	-7809.64	-7278.59	-5788.37	-9619.85
-one tick	strict	limited	dollars	leave	pessimistic	-83.0705	-138.321	-27.8198	-43.3577	-104.29	-134.559	-119.795	-100.157	3.7365
+one tick	strict	limited	dollars	leave	pessimistic	-83.0705	-138.321	-27.8198	-43.3578	-104.29	-134.559	-119.795	-100.157	3.7365
 one tick	strict	limited	early	leave	pessimistic	0	0	0	0	0	0	0	0	0
 one tick	strict	limited	swept	leave	pessimistic	0	0	0	0	0	0	0	0	0
 one tick	strict	limited	ahead	leave	pessimistic	2724.81	1933.07	3516.56	2128.74	3758.45	3136.67	2769.81	2929.42	1625.79
@@ -738,7 +855,7 @@ one tick	strict	limited	dF	pause	pessimistic	-0.329626	-0.36824	-0.291011	-0.315
 one tick	strict	limited	dm	pause	pessimistic	-0.0339326	-0.0370369	-0.0308284	-0.033197	-0.0354998	-0.031829	-0.0319157	-0.0319142	-0.0392403
 one tick	strict	limited	dT	pause	pessimistic	2330.54	1057.36	3603.72	4645.49	2682.22	1534.19	1532.43	1675.54	1913.34
 one tick	strict	limited	gain_m	leaving	pessimistic	-0.0652959	-0.0799107	-0.0506811	-0.0692847	-0.0559889	-0.0805821	-0.0556848	-0.0486743	-0.0815608
-one tick	strict	limited	gain_T	leaving	pessimistic	12263.9	9285.55	15242.3	15074.8	16308.5	9803.52	11866.2	9316.78	11213.7
+one tick	strict	limited	gain_T	leaving	pessimistic	12263.9	9285.55	15242.3	15074.8	16308.5	9803.53	11866.2	9316.77	11213.7
 one tick	strict	limited	gain_F	leaving	pessimistic	-0.699852	-0.735004	-0.664701	-0.648566	-0.740004	-0.69883	-0.726846	-0.70865	-0.676219
 one tick	strict	limited	gain_m	signal	pessimistic	-0.0302894	-0.0475444	-0.0130344	-0.0475545	-0.0110897	-0.0357478	-0.0159454	-0.0217265	-0.0496724
 one tick	strict	limited	gain_T	signal	pessimistic	11662.2	8936.47	14388	13648.2	15834.1	9857.43	11207.1	8903.65	10523
@@ -749,7 +866,7 @@ one tick	strict	limited	gain_F	place	pessimistic	-0.180695	-0.198217	-0.163173	-
 one tick	strict	limited	shares	stay	uniform	201396	127114	275678	324900	246090	140676	156372	162172	178168
 one tick	strict	limited	m	stay	uniform	-0.144469	-0.16242	-0.126517	-0.137846	-0.151047	-0.137262	-0.154641	-0.118353	-0.167664
 one tick	strict	limited	ticks	stay	uniform	-30748.3	-41784.7	-19711.9	-45205.1	-41140.4	-19124.4	-26724.8	-21555.8	-30739.2
-one tick	strict	limited	dollars	stay	uniform	-352.253	-491.391	-213.116	-522.369	-456.024	-382.741	-221.32	-178.811	-352.255
+one tick	strict	limited	dollars	stay	uniform	-352.253	-491.391	-213.116	-522.369	-456.024	-382.741	-221.32	-178.811	-352.256
 one tick	strict	limited	early	stay	uniform	0.289036	0.236148	0.341924	0.219726	0.284181	0.338218	0.301959	0.3461	0.244033
 one tick	strict	limited	swept	stay	uniform	0	0	0	0	0	0	0	0	0
 one tick	strict	limited	ahead	stay	uniform	2645.47	1781.31	3509.62	2039.34	3793.75	3030.58	2745.53	2844.99	1418.62
@@ -777,7 +894,7 @@ one tick	strict	limited	dF	pause	uniform	0.269391	0.242544	0.296238	0.232482	0.2
 one tick	strict	limited	dm	pause	uniform	0.0547783	0.0356078	0.0739487	0.0265855	0.0662804	0.0733175	0.0609878	0.0635181	0.0379803
 one tick	strict	limited	dT	pause	uniform	369.251	-946.115	1684.62	-1186.58	1104.92	1913	70.3688	1235.8	-922.006
 one tick	strict	limited	gain_m	leaving	uniform	-0.025786	-0.0505078	-0.00106417	-0.0521766	-0.00220219	-0.0420547	-0.00830514	-0.00319832	-0.0467789
-one tick	strict	limited	gain_T	leaving	uniform	18065.1	11282.9	24847.3	20381.5	29491.6	10715.6	16744	14077.6	16980.3
+one tick	strict	limited	gain_T	leaving	uniform	18065.1	11282.9	24847.3	20381.4	29491.6	10715.6	16744	14077.6	16980.3
 one tick	strict	limited	gain_F	leaving	uniform	-0.669267	-0.709499	-0.629036	-0.60858	-0.707581	-0.677786	-0.706259	-0.673295	-0.642104
 one tick	strict	limited	gain_m	signal	uniform	0.00460474	-0.0228517	0.0320612	-0.0260759	0.0362891	-0.0126011	0.0225561	0.0244229	-0.0169628
 one tick	strict	limited	gain_T	signal	uniform	19084.1	11947.3	26220.9	21678.7	31245.7	11747.5	17325.1	14914.5	17593.3
@@ -825,6 +942,84 @@ others	checked	limited	gain_F	signal	calibrated	-0.572668	-0.607684	-0.537652	-0
 others	checked	limited	gain_m	place	calibrated	-0.0118884	-0.0155089	-0.00826787	-0.0104815	-0.00806361	-0.0166605	-0.00871029	-0.01501	-0.0124044
 others	checked	limited	gain_T	place	calibrated	-2447.45	-3418.45	-1476.44	-4201.71	-1583.78	-2250.23	-2127.6	-2610.58	-1910.79
 others	checked	limited	gain_F	place	calibrated	-0.0130139	-0.0164751	-0.00955269	-0.0119105	-0.0105181	-0.0189504	-0.0122143	-0.0144654	-0.0100245
+others	checked	limited	shares	stay	drawn	713315	499161	927470	1.02131e+06	895270	483185	614370	680261	585497
+others	checked	limited	m	stay	drawn	-0.11693	-0.335533	0.101674	0.0562508	-0.350954	-0.380105	-0.111448	0.120132	-0.0354541
+others	checked	limited	ticks	stay	drawn	-123403	-217972	-28835	-57847.2	-280577	-176701	-102283	-43638.8	-79373
+others	checked	limited	dollars	stay	drawn	-3870.09	-4797.98	-2942.19	-2262.18	-4382.69	-4721.47	-4354.71	-3937.95	-3561.52
+others	checked	limited	early	stay	drawn	0.0126644	0.00737194	0.0179569	0.010892	0.00986267	0.0214176	0.0158378	0.0100875	0.00788882
+others	checked	limited	swept	stay	drawn	0.738692	0.705733	0.771652	0.745017	0.757663	0.676892	0.738126	0.75379	0.760667
+others	checked	limited	ahead	stay	drawn	517.911	345.228	690.595	532.483	609.376	781.318	470.709	396.972	316.61
+others	checked	limited	dF	stay	drawn	-0.00765318	-0.0101623	-0.00514407	-0.00705789	-0.00683689	-0.0124561	-0.00635528	-0.00715781	-0.00605505
+others	checked	limited	dm	stay	drawn	-0.00463864	-0.00740661	-0.00187066	-0.00443717	-0.00830672	-0.00699403	-0.00435624	-0.00147754	-0.00226012
+others	checked	limited	dT	stay	drawn	-2349.05	-4069.14	-628.957	-4170.67	-4566.93	-1610.53	-2062.58	-742.462	-941.1
+others	checked	limited	shares	leave	drawn	292568	208074	377061	424758	330014	182188	264491	282759	271196
+others	checked	limited	m	leave	drawn	-0.218875	-0.433978	-0.00377252	-0.0319322	-0.481512	-0.449239	-0.150855	0.000253246	-0.199966
+others	checked	limited	ticks	leave	drawn	-73084.6	-118015	-28153.9	-40388.4	-150578	-92365.6	-54190.7	-37485.4	-63498.8
+others	checked	limited	dollars	leave	drawn	-1910.09	-2568.93	-1251.25	-1580.7	-1544.23	-2859.47	-2460.85	-1192.12	-1823.19
+others	checked	limited	early	leave	drawn	0.0231084	0.0127498	0.033467	0.022747	0.0184167	0.0408703	0.0255288	0.0193554	0.0117322
+others	checked	limited	swept	leave	drawn	0.723247	0.682105	0.76439	0.730454	0.739365	0.647502	0.724405	0.736273	0.761486
+others	checked	limited	ahead	leave	drawn	638.187	440.777	835.597	627.353	721.656	966.267	566.515	511.601	435.732
+others	checked	limited	dF	leave	drawn	-0.00621597	-0.00897455	-0.00345739	-0.0047085	-0.00577747	-0.0115093	-0.00475154	-0.00553546	-0.00501359
+others	checked	limited	dm	leave	drawn	-0.00437115	-0.00967589	0.000933579	-0.00148513	-0.00187106	-0.0136621	-0.000398896	-0.00205606	-0.00675372
+others	checked	limited	dT	leave	drawn	-673.399	-1395.13	48.3318	-360.217	-404.942	-1979.75	-79.8208	-356.358	-859.308
+others	checked	limited	shares	pause	drawn	296249	210980	381517	429921	333937	185284	267821	286494	274034
+others	checked	limited	m	pause	drawn	-0.20741	-0.422666	0.00784585	-0.0229756	-0.474093	-0.432839	-0.142256	0.0155542	-0.187852
+others	checked	limited	ticks	pause	drawn	-70824.3	-116200	-25448.4	-37057.1	-148919	-90320.8	-52253.4	-34839.3	-61556.4
+others	checked	limited	dollars	pause	drawn	-1839.73	-2526.89	-1152.56	-1498.02	-1370.63	-2793.13	-2445.83	-1112.09	-1818.66
+others	checked	limited	early	pause	drawn	0.0235363	0.0131892	0.0338834	0.0211938	0.0193287	0.041621	0.0269502	0.0185393	0.0135847
+others	checked	limited	swept	pause	drawn	0.679044	0.632143	0.725945	0.684648	0.693989	0.593499	0.68628	0.689345	0.726502
+others	checked	limited	ahead	pause	drawn	677.83	463.917	891.742	672.786	764.627	1031.98	604.119	539.547	453.915
+others	checked	limited	dF	pause	drawn	-0.00769739	-0.00909459	-0.00630019	-0.00662022	-0.00775333	-0.0100456	-0.00757473	-0.00794451	-0.006246
+others	checked	limited	dm	pause	drawn	-0.00419092	-0.00934445	0.000962613	-0.00305281	-0.00527951	-0.012787	-0.000635939	-0.00478306	0.00139278
+others	checked	limited	dT	pause	drawn	-881.411	-1576.14	-186.683	-1237.67	-1128.11	-1789.28	-144.071	-904.358	-84.975
+others	checked	limited	gain_m	leaving	drawn	-0.101945	-0.149426	-0.0544644	-0.088183	-0.130557	-0.0691345	-0.0394066	-0.119879	-0.164512
+others	checked	limited	gain_T	leaving	drawn	50318.8	-514.703	101152	17458.8	129999	84335.6	48091.9	6153.41	15874.2
+others	checked	limited	gain_F	leaving	drawn	-0.576763	-0.612208	-0.541317	-0.579609	-0.593812	-0.62904	-0.557454	-0.571549	-0.529112
+others	checked	limited	gain_m	signal	drawn	-0.0904806	-0.137913	-0.0430478	-0.0792264	-0.123139	-0.0527348	-0.0308085	-0.104578	-0.152398
+others	checked	limited	gain_T	signal	drawn	52579.1	2158.12	103000	20790.1	131659	86380.4	50029.2	8799.52	17816.6
+others	checked	limited	gain_F	signal	drawn	-0.572443	-0.607183	-0.537702	-0.574999	-0.590551	-0.623044	-0.553502	-0.566954	-0.525605
+others	checked	limited	gain_m	place	drawn	-0.0114648	-0.0154024	-0.00752718	-0.0089566	-0.00741891	-0.0163997	-0.00859807	-0.0153009	-0.0121147
+others	checked	limited	gain_T	place	drawn	-2260.27	-2908.72	-1611.81	-3331.31	-1659.74	-2044.77	-1937.25	-2646.11	-1942.42
+others	checked	limited	gain_F	place	drawn	-0.0134132	-0.0184208	-0.00840553	-0.0120337	-0.0104313	-0.0225557	-0.0118442	-0.0142369	-0.00937713
+others	checked	limited	shares	stay	drawn from the visible	712067	498210	925923	1.01971e+06	893410	481861	613046	679507	584866
+others	checked	limited	m	stay	drawn from the visible	-0.118159	-0.337042	0.100724	0.0553449	-0.352316	-0.382245	-0.111454	0.118794	-0.0370751
+others	checked	limited	ticks	stay	drawn from the visible	-124004	-218641	-29366.4	-58408.2	-281372	-177528	-102158	-44695.9	-79858.9
+others	checked	limited	dollars	stay	drawn from the visible	-3871.53	-4782.15	-2960.92	-2294.67	-4343.85	-4691.58	-4407.51	-3922.62	-3568.97
+others	checked	limited	early	stay	drawn from the visible	0.00934226	0.00513827	0.0135462	0.00768589	0.00712445	0.0163503	0.0117846	0.00753505	0.00557322
+others	checked	limited	swept	stay	drawn from the visible	0.753727	0.723664	0.783789	0.756748	0.774471	0.697452	0.755202	0.766821	0.771666
+others	checked	limited	ahead	stay	drawn from the visible	517.947	345.247	690.646	532.347	609.45	781.379	470.942	396.951	316.61
+others	checked	limited	dF	stay	drawn from the visible	-0.0091705	-0.0123442	-0.0059968	-0.00846377	-0.00861983	-0.0151677	-0.00821615	-0.00793718	-0.0066184
+others	checked	limited	dm	stay	drawn from the visible	-0.00586765	-0.00887035	-0.00286494	-0.00534304	-0.00966868	-0.00913458	-0.00436254	-0.00281591	-0.00388113
+others	checked	limited	dT	stay	drawn from the visible	-2949.2	-4700.52	-1197.87	-4731.67	-5361.68	-2437	-1938.22	-1799.57	-1427.02
+others	checked	limited	shares	leave	drawn from the visible	292061	207739	376383	423967	329484	181919	263964	282268	270764
+others	checked	limited	m	leave	drawn from the visible	-0.219899	-0.434698	-0.00510007	-0.0346312	-0.481634	-0.450273	-0.150407	2.9448e-05	-0.20248
+others	checked	limited	ticks	leave	drawn from the visible	-73318	-117969	-28666.9	-41521.3	-150349	-92470.5	-54074.4	-37561.9	-63930.8
+others	checked	limited	dollars	leave	drawn from the visible	-1891.03	-2544.67	-1237.39	-1581.95	-1486.79	-2818.98	-2445.37	-1177.83	-1835.24
+others	checked	limited	early	leave	drawn from the visible	0.016933	0.00912099	0.0247451	0.0164864	0.0128079	0.0305453	0.018731	0.0140133	0.00901413
+others	checked	limited	swept	leave	drawn from the visible	0.742524	0.704265	0.780783	0.746808	0.762425	0.670999	0.745863	0.756342	0.772706
+others	checked	limited	ahead	leave	drawn from the visible	638.543	440.783	836.304	628.475	721.833	967.163	566.495	511.712	435.583
+others	checked	limited	dF	leave	drawn from the visible	-0.00802153	-0.0106907	-0.00535238	-0.00671389	-0.00761976	-0.0131506	-0.00670387	-0.00729502	-0.00664609
+others	checked	limited	dm	leave	drawn from the visible	-0.00539528	-0.0112182	0.000427611	-0.00418415	-0.00199339	-0.0146961	4.91116e-05	-0.00227986	-0.00926733
+others	checked	limited	dT	leave	drawn from the visible	-906.876	-1788.51	-25.2476	-1493.12	-175.879	-2084.64	36.4958	-432.792	-1291.32
+others	checked	limited	shares	pause	drawn from the visible	295802	210623	380981	429291	333336	184800	267476	286074	273834
+others	checked	limited	m	pause	drawn from the visible	-0.208266	-0.423709	0.00717786	-0.0230605	-0.474668	-0.433967	-0.143448	0.0151118	-0.189562
+others	checked	limited	ticks	pause	drawn from the visible	-70990.8	-116357	-25625	-37277.9	-149049	-90403.3	-52461.1	-34812.5	-61941.1
+others	checked	limited	dollars	pause	drawn from the visible	-1826.73	-2509.15	-1144.31	-1514.81	-1341.15	-2787.03	-2414.37	-1111.36	-1791.66
+others	checked	limited	early	pause	drawn from the visible	0.0170204	0.00886734	0.0251735	0.0164926	0.0131565	0.0313117	0.0192383	0.0123594	0.00956412
+others	checked	limited	swept	pause	drawn from the visible	0.698441	0.655732	0.741149	0.700376	0.715985	0.620269	0.705846	0.708497	0.739672
+others	checked	limited	ahead	pause	drawn from the visible	678.232	464.221	892.243	672.855	764.469	1033.04	604.224	540.075	454.733
+others	checked	limited	dF	pause	drawn from the visible	-0.00964754	-0.0124883	-0.00680674	-0.00806283	-0.00912569	-0.0148412	-0.00893647	-0.00979015	-0.00712894
+others	checked	limited	dm	pause	drawn from the visible	-0.00504624	-0.0100952	2.73273e-06	-0.00313773	-0.00585451	-0.0139147	-0.00182709	-0.00522543	-0.00031795
+others	checked	limited	dT	pause	drawn from the visible	-1047.88	-1666.97	-428.79	-1458.48	-1258.17	-1871.72	-351.696	-877.546	-469.687
+others	checked	limited	gain_m	leaving	drawn from the visible	-0.101741	-0.149427	-0.0540538	-0.0899762	-0.129318	-0.068028	-0.0389523	-0.118764	-0.165405
+others	checked	limited	gain_T	leaving	drawn from the visible	50685.5	-497.023	101868	16886.9	131023	85057.2	48083.9	7134.08	15928.1
+others	checked	limited	gain_F	leaving	drawn from the visible	-0.576853	-0.612143	-0.541562	-0.579811	-0.593874	-0.628813	-0.557453	-0.571764	-0.529401
+others	checked	limited	gain_m	signal	drawn from the visible	-0.0901069	-0.137287	-0.0429264	-0.0784055	-0.122352	-0.051722	-0.0319934	-0.103682	-0.152487
+others	checked	limited	gain_T	signal	drawn from the visible	53012.8	2515.76	103510	21130.3	132323	87124.4	49697.2	9883.44	17917.8
+others	checked	limited	gain_F	signal	drawn from the visible	-0.572521	-0.607396	-0.537646	-0.575009	-0.590437	-0.623503	-0.553324	-0.567201	-0.52565
+others	checked	limited	gain_m	place	drawn from the visible	-0.0116336	-0.0158061	-0.00746113	-0.0115707	-0.00696624	-0.016306	-0.00695891	-0.0150824	-0.0129176
+others	checked	limited	gain_T	place	drawn from the visible	-2327.28	-3437.58	-1216.97	-4243.4	-1300.63	-2067.23	-1613.31	-2749.36	-1989.72
+others	checked	limited	gain_F	place	drawn from the visible	-0.0132669	-0.0167755	-0.00975834	-0.0125812	-0.0109072	-0.0194638	-0.0124119	-0.0141267	-0.0101109
 others	checked	limited	shares	stay	exact	719121	503765	934477	1.02888e+06	902610	489177	618629	685904	589526
 others	checked	limited	m	stay	exact	-0.112291	-0.328421	0.103839	0.060688	-0.342647	-0.373111	-0.107092	0.12161	-0.033194
 others	checked	limited	ticks	stay	exact	-121054	-214735	-27373.8	-53676.6	-276010	-175091	-100220	-42896.4	-78431.9
@@ -855,6 +1050,45 @@ others	checked	limited	gain_F	signal	exact	-0.572348	-0.607369	-0.537327	-0.5750
 others	checked	limited	gain_m	place	exact	-0.0112846	-0.0165067	-0.00606249	-0.0105243	-0.0108274	-0.0155246	-0.00883511	-0.0180279	-0.00396818
 others	checked	limited	gain_T	place	exact	-2468.28	-3603.48	-1333.08	-4208.76	-2382.91	-1854.31	-2001.5	-3194.11	-1168.09
 others	checked	limited	gain_F	place	exact	-0.0148781	-0.0187266	-0.0110296	-0.0139165	-0.0124064	-0.0211103	-0.0146278	-0.0166067	-0.0106009
+others	checked	limited	shares	stay	expecting	711186	497458	924913	1.01869e+06	892254	480972	612128	678852	584222
+others	checked	limited	m	stay	expecting	-0.118045	-0.337009	0.10092	0.05477	-0.351849	-0.382783	-0.110879	0.119323	-0.0368505
+others	checked	limited	ticks	stay	expecting	-124038	-218524	-29552.4	-58862.3	-281019	-177593	-102220	-44210.6	-80325
+others	checked	limited	dollars	stay	expecting	-3877.56	-4771.6	-2983.52	-2347.48	-4340.21	-4717.96	-4382.11	-3930.02	-3547.55
+others	checked	limited	early	stay	expecting	0.00603854	0.00306585	0.00901122	0.0058678	0.00388818	0.0109374	0.00751683	0.0047328	0.00328821
+others	checked	limited	swept	stay	expecting	0.747041	0.714157	0.779926	0.752804	0.76829	0.685593	0.745877	0.762362	0.767323
+others	checked	limited	ahead	stay	expecting	518.052	345.268	690.837	532.578	609.61	781.616	470.833	397.011	316.666
+others	checked	limited	dF	stay	expecting	-0.0104219	-0.014087	-0.00675676	-0.00947036	-0.00958068	-0.0173888	-0.00954622	-0.00890979	-0.00763553
+others	checked	limited	dm	stay	expecting	-0.00575366	-0.00899063	-0.00251669	-0.00591798	-0.00920123	-0.00967237	-0.00378749	-0.00228642	-0.00365647
+others	checked	limited	dT	stay	expecting	-2983.82	-4747.92	-1219.73	-5185.78	-5008.12	-2501.83	-1999.9	-1314.21	-1893.08
+others	checked	limited	shares	leave	expecting	291858	207593	376123	423702	329161	181790	263587	282060	270848
+others	checked	limited	m	leave	expecting	-0.221353	-0.436465	-0.00624127	-0.0356834	-0.483182	-0.451926	-0.15419	-4.73188e-05	-0.203089
+others	checked	limited	ticks	leave	expecting	-73638.3	-118342	-28934.5	-41785.2	-150695	-92866.3	-54810	-37541.4	-64131.7
+others	checked	limited	dollars	leave	expecting	-1904.31	-2568.95	-1239.67	-1570.4	-1501.85	-2847.41	-2475.49	-1188.89	-1841.82
+others	checked	limited	early	leave	expecting	0.0136696	0.00648425	0.020855	0.0142863	0.00928894	0.0260761	0.0150615	0.0107199	0.00658491
+others	checked	limited	swept	leave	expecting	0.732009	0.692189	0.771829	0.736654	0.749349	0.658333	0.734823	0.745405	0.767487
+others	checked	limited	ahead	leave	expecting	638.333	440.609	836.057	627.851	721.742	967.01	566.023	511.707	435.664
+others	checked	limited	dF	leave	expecting	-0.00885144	-0.011901	-0.00580189	-0.00751929	-0.0083508	-0.0145326	-0.00830206	-0.00824214	-0.00616182
+others	checked	limited	dm	leave	expecting	-0.00684898	-0.0124591	-0.00123885	-0.00523633	-0.00354155	-0.0163493	-0.00373389	-0.00235663	-0.00987622
+others	checked	limited	dT	leave	expecting	-1227.08	-2087.79	-366.371	-1756.95	-521.479	-2480.4	-699.137	-412.338	-1492.19
+others	checked	limited	shares	pause	expecting	295557	210459	380656	428901	333013	184636	266984	285975	273835
+others	checked	limited	m	pause	expecting	-0.211076	-0.425686	0.00353263	-0.0285791	-0.47514	-0.436901	-0.147882	0.0139561	-0.191912
+others	checked	limited	ticks	pause	expecting	-71519.1	-116555	-26482.9	-38606.3	-149064	-90712.3	-53157	-35187.7	-62387.2
+others	checked	limited	dollars	pause	expecting	-1834.45	-2519.59	-1149.3	-1494.55	-1348.04	-2780.65	-2428.32	-1106.32	-1848.8
+others	checked	limited	early	pause	expecting	0.0131932	0.00633164	0.0200548	0.0134945	0.00892488	0.0250737	0.0145845	0.0106625	0.00641933
+others	checked	limited	swept	pause	expecting	0.687401	0.643738	0.731064	0.689114	0.703533	0.608479	0.692909	0.698061	0.732309
+others	checked	limited	ahead	pause	expecting	678.485	463.852	893.117	673.025	764.636	1034.48	604.457	539.892	454.419
+others	checked	limited	dF	pause	expecting	-0.0106243	-0.0137411	-0.00750751	-0.00934015	-0.010335	-0.0159419	-0.0108746	-0.0103649	-0.00688935
+others	checked	limited	dm	pause	expecting	-0.0078571	-0.0129015	-0.00281272	-0.00865634	-0.00632703	-0.0168489	-0.00626149	-0.00638109	-0.00266772
+others	checked	limited	dT	pause	expecting	-1576.18	-2353.62	-798.744	-2786.88	-1273.17	-2180.76	-1047.68	-1252.79	-915.8
+others	checked	limited	gain_m	leaving	expecting	-0.103308	-0.150097	-0.0565192	-0.0904534	-0.131333	-0.0691434	-0.0433103	-0.11937	-0.166238
+others	checked	limited	gain_T	leaving	expecting	50399.9	-520.413	101320	17077.2	130324	84726.2	47409.9	6669.18	16193.3
+others	checked	limited	gain_F	leaving	expecting	-0.576765	-0.612118	-0.541413	-0.579699	-0.593748	-0.628708	-0.55765	-0.57185	-0.528936
+others	checked	limited	gain_m	signal	expecting	-0.0930318	-0.139173	-0.0468902	-0.0833491	-0.123292	-0.0541184	-0.0370028	-0.105367	-0.155062
+others	checked	limited	gain_T	signal	expecting	52519.1	1895.05	103143	20256	131955	86880.2	49062.9	9022.84	17937.8
+others	checked	limited	gain_F	signal	expecting	-0.572465	-0.607387	-0.537543	-0.57508	-0.590425	-0.623346	-0.553577	-0.567137	-0.525225
+others	checked	limited	gain_m	place	expecting	-0.0102765	-0.0141489	-0.00640405	-0.00710428	-0.00804187	-0.015025	-0.0063075	-0.0140035	-0.0111767
+others	checked	limited	gain_T	place	expecting	-2119.18	-2744.54	-1493.82	-3178.82	-1631.22	-2153.95	-1652.96	-2353.66	-1744.48
+others	checked	limited	gain_F	place	expecting	-0.0131242	-0.0169299	-0.00931842	-0.0121084	-0.0104258	-0.019748	-0.0120828	-0.0145048	-0.00987522
 others	checked	limited	shares	stay	front3	712369	498501	926237	1.02008e+06	893778	482482	613396	679712	584765
 others	checked	limited	m	stay	front3	-0.116949	-0.335808	0.10191	0.0570422	-0.350375	-0.381782	-0.109625	0.119675	-0.0366304
 others	checked	limited	ticks	stay	front3	-123358	-217852	-28863.8	-57042.3	-280040	-177503	-101477	-44029.4	-80056.5
@@ -964,7 +1198,7 @@ others	checked	limited	dF	pause	optimistic	0.0613811	0.0378301	0.0849322	0.05113
 others	checked	limited	dm	pause	optimistic	0.0341215	0.0248541	0.0433888	0.0311452	0.0322903	0.0498379	0.029934	0.0240359	0.0374855
 others	checked	limited	dT	pause	optimistic	7301.39	5348.9	9253.87	10885.4	7263.43	6106.67	5724.05	6567.95	7260.78
 others	checked	limited	gain_m	leaving	optimistic	-0.0865851	-0.13335	-0.0398204	-0.0816397	-0.120313	-0.0420301	-0.0308171	-0.0988046	-0.145906
-others	checked	limited	gain_T	leaving	optimistic	45323.4	-5236.37	95883.2	7271.64	123190	81258.7	43793.7	3588.21	12838.7
+others	checked	limited	gain_T	leaving	optimistic	45323.4	-5236.37	95883.2	7271.64	123190	81258.7	43793.6	3588.21	12838.7
 others	checked	limited	gain_F	leaving	optimistic	-0.570918	-0.605001	-0.536835	-0.574026	-0.589239	-0.620039	-0.551215	-0.565906	-0.525084
 others	checked	limited	gain_m	signal	optimistic	-0.075433	-0.123341	-0.0275246	-0.0687426	-0.108069	-0.0250818	-0.0221383	-0.0929191	-0.135647
 others	checked	limited	gain_T	signal	optimistic	48208.4	-2380.37	98797.2	12310	126309	84105.4	46097.6	5383.37	15045.3
@@ -1023,7 +1257,7 @@ others	checked	limited	dm	stay	power2	0.00388689	0.000533653	0.00724013	0.006337
 others	checked	limited	dT	stay	power2	2059.85	681.052	3438.65	3885.28	367.862	2528.35	1338.31	3037.78	1201.53
 others	checked	limited	shares	leave	power2	298098	212719	383476	431953	336444	187334	270089	287859	274905
 others	checked	limited	m	leave	power2	-0.207534	-0.420074	0.00500599	-0.0221721	-0.473625	-0.427166	-0.143151	0.00953023	-0.188621
-others	checked	limited	ticks	leave	power2	-71141.3	-116272	-26011.1	-37256.5	-148904	-90195.5	-53033	-35444.3	-62014.2
+others	checked	limited	ticks	leave	power2	-71141.3	-116272	-26011.1	-37256.5	-148904	-90195.5	-53033	-35444.3	-62014.3
 others	checked	limited	dollars	leave	power2	-1860.52	-2544.05	-1176.99	-1483.93	-1394.74	-2839.43	-2417.81	-1158.55	-1868.65
 others	checked	limited	early	leave	power2	0.0888978	0.056688	0.121108	0.0848666	0.0903757	0.143517	0.0900417	0.0743361	0.0502502
 others	checked	limited	swept	leave	power2	0.574363	0.51449	0.634235	0.603271	0.563541	0.474141	0.571292	0.588394	0.645538
@@ -1249,7 +1483,7 @@ others	checked	free	dm	stay	uniform	0.00821769	0.00515472	0.0112807	0.00793765	0
 others	checked	free	dT	stay	uniform	5569.6	3729.87	7409.32	8834.83	4501.8	5035.9	5248.5	5963.61	3832.95
 others	checked	free	shares	leave	uniform	352441	252475	452407	513544	392891	227859	319005	340111	321237
 others	checked	free	m	leave	uniform	-0.129234	-0.340588	0.0821207	0.0322	-0.356385	-0.398442	-0.0883161	0.0798714	-0.0443293
-others	checked	free	ticks	leave	uniform	-62556.5	-109874	-15238.7	-22746.1	-133692	-102483	-49198.7	-27769.7	-39449.8
+others	checked	free	ticks	leave	uniform	-62556.5	-109874	-15238.7	-22746.2	-133692	-102483	-49198.7	-27769.7	-39449.8
 others	checked	free	dollars	leave	uniform	-10307.8	-28765.9	8150.31	-41066.2	-13171.3	-6629.42	-5945.47	-8293.42	13259
 others	checked	free	early	leave	uniform	0.106396	0.070521	0.14227	0.102273	0.10272	0.168163	0.107883	0.0937589	0.0635768
 others	checked	free	swept	leave	uniform	0.579635	0.520366	0.638905	0.609811	0.575862	0.479392	0.573815	0.589776	0.649156
@@ -1398,7 +1632,7 @@ others	lock	limited	dT	stay	uniform	4776.81	2547.64	7005.98	6392.18	2089.21	5799
 others	lock	limited	shares	leave	uniform	236828	165747	307909	331668	302429	150966	216953	223068	195883
 others	lock	limited	m	leave	uniform	-0.442111	-0.60136	-0.282861	-0.274783	-0.612227	-0.556101	-0.515505	-0.242866	-0.451182
 others	lock	limited	ticks	leave	uniform	-73388.2	-90109.7	-56666.7	-81242.7	-99345.3	-70440.6	-69053.4	-51343.8	-68903.4
-others	lock	limited	dollars	leave	uniform	-1459.62	-2763.87	-155.372	-2518.09	-3025.69	-1073.57	-1956.9	-158.35	-25.1193
+others	lock	limited	dollars	leave	uniform	-1459.62	-2763.87	-155.372	-2518.09	-3025.69	-1073.57	-1956.9	-158.35	-25.1192
 others	lock	limited	early	leave	uniform	0.0978347	0.069808	0.125861	0.103879	0.087079	0.145	0.0973342	0.0892656	0.0644501
 others	lock	limited	swept	leave	uniform	0	0	0	0	0	0	0	0	0
 others	lock	limited	ahead	leave	uniform	635.002	440.313	829.69	630.401	720.177	955.935	561.107	507.444	434.946
@@ -1428,7 +1662,7 @@ others	lock	limited	stocks		all	12	12	12	12	12	12	12	12	12
 others	strict	limited	shares	stay	calibrated	228512	161155	295869	345057	257848	171167	190455	211551	194993
 others	strict	limited	m	stay	calibrated	-0.412622	-0.611648	-0.213596	-0.231258	-0.630397	-0.539699	-0.520608	-0.144975	-0.408794
 others	strict	limited	ticks	stay	calibrated	-75462.5	-99635.5	-51289.5	-84315.6	-109901	-81150.3	-70192.2	-39964	-67252.5
-others	strict	limited	dollars	stay	calibrated	-1361.93	-2544.19	-179.672	-856.5	-2656.02	-800.085	-2827.1	-1025.7	-6.16487
+others	strict	limited	dollars	stay	calibrated	-1361.93	-2544.19	-179.672	-856.5	-2656.02	-800.085	-2827.1	-1025.7	-6.16488
 others	strict	limited	early	stay	calibrated	0.0119791	0.00661525	0.0173429	0.0125521	0.00752512	0.0201216	0.0152314	0.00985014	0.00659401
 others	strict	limited	swept	stay	calibrated	0	0	0	0	0	0	0	0	0
 others	strict	limited	ahead	stay	calibrated	517.225	345.021	689.428	531.354	608.039	779.471	471.885	398.234	314.365
@@ -1454,7 +1688,7 @@ others	strict	limited	swept	pause	calibrated	0	0	0	0	0	0	0	0	0
 others	strict	limited	ahead	pause	calibrated	681.521	467.239	895.804	680.121	767.93	1034.85	609.231	542.447	454.546
 others	strict	limited	dF	pause	calibrated	-0.101305	-0.125772	-0.0768389	-0.0815875	-0.144477	-0.100842	-0.0811636	-0.105088	-0.0946734
 others	strict	limited	dm	pause	calibrated	-0.0271755	-0.0446854	-0.00966557	-0.0204228	-0.00179954	-0.0357889	-0.0248103	-0.0281305	-0.0521007
-others	strict	limited	dT	pause	calibrated	1301.08	-913.683	3515.83	1013.95	5180.64	2046.21	-268.867	290.746	-456.229
+others	strict	limited	dT	pause	calibrated	1301.07	-913.683	3515.83	1013.95	5180.64	2046.21	-268.867	290.746	-456.229
 others	strict	limited	gain_m	leaving	calibrated	-0.0706007	-0.113694	-0.0275075	-0.1048	-0.0134485	-0.0821185	-0.0286655	-0.0788899	-0.115681
 others	strict	limited	gain_T	leaving	calibrated	35617.6	20773.9	50461.2	38180.6	58811.9	39183.7	34559.2	16894.2	26075.8
 others	strict	limited	gain_F	leaving	calibrated	-0.56361	-0.595789	-0.531431	-0.56412	-0.584887	-0.60944	-0.537959	-0.560057	-0.525196
@@ -1506,14 +1740,14 @@ others	strict	limited	dm	stay	pessimistic	-0.0206361	-0.0425636	0.00129134	-0.03
 others	strict	limited	dT	stay	pessimistic	12475	4009.01	20941	6796.56	27118.2	13827.9	13520.7	9152.89	4433.72
 others	strict	limited	shares	leave	pessimistic	83319.9	55350.8	111289	133614	82507.9	55935.3	68126.2	77077.9	82657.6
 others	strict	limited	m	leave	pessimistic	-0.493412	-0.674035	-0.312788	-0.369783	-0.661919	-0.614867	-0.56841	-0.207074	-0.538417
-others	strict	limited	ticks	leave	pessimistic	-37143.2	-47261.3	-27025.2	-45024.6	-47390.5	-38362.3	-31739.2	-20962.5	-39380.3
-others	strict	limited	dollars	leave	pessimistic	-1076.83	-2403.6	249.947	-1902.44	-2822.85	-439.512	-1723.42	441.999	-14.7427
+others	strict	limited	ticks	leave	pessimistic	-37143.2	-47261.3	-27025.2	-45024.6	-47390.5	-38362.4	-31739.2	-20962.5	-39380.3
+others	strict	limited	dollars	leave	pessimistic	-1076.83	-2403.6	249.947	-1902.44	-2822.85	-439.512	-1723.42	441.999	-14.7428
 others	strict	limited	early	leave	pessimistic	0	0	0	0	0	0	0	0	0
 others	strict	limited	swept	leave	pessimistic	0	0	0	0	0	0	0	0	0
 others	strict	limited	ahead	leave	pessimistic	640.727	446.572	834.882	633.93	724.145	961.23	571.238	514.71	439.107
 others	strict	limited	dF	leave	pessimistic	-0.220178	-0.263285	-0.177072	-0.177839	-0.260564	-0.269326	-0.226886	-0.216642	-0.169812
 others	strict	limited	dm	leave	pessimistic	-0.0344487	-0.0544476	-0.0144497	-0.0357132	-0.019757	-0.0382442	-0.0211186	-0.022033	-0.0698259
-others	strict	limited	dT	leave	pessimistic	4543.57	1692.92	7394.23	3638.7	9340.03	4928.37	5136.56	2701.07	1516.71
+others	strict	limited	dT	leave	pessimistic	4543.58	1692.92	7394.23	3638.7	9340.03	4928.38	5136.56	2701.07	1516.71
 others	strict	limited	shares	pause	pessimistic	96508.9	64878.4	128139	153236	98335.8	65400.4	79260.2	90377.7	92442.6
 others	strict	limited	m	pause	pessimistic	-0.444833	-0.627116	-0.26255	-0.302028	-0.618083	-0.575866	-0.5235	-0.169518	-0.480003
 others	strict	limited	ticks	pause	pessimistic	-37430	-47591.1	-27268.8	-42928.3	-49707.6	-38960.2	-32067.1	-21533.1	-39383.4
@@ -1567,7 +1801,7 @@ others	strict	limited	gain_m	leaving	uniform	-0.0437129	-0.0829245	-0.00450135	-
 others	strict	limited	gain_T	leaving	uniform	48195	24887.1	71502.9	44136.4	88889.5	49495.8	48991.6	24320.8	33335.9
 others	strict	limited	gain_F	leaving	uniform	-0.565771	-0.597319	-0.534223	-0.572736	-0.590346	-0.603322	-0.538287	-0.565382	-0.524551
 others	strict	limited	gain_m	signal	uniform	-0.0237688	-0.0579959	0.0104582	-0.0558335	0.0226302	-0.027747	0.00996573	-0.0480516	-0.0435769
-others	strict	limited	gain_T	signal	uniform	48261.4	25459	71063.8	45659.8	87764.2	49628	48690.1	24340.5	33485.9
+others	strict	limited	gain_T	signal	uniform	48261.4	25459	71063.8	45659.7	87764.2	49628	48690.1	24340.5	33485.9
 others	strict	limited	gain_F	signal	uniform	-0.528088	-0.557856	-0.498319	-0.527049	-0.54892	-0.570378	-0.507101	-0.523559	-0.491518
 others	strict	limited	gain_m	place	uniform	-0.0199441	-0.0319241	-0.00796405	-0.0274363	-0.0290986	-0.0217259	0.000149611	-0.0135961	-0.0279571
 others	strict	limited	gain_T	place	uniform	-66.3826	-968.279	835.513	-1523.33	1125.34	-132.175	301.483	-19.625	-149.983

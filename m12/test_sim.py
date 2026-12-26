@@ -311,3 +311,29 @@ def test_groups_by_length_of_queue(tmp_path, capsys, monkeypatch):
     assert value["all", "rank correlation of the length and dm.stay.uniform"] == pytest.approx(1)
     assert wide.correlation([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1)
     assert len(wide.pick()) == 160 and "AMZN" not in wide.pick()
+
+
+def test_the_drawn_place(tmp_path):
+    """200 orders at the same place see one withdrawal of 100 out of 500 behind-or-ahead: a coin with a known chance."""
+    events = [*BOOK, (2, "add", "B", 3, 0, 10_000, 500), (3, "cancel", "B", 3, 0, 0, 100)]
+    sim = Sim(write(tmp_path, events), queue="drawn", phi=[0.3] * 20)
+    sim.run(T0 + SEC)
+    ours = [sim.buy(sim.bid, 1) for _ in range(2_000)]
+    sim.run(T0 + 4 * SEC)
+    left = [o.ahead for o in ours]
+    assert set(left) == {400.0, 500.0}
+    assert left.count(400.0) / 2_000 == pytest.approx(0.3, abs=0.04)
+    seen, moved = sim.flow()
+    assert seen.sum() == 2_000 * 100 and moved.sum() == 0  # really it stood behind all of them
+
+
+def test_flow_counts_what_nobody_sees(tmp_path):
+    events = [*BOOK, (2, "replace", "B", 0, 3, 10_000, 300), (3, "cancel", "B", 1, 0, 0, 50)]
+    sim = Sim(write(tmp_path, events))
+    sim.run(T0 + SEC)
+    o = sim.buy(sim.bid, 100)
+    sim.run(T0 + 4 * SEC)
+    seen, moved = sim.flow()
+    assert o.ahead == 150
+    assert seen.nonzero()[0].tolist() == [8] and seen[8] == 50  # 200 of 500 were ahead by then
+    assert moved[19] == 300 and moved[8] == 50

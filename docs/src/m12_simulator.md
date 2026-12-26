@@ -262,7 +262,7 @@ If it works, somebody with order data for a few days can make backtests on price
 
 **The design days said no.** On 30 December 2019 and 30 January 2020 the expecting guess is hardly better than the calibrated one: -0.022 against -0.026 for the maker that stays, in the eight stocks and over the 160 alike. Prediction 1 is wrong, and my explanation of the error is mostly wrong with it. The moves nobody can see are a small part of it.
 
-**A second idea, from what those days showed.** Even where one order stands ahead, these guesses are too slow. They move an order up by a fraction of every withdrawal, so they are always a little behind somebody. In reality a withdrawal is all or nothing. Either it stood ahead or it did not, and quite often the last order ahead is simply gone. An average place is not the place of an average order. A fill asks whether *nobody* is ahead, and an average never says so.
+**A second idea, from what those days showed.** Even in the shortest queues these guesses are too slow. They move an order up by a fraction of every withdrawal, so they are always a little behind somebody. In reality a withdrawal is all or nothing. Either it stood ahead or it did not, and quite often the last order ahead is simply gone. An average place is not the place of an average order. A fill asks whether *nobody* is ahead, and an average never says so.
 
 So the **drawn** guess throws a coin at every withdrawal: with the probability that the curve gives, all of the shares stood ahead, otherwise none did. On average it is the same guess as before. The coin depends only on the order and on how many withdrawals it has seen, so every run can be repeated. It is run with both curves.
 
@@ -274,3 +274,33 @@ So the **drawn** guess throws a coin at every withdrawal: with the probability t
 | Drawn (both) | -0.017 | -0.007 |
 
 **For the six days I now expect** that drawn is the best of the four for both makers in the eight stocks and over the 160, that it is still too low for the maker that stays (between -0.010 and -0.020), and that it is within 0.012 of zero for the one that leaves. There will be no third idea after this. Every further one would be fitted to the same few days.
+
+### What came out of the better guess
+
+Run once on the six days with the code of commit `15ffa5c`. Error in the profit per share, ticks:
+
+| Guess | Eight stocks, stay | Eight stocks, leave | 160 stocks, stay | 160 stocks, leave |
+|---|---|---|---|---|
+| Uniform | 0.033 | 0.063 | 0.031 | 0.055 |
+| Pessimistic | -0.028 | -0.023 | -0.036 | -0.033 |
+| Calibrated | -0.021 [-0.025, -0.018] | -0.017 [-0.021, -0.013] | -0.028 [-0.034, -0.023] | -0.024 [-0.030, -0.019] |
+| Expecting | -0.020 | -0.014 | -0.026 | -0.021 |
+| Drawn from the visible | -0.018 | -0.012 | -0.024 | -0.019 |
+| **Drawn** | **-0.016 [-0.018, -0.013]** | **-0.008 [-0.012, -0.003]** | **-0.021 [-0.025, -0.017]** | **-0.015 [-0.018, -0.011]** |
+
+**A little better, and not solved.** The drawn guess beats the calibrated one for both makers and in both sets of stocks. It removes a quarter of the error for the maker that stays and 40 to 55% for the one that leaves. What is left is still clearly below zero. The two repairs, expecting the unseen moves and throwing a coin, each do a part.
+
+**What is left says something.** The curve has the right average and the coin has the right spread, and the real place still moves up faster than that when it counts. Both assume that a withdrawal says nothing about the next one and nothing about the trade that may follow. In life the front of a queue often empties just before the price goes. A guess would have to know that moment, and not only the place. I have not tested this explanation.
+
+**In practice.** Power3 of hftbacktest is nearer for the maker that stays (0.001) and as near for the other (0.016), by the luck of two errors that cancel. Nothing says that they cancel in the next market. The bracket from the pessimistic and the uniform guess needs no fitting at all, and it says honestly how much is not known.
+
+| Prediction | Result |
+|---|---|
+| 1. Expecting, stay: within 0.010 | Wrong (-0.020 and -0.026) |
+| 2. Expecting, leave: within 0.015 | Right in the eight stocks (-0.014), wrong over the 160 (-0.021) |
+| 3. Closer than the calibrated guess | Right, but by very little |
+| 4. Longest fifth: within 0.03 | Right, barely (-0.030 and -0.015) |
+| 5. More than 5% still filled too early | Wrong for stay (4%), right for leave (10%) |
+| After the design days: drawn is the best of the four | Right for both makers and both sets |
+| Drawn, stay: between -0.010 and -0.020 | Right in the eight stocks, just outside over the 160 |
+| Drawn, leave: within 0.012 | Right in the eight stocks, wrong over the 160 (-0.015) |
