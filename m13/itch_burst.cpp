@@ -1,6 +1,6 @@
 // itch-burst: how fast does a book have to be? The queue in front of it, at the times of a real day.
 //
-//   itch-burst [--costs 20,50,92,200,315,1000] [--max-messages N] FILE|-
+//   itch-burst [--costs 20,50,92,200,315,400,500,700,1000] [--max-messages N] FILE|-
 //
 // NASDAQ stamps every message in nanoseconds. Suppose each arrives at its stamp and takes the same time C to handle,
 // one after the other. A message that comes while the one before is still being handled has to wait:
@@ -8,8 +8,9 @@
 //   wait(n) = max(0, wait(n-1) + C - (time(n) - time(n-1)))
 //
 // Regular hours only (09:30 to 16:00), the whole market. stdout: for each C the part of messages that wait at all, how
-// long, and the part of the time the book is busy. Then the largest number of messages in windows of several lengths.
-// The stamps are the exchange's. On the way the network spreads a burst out, so the real queue is a little shorter.
+// long, and the part of the time the book is busy. Then the time between two messages: how many have the stamp of the
+// one before, and the quantiles of the others. Then the largest number of messages in windows of several lengths. The
+// stamps are the exchange's. On the way the network spreads a burst out, so the real queue is a little shorter.
 
 #include <algorithm>
 #include <cstdint>
@@ -77,6 +78,9 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
   for (const std::uint64_t w : {1'000U, 10'000U, 100'000U, 1'000'000U, 10'000'000U, 1'000'000'000U}) {
     windows.emplace_back(w);
   }
+  auto gaps = std::make_unique<bench::Histogram>();  // between messages with different stamps
+  std::uint64_t same = 0;
+  std::uint64_t before = 0;
   std::vector<std::uint8_t> buf(std::size_t{4} << 20U);
   std::size_t end = 0;
   std::uint64_t n = 0;
@@ -100,6 +104,12 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
       }
       if (t >= kOpen && t < kClose) {
         ++regular;
+        if (t == before) {
+          ++same;
+        } else if (before != 0) {
+          gaps->record(t - before);
+        }
+        before = t;
         for (auto& q : queues) {
           q->arrive(t);
         }
@@ -123,6 +133,12 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
     }
     std::printf("\t%llu\n", static_cast<ull>(q->waits.max()));
   }
+  std::printf("same_stamp\tp0.01\tp0.1\tp1\tp10\tp50\tp90\n%.4f",
+              static_cast<double>(same) / static_cast<double>(regular == 0 ? 1 : regular));
+  for (const double p : {0.0001, 0.001, 0.01, 0.1, 0.5, 0.9}) {
+    std::printf("\t%llu", static_cast<ull>(gaps->quantile(p)));
+  }
+  std::printf("\n");
   std::printf("window_ns\tmost\tat_ns\n");
   for (const Window& w : windows) {
     std::printf("%llu\t%zu\t%llu\n", static_cast<ull>(w.width), w.most, static_cast<ull>(w.when));
@@ -133,7 +149,7 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::vector<std::uint64_t> costs = {20, 50, 92, 200, 315, 1000};
+  std::vector<std::uint64_t> costs = {20, 50, 92, 200, 315, 400, 500, 700, 1000};
   std::uint64_t max_messages = UINT64_MAX;
   std::string path;
   try {

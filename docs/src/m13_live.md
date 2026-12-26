@@ -26,7 +26,9 @@ The heart of it is a small class, `m13/arbiter.hpp`. It gets packets from both l
 - **A message we have had** is dropped. Half of all messages are of this kind, because of the second line.
 - **A message that comes too early** means that something is missing. It is kept in a ring of 65,536 places, at the place that its number gives. Nothing is handed on past the hole, because a book is only right if every message is applied in order.
 
-When there is a hole the arbiter first waits half a millisecond, because the other line is probably about to fill it. Then it asks for a repeat, and asks again every five milliseconds. After five times without success it gives up, says which messages are lost and goes on. From that moment the book is wrong, and the program says so in its last line and in its exit code. A book that is wrong and does not know it is worse than no book.
+When there is a hole the arbiter first waits a moment, because the other line is probably about to fill it. Then it asks for a repeat, and asks again if nothing new comes for five milliseconds. After five times without any answer it gives up, says which messages are lost and goes on. From that moment the book is wrong, and the program says so in its last line and in its exit code. A book that is wrong and does not know it is worse than no book.
+
+**Asking for a little at a time.** The first version asked for everything that was missing, and the first whole day never ended. After five minutes the sender spent all of its time on repeats, and the system had dropped 88,000 packets because a socket was full. The way into this is falling behind once by more than the 65,536 messages that can be kept. The receiver asks for them, the answer comes in more than a thousand packets at once, part of that is lost too, and it asks again while the rest is still on its way. That is an old trap: whoever asks because he is overloaded gets more load. Now a request names at most a thousand messages. While the answer is coming in nothing is asked, and when it is complete the next request goes out at once. The random networks had not shown this, because in them a packet costs nothing. It took real sockets and a whole day.
 
 **No clock and no socket.** The class does not know the time and cannot send. The caller hands it packets together with the time, and sends the requests it asks for. That looks like a detail and it is the most useful decision here. Because of it, any story about a bad network can be written down as a list and played again, and it always ends the same way.
 
@@ -48,3 +50,65 @@ When there is a hole the arbiter first waits half a millisecond, because the oth
 2. All the same, more than a quarter of all messages have to wait at 92, and more than half at 315.
 3. The 99.9th percentile of the wait is above 10 microseconds at 92 and above 100 at 315. It grows by more than the factor of 3.4 between the two costs.
 4. The worst wait of a day is above a millisecond at 92.
+
+## What came out
+
+*26 December 2026. All times are from one laptop (Apple M5 Pro, macOS) that somebody was using, over its loopback interface.*
+
+**The book is the same.** The whole of 30 January 2020, 423,285,709 messages, went through real sockets at two million a second. On the way 2.2 million packets were lost on one line and 220,464 on both, 5% were sent twice and 5% in the wrong order. The receiver asked 275,949 times for repeats and got 7.1 million messages again. In the end all 35 checksums of the whole market equal those from the file, and so does what is left at the close. 30 December 2019, with one thread and 268,744,780 messages, gave the same.
+
+| Check | Result |
+|---|---|
+| The arbiter against the slow one | 3,000 networks, the same log line for line |
+| Made-up days over real sockets: five kinds of network, one of them multicast, then packets out of order and a receiver that starts late | the same as the Python book that read the file |
+| Two whole days with a bad network | the same as `itch-book` |
+| Nobody answers requests | the losses are counted and the program ends with code 3 |
+| The same made-up days with the address, undefined-behaviour and thread sanitizers | nothing reported |
+| Planted bugs | 40 of 40 caught. At first two in the sender were missed, and the late start and the packets out of order were added for them |
+
+**How long a packet takes** from the kernel to the book:
+
+| | p50 | p99 | p99.9 |
+|---|---|---|---|
+| The open of 30 January 2020 at its real speed, one thread | 2.2 us | 6.1 us | 17.5 us |
+| The same, two threads | 2.4 us | 6.2 us | 12.5 us |
+| Two million messages a second, one thread | 3.0 us | 5.7 us | 5.2 ms |
+| The same, two threads | 3.2 us | 6.0 us | 2.1 ms |
+
+The milliseconds in the last column are the operating system, which takes the thread off its core now and then. A second thread does not help the usual packet. It costs a fifth of a microsecond. In these runs the tail was shorter with it, by a third to a half, and one run of each is not enough to call that a finding. On a machine with cores set aside for this the tail would look different, and I have not measured that.
+
+**How long to wait for the other line** is a choice between asking too often and standing still. With 1% of the packets lost on each line and 0.05% on both, a million messages a second:
+
+| Wait before asking | Requests | p99 | p99.9 |
+|---|---|---|---|
+| none | 1,432 | 4.9 us | 0.2 ms |
+| 20 us | 1,325 | 5.4 us | 0.7 ms |
+| 100 us | 1,325 | 49 us | 3.0 ms |
+| 500 us | 1,324 | 475 us | 0.9 ms |
+
+I had set half a millisecond by feeling. It makes one packet in a hundred a hundred times slower and saves nothing. The default is now 20 microseconds. On this machine the lines are a few microseconds apart. In a data centre the right number is a little more than the usual distance between them, and that has to be measured there.
+
+**How fast does it have to be?** Three of my four statements were wrong.
+
+| 30 January 2020, regular hours | 92 ns | 200 ns | 315 ns | 400 ns | 500 ns | 700 ns | 1,000 ns |
+|---|---|---|---|---|---|---|---|
+| The book is busy | 0.2% | 0.4% | 0.5% | 0.7% | 0.9% | 1.2% | 1.7% |
+| Messages that wait at all | 1.1% | 1.7% | 6.6% | 7.9% | 8.7% | 10.1% | 14.2% |
+| p99 of the wait | 92 ns | 200 ns | 328 ns | 800 ns | 1.9 us | 8.4 us | 651.3 us |
+| p99.9 | 1.5 us | 3.4 us | 5.3 us | 6.8 us | 9.5 us | 25.5 us | 5.0 ms |
+| The longest wait | 73.9 us | 160.6 us | 252.9 us | 321.2 us | 401.5 us | 574.1 us | 17.0 ms |
+
+The other seven days look the same (`m13/results/`).
+
+- **1. Idle nearly all the time:** right. At 92 nanoseconds the book works for 0.1 to 0.2% of the day.
+- **2. More than a quarter wait at 92, more than half at 315:** wrong by a wide margin. It is 1.0 to 1.4% at 92, and 5.0 to 7.5% at 315.
+- **3. The 99.9th percentile above 10 and 100 microseconds:** wrong. It is 1.4 to 2.1 and 4.7 to 7.6. It grows by the factor of 3.4 between the two costs, or a little more, and not by much more.
+- **4. The longest wait above a millisecond at 92:** wrong. It is 0.02 to 0.07 milliseconds.
+
+I had thought of a feed as a crowd that all arrives at once. The stamps say something else. About 1% of the messages have the very stamp of the one before. For all others there is hardly ever less than 170 nanoseconds between two of them, and in the busiest millisecond of a day some 2,000 messages come, one every 500 nanoseconds. The exchange's own machine writes one message after the other, and it is the bottleneck. Whoever is faster than it finds almost no queue.
+
+So the speed of M3 has a point of return. From 315 to 92 nanoseconds the wait at the 99th percentile falls from a third of a microsecond to a tenth. Below 92 the number of messages that wait does not fall any more, because the only ones left are those with the same stamp. Above some 500 nanoseconds it turns into a cliff: at 1,000 one message in a hundred waits for more than a tenth of a millisecond, and the longest wait is 9 to 32 milliseconds, although the book is busy for only 1 to 2% of the day. The lesson is that the average load says nothing here. What counts is the rate in the worst few milliseconds, and a book has to be faster than that.
+
+**What this leaves out.** Every message costs the same here. In life a few cost ten times as much, because the memory they need is far away (M3: 54 nanoseconds in the median, 517 at the 99th percentile). The stamps are the exchange's. Messages travel in packets, and all messages of a packet arrive together, so the real queue behind a socket is made of packets and not of single messages. The file does not say where the packets were cut.
+
+**What is still missing for a real feed.** A book that starts in the middle of the day needs a snapshot first. NASDAQ has a service for that, called GLIMPSE. Without it, whoever comes late or loses a message for good has to start again from the first message of the day. The session on the socket is not checked against anything but itself. And everything here ran on one machine, so nothing is known about a real network card.

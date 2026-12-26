@@ -1,9 +1,10 @@
 // mold-replay: the arbiter on a written list of packets and times, for m13/ref/moldref.py.
 //
-//   mold-replay FIRST WAIT RETRY TRIES WINDOW < events > log
+//   mold-replay FIRST WAIT RETRY TRIES WINDOW MOST < events > log
 //
 // Events, one a line:   P <time> <line> <packet in hex>     T <time>
-// Log:   D <sequence> <message in hex>    L <first> <n>    R <time> <first> <n>    then the counters.
+// Log:   D <sequence> <when its packet came> <message in hex>    L <first> <n>    R <time> <first> <n>    then the
+// counters.
 
 #include <cstdint>
 #include <cstdio>
@@ -22,8 +23,8 @@ using ull = unsigned long long;
 
 struct Log {
   std::uint64_t now = 0;
-  void message(std::uint64_t s, Bytes m) {
-    std::printf("D %llu ", static_cast<ull>(s));
+  void message(std::uint64_t s, Bytes m, std::uint64_t came) {
+    std::printf("D %llu %llu ", static_cast<ull>(s), static_cast<ull>(came));
     for (const std::uint8_t b : m) {
       std::printf("%02x", b);
     }
@@ -48,8 +49,8 @@ std::vector<std::uint8_t> bytes(const std::string& hex) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 6) {
-    std::fprintf(stderr, "usage: mold-replay FIRST WAIT RETRY TRIES WINDOW < events\n");
+  if (argc != 7) {
+    std::fprintf(stderr, "usage: mold-replay FIRST WAIT RETRY TRIES WINDOW MOST < events\n");
     return 1;
   }
   ArbiterOptions o;
@@ -58,6 +59,7 @@ int main(int argc, char** argv) {
   o.retry = std::strtoull(argv[3], nullptr, 10);
   o.tries = static_cast<std::uint32_t>(std::strtoul(argv[4], nullptr, 10));
   o.window = static_cast<std::uint32_t>(std::strtoul(argv[5], nullptr, 10));
+  o.most = static_cast<std::uint16_t>(std::strtoul(argv[6], nullptr, 10));
   Log log;
   Arbiter<Log> a(log, o);
   std::string line;

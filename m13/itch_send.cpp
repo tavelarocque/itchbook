@@ -11,6 +11,7 @@
 //     --loss P --both P --twice P --swap P --seed N     a bad network: packets lost on one line, on both, sent twice,
 //                          or sent after the next one
 //     --keep N             messages kept for repeats, a power of two (1048576)
+//     --most N             messages in the answer to one request (2000), however many it names
 //     --linger SECONDS     how long to go on answering after the end (2)
 //
 // Packets are filled the way a server does it: whatever is due when a packet leaves goes into it, up to 1,400 bytes.
@@ -54,6 +55,7 @@ struct Options {
   double swap = 0;
   std::uint64_t seed = 1;
   std::uint64_t keep = 1U << 20U;
+  std::uint64_t most = 2000;
   double linger = 2;
 };
 
@@ -243,7 +245,7 @@ class Server {
     const Header h = read_header(q);
     ++requests_;
     std::uint64_t s = h.sequence;
-    const std::uint64_t to = std::min<std::uint64_t>(s + h.count, next_ - packet_.count());
+    const std::uint64_t to = std::min(s + std::min<std::uint64_t>(h.count, o_.most), next_ - packet_.count());
     if (h.session != session_ || s == 0 || s >= to) {
       return true;
     }
@@ -355,6 +357,8 @@ Options options(int argc, char** argv) {
       o.seed = std::stoull(v);
     } else if (k == "--keep") {
       o.keep = std::stoull(v);
+    } else if (k == "--most") {
+      o.most = std::stoull(v);
     } else if (k == "--linger") {
       o.linger = std::stod(v);
     } else {

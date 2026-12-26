@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+# ruff: noqa: E501
+"""Plant bugs in M13's code, one at a time, and check that a test notices each.
+
+planted_bugs.py [--only WORD] [--jobs N]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# (file, name, text to find exactly once, replacement)
+BUGS = [
+    ("mold.hpp", "numbers are read the wrong way round", "(unsigned{p[0]} << 8U) | p[1]", "(unsigned{p[1]} << 8U) | p[0]"),
+    ("mold.hpp", "a cut packet is used", "if (packet.size() - at < 2) {\n      return false;", "if (packet.size() - at < 2) {\n      return true;"),
+    ("mold.hpp", "bytes after the last message are ignored", "return at == packet.size();", "return true;"),
+    ("mold.hpp", "messages of any length are taken", "if (n > kMaxMessage || packet.size() - at < n) {", "if (packet.size() - at < n) {"),
+    ("arbiter.hpp", "an end of session counts as 65,535 messages", "x.count == kEnd ? 0 : x.count;", "x.count;"),
+    ("arbiter.hpp", "every session is ours", "} else if (session_ != x.session) {", "} else if (false) {"),
+    ("arbiter.hpp", "a heartbeat tells nothing", "seen_ = std::max(seen_, x.sequence + n);", "seen_ = n == 0 ? seen_ : std::max(seen_, x.sequence + n);"),
+    ("arbiter.hpp", "the highest number is the last one heard", "seen_ = std::max(seen_, x.sequence + n);", "seen_ = x.sequence + n;"),
+    ("arbiter.hpp", "the end is one too far", "end_ = x.sequence;", "end_ = x.sequence + 1;"),
+    ("arbiter.hpp", "a message is handed on twice", "} else if (s < next_) {\n      ++st_.repeated;", "} else if (s < next_) {\n      ++st_.repeated;\n      h_.message(s, m, now);"),
+    ("arbiter.hpp", "what waited is forgotten", "      deliver(m, now);\n      release();", "      deliver(m, now);"),
+    ("arbiter.hpp", "what waited is kept for the next round", "      x->full = 0;\n      deliver", "      deliver"),
+    ("arbiter.hpp", "a message that waited seems new", "x->size}, came_[next_ & (o_.window - 1)]);", "x->size}, came_[(next_ + 1) & (o_.window - 1)]);"),
+    ("arbiter.hpp", "the window is one too long", "s - next_ >= o_.window", "s - next_ > o_.window"),
+    ("arbiter.hpp", "a waiting message is written over", "Slot& x = slot(s); x.full != 0", "Slot& x = slot(s); x.full == 2"),
+    ("arbiter.hpp", "a call before its time acts", "if (now < deadline_) {", "if (deadline_ == kNever) {"),
+    ("arbiter.hpp", "it gives up one request too early", "if (asked_ == o_.tries) {", "if (asked_ + 1 >= o_.tries) {"),
+    ("arbiter.hpp", "it never gives up", "if (asked_ == o_.tries) {", "if (asked_ == o_.tries + 1000) {"),
+    ("arbiter.hpp", "after a loss it hands on nothing", "= want_to_ = 0;\n      release();", "= want_to_ = 0;"),
+    ("arbiter.hpp", "after a loss the next hole is not seen", "      release();\n      watch(now);\n      return;", "      release();\n      deadline_ = kNever;\n      return;"),
+    ("arbiter.hpp", "it asks again at once", "deadline_ = now + o_.retry;\n    const", "deadline_ = now;\n    const"),
+    ("arbiter.hpp", "it does not wait for the other line", "deadline_ = now + o_.wait;", "deadline_ = now;"),
+    ("arbiter.hpp", "a new hole inherits the requests of the last", "    asked_ = 0;\n    if", "    if"),
+    ("arbiter.hpp", "it asks for one message only", "std::min<std::uint64_t>(to - next_, o_.most)", "std::min<std::uint64_t>(to - next_, 1)"),
+    ("arbiter.hpp", "it asks for everything at once", "std::min<std::uint64_t>(to - next_, o_.most)", "std::min<std::uint64_t>(to - next_, kEnd - 1)"),
+    ("arbiter.hpp", "it asks again while the answer comes in", "if (next_ < answer_to_) {", "if (false) {"),
+    ("arbiter.hpp", "it waits between two parts of a hole", "      deadline_ = now;\n    } else {", "      deadline_ = now + o_.wait;\n    } else {"),
+    ("arbiter.hpp", "it asks for what it has", "while (s < last && slot(s).full == 0) {", "while (s < last) {"),
+    ("arbiter.hpp", "a hole that is gone is still open", "      deadline_ = kNever;\n      hole_ = answer_to_", "      hole_ = answer_to_"),
+    ("itch_send.cpp", "repeats start one too late", "Writer w(session_, s);", "Writer w(session_, s + 1);"),
+    ("itch_send.cpp", "the second packet of a repeat has the number of the first", "        w.begin(session_, s);\n      }\n      w.add({k.data", "        w.begin(session_, h.sequence);\n      }\n      w.add({k.data"),
+    ("itch_send.cpp", "a swapped packet is never sent", "      out_.send(late_[line], to);\n      late_[line].clear();\n    }\n  }", "      late_[line].clear();\n    }\n  }"),
+    ("itch_send.cpp", "what is due goes out without the last packet", "    flush();\n    const double seconds", "    const double seconds"),
+    ("itch_live.cpp", "a loss is not reported in the exit code", "    if (s.lost > 0) {\n      return 3;", "    if (s.lost > UINT64_MAX - 1) {\n      return 3;"),
+    ("itch_live.cpp", "nobody looks at the clock", "      arbiter_.poll(now_ns());", "      static_cast<void>(now_ns());"),
+    ("itch_live.cpp", "the last snapshots are missing", "    book_.finish();\n", ""),
+    ("itch_live.cpp", "the ring gives a packet back before it is used", "      live->packet(*reinterpret_cast<const Packet*>(b.data));\n      ring.release_read();", "      ring.release_read();\n      std::this_thread::sleep_for(std::chrono::microseconds(20));\n      live->packet(*reinterpret_cast<const Packet*>(b.data));"),
+    ("itch_burst.cpp", "everybody waits for the last arrival only", "free_at = t + w + cost;", "free_at = t + cost;"),
+    ("itch_burst.cpp", "the time before the open counts", "if (t >= kOpen && t < kClose) {", "if (t < kClose) {"),
+    ("itch_burst.cpp", "a window is closed at both ends", "while (in.front() + width <= t) {", "while (in.front() + width < t) {"),
+]  # fmt: skip
+
+
+def caught(bug) -> tuple[bool, str]:
+    file, _, old, new = bug
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d) / "repo"
+        for part in ("include", "src", "m13", "m6/ref", "tools/itchref"):
+            shutil.copytree(ROOT / part, root / part, ignore=shutil.ignore_patterns("__pycache__"))
+        p = root / "m13" / file
+        text = p.read_text()
+        if text.count(old) != 1:
+            return False, f"the text occurs {text.count(old)} times"
+        p.write_text(text.replace(old, new))
+        build = root / "b"
+        build.mkdir()
+        env = os.environ | {"M13_BUILD": str(build)}
+
+        def run(*cmd):
+            args = {"cwd": root, "capture_output": True, "text": True, "env": env, "timeout": 200}
+            try:
+                return subprocess.run([str(c) for c in cmd], check=False, **args)
+            except subprocess.TimeoutExpired:  # a bug can make it wait for ever, and that is noticed too
+                return subprocess.CompletedProcess(cmd, 1, "", "never ends")
+
+        cc = ("c++", "-std=c++20", "-O1", "-pthread", "-Iinclude", "-Im13")
+        book = ("src/source.cpp", "src/fast_book.cpp", "src/reference_book.cpp", "-lz")
+        for made in (run(*cc, "m13/mold_replay.cpp", "-o", build / "mold-replay"),
+                     *(run(*cc, f"m13/{x.replace('-', '_')}.cpp", *book, "-o", build / x)
+                       for x in ("itch-send", "itch-live", "itch-burst"))):  # fmt: skip
+            if made.returncode:
+                return False, "does not compile: " + made.stderr[-300:]
+        r = run(sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m13/test_feed.py")
+        if r.returncode == 1:
+            return True, "a test failed"
+        if run(sys.executable, "-B", "m13/ref/moldref.py", "--build", build, "--runs", 300).returncode:
+            return True, "differs from the slow version"
+        r = run(sys.executable, "-B", "m13/ref/whole_way.py", "--build", build)
+        return r.returncode != 0, "the whole way fails" if r.returncode else "nothing noticed"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--only", default="")
+    ap.add_argument("--jobs", type=int, default=2)
+    a = ap.parse_args()
+    bugs = [b for b in BUGS if a.only in b[0] + " " + b[1]]
+    healthy = caught(("mold.hpp", "", "#pragma once", "#pragma once"))
+    if healthy[0]:
+        print(f"the checks fail without a bug, so they say nothing: {healthy[1]}")
+        return 1
+    with ThreadPoolExecutor(a.jobs) as pool:
+        results = list(pool.map(caught, bugs))
+    for (file, name, *_), (ok, how) in zip(bugs, results, strict=True):
+        print(f"{'caught' if ok else 'MISSED'}\t{file}\t{name}\t{how}")
+    n = sum(ok for ok, _ in results)
+    print(f"{n} of {len(bugs)} caught")
+    return int(n != len(bugs))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

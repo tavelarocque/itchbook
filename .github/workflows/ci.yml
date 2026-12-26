@@ -58,7 +58,7 @@ jobs:
         run: ITCH_STATS=build/release/itch-stats ITCH_BOOK=build/release/itch-book uv run --group analysis pytest -q
 
   studies:
-    # M7 to M12 build on their own (the main build is frozen for M6). Each recorder is compared with a slow, separate
+    # M7 to M13 build on their own (the main build is frozen for M6). Each recorder is compared with a slow, separate
     # version on synthetic days, and each analysis with a plain version and with planted effects.
     runs-on: ubuntu-24.04
     steps:
@@ -68,12 +68,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ninja-build zlib1g-dev
       - name: Build
         run: |
-          for m in m7 m8 m9 m12; do
+          for m in m7 m8 m9 m12 m13; do
             cmake -S $m -B build/$m -G Ninja -DCMAKE_BUILD_TYPE=Release -DITCHBOOK_WERROR=ON
             cmake --build build/$m
           done
       - name: Lint
-        run: uv run ruff check m7 m8 m9 m10 m11 m12 && uv run ruff format --check m7 m8 m9 m10 m11 m12
+        run: uv run ruff check m7 m8 m9 m10 m11 m12 m13 && uv run ruff format --check m7 m8 m9 m10 m11 m12 m13
       - name: Recorders against their slow versions
         run: |
           uv run --group analysis python m7/ref/watchref.py --itch-watch build/m7/itch-watch
@@ -87,6 +87,12 @@ jobs:
           for m in m7 m8 m9 m10; do uv run --group analysis pytest -q $m/test_analysis.py; done
           uv run --group analysis pytest -q m11/test_confirm.py
           uv run --group analysis pytest -q m12/test_sim.py
+      - name: The live feed
+        # Real sockets on the loopback interface, with packets lost, repeated and swapped on purpose.
+        run: |
+          uv run --group analysis pytest -q m13/test_feed.py
+          uv run --group analysis python m13/ref/moldref.py --runs 2000
+          uv run --group analysis python m13/ref/whole_way.py
 
   lint:
     runs-on: ubuntu-24.04

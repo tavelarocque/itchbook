@@ -33,19 +33,21 @@ def pack(session: bytes, first: int, messages: list[bytes], count: int | None = 
 
 
 class Slow:
-    def __init__(self, first, wait, retry, tries, window):
-        self.first, self.wait, self.retry, self.tries, self.window = first, wait, retry, tries, window
+    def __init__(self, first, wait, retry, tries, window, most):
+        self.wait, self.retry, self.tries, self.window, self.most = wait, retry, tries, window, most
         self.next = first
         self.session = None
-        self.known: dict[int, bytes] = {}  # messages that came too early
+        self.known: dict[int, tuple[bytes, int]] = {}  # messages that came too early, and when
         self.highest = 0  # one more than the highest number heard of
         self.end = None
         self.hole = None  # (the number that is missing, asked how often, when to act)
+        self.asked: set[int] = set()  # what the last request named and has not come
+        self.wanted: set[int] = set()  # what was missing when it was sent
         self.log: list[str] = []
         self.n = Counter()
 
-    def give(self, m):
-        self.log.append(f"D {self.next} {m.hex()}")
+    def give(self, m, came):
+        self.log.append(f"D {self.next} {came} {m.hex()}")
         self.n["delivered"] += 1
         self.next += 1
 
@@ -73,10 +75,10 @@ class Slow:
                 self.n["too_far"] += 1
             else:
                 self.n["abr"[line]] += 1
-                self.known[s] = m
+                self.known[s] = m, now
                 self.n["held"] += s != self.next
                 while self.next in self.known:
-                    self.give(self.known.pop(self.next))
+                    self.give(*self.known.pop(self.next))
         self.look(now)
 
     @staticmethod
@@ -96,10 +98,15 @@ class Slow:
 
     def look(self, now):
         if self.next >= self.highest:
-            self.hole = None
+            self.hole, self.asked, self.wanted = None, set(), set()
         elif self.hole is None or self.hole[0] != self.next:
-            self.n["holes"] += 1
-            self.hole = (self.next, 0, now + self.wait)
+            if self.next in self.asked:
+                self.hole = (self.next, 0, now + self.retry)
+            elif self.next in self.wanted:
+                self.hole = (self.next, 0, now)
+            else:
+                self.n["holes"] += 1
+                self.hole = (self.next, 0, now + self.wait)
 
     def poll(self, now):
         """Returns a request, or nothing."""
@@ -110,14 +117,17 @@ class Slow:
         if self.hole[1] < self.tries:
             self.hole = (self.next, self.hole[1] + 1, now + self.retry)
             self.n["requests"] += 1
-            ask = min(missing, 0xFFFE)
+            ask = min(missing, self.most)
+            self.asked = set(range(self.next, self.next + ask))
+            self.wanted = set(range(self.next, until))
             self.log.append(f"R {now} {self.next} {ask}")
             return self.next, ask
         self.log.append(f"L {self.next} {missing}")
         self.n["lost"] += missing
         self.next = until
+        self.hole, self.asked, self.wanted = None, set(), set()
         while self.next in self.known:
-            self.give(self.known.pop(self.next))
+            self.give(*self.known.pop(self.next))
         self.look(now)
         return None
 
@@ -134,7 +144,8 @@ def one(rng: random.Random, tool: Path) -> Counter:
     sent = [rng.randbytes(rng.choice([0, 1, 12, 36, 50, 62])) for _ in range(total)]
     late = rng.random() < 0.2  # we come in when the session is already running
     options = {"first": 0 if late else 1, "wait": rng.choice([0, 50, 500]), "retry": rng.choice([100, 2_000]),
-               "tries": rng.choice([0, 1, 3, 8]), "window": rng.choice([4, 64, 1024])}  # fmt: skip
+               "tries": rng.choice([0, 1, 3, 8]), "window": rng.choice([4, 64, 1024]),
+               "most": rng.choice([1, 3, 40, 1_000])}  # fmt: skip
     loss = rng.choice([0, 0.01, 0.2, 0.6])
     both = rng.choice([0, 0, 0.05, 0.3])  # lost on both lines at once
     deaf = rng.choice([0, 0, 0.3, 1.0])  # requests that nobody answers
@@ -203,7 +214,7 @@ def one(rng: random.Random, tool: Path) -> Counter:
             raise SystemExit("this network never ends")
 
     want = [*slow_one.log, slow_one.last_line()]
-    args = [str(options[k]) for k in ("first", "wait", "retry", "tries", "window")]
+    args = [str(options[k]) for k in ("first", "wait", "retry", "tries", "window", "most")]
     r = subprocess.run([tool, *args], input="\n".join(events) + "\n", capture_output=True, text=True, check=False)
     got = r.stdout.splitlines()
     if r.returncode or got != want:
@@ -219,7 +230,7 @@ def one(rng: random.Random, tool: Path) -> Counter:
         what, *x = row.split(" ")
         if what == "D":
             assert at is None or int(x[0]) == at, "out of order"
-            assert bytes.fromhex(x[1]) == sent[int(x[0]) - 1], "changed on the way"
+            assert bytes.fromhex(x[2]) == sent[int(x[0]) - 1], "changed on the way"
             at = int(x[0]) + 1
         elif what == "L":
             assert at is None or int(x[0]) == at

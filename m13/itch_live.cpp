@@ -22,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 #include "arbiter.hpp"
 #include "itchbook/bench/histogram.hpp"
@@ -97,7 +98,10 @@ class Live {
   Live(const Options& o, Lines& lines) : lines_(lines), book_(snapshots(o.every_min)), arbiter_(*this, o.arbiter) {}
 
   // What the arbiter calls.
-  void message(std::uint64_t /*sequence*/, Bytes m) {
+  void message(std::uint64_t /*sequence*/, Bytes m, std::uint64_t came) {
+    if (done_.empty() || done_.back() != came) {
+      done_.push_back(came);
+    }
     if (!m.empty() && itch::decode(m.data(), m.size(), book_) == itch::DecodeStatus::ok) {
       ++messages_;
     } else {
@@ -111,15 +115,13 @@ class Live {
   void request(std::uint64_t first, std::uint16_t n) { lines_.ask(arbiter_.session(), first, n); }
 
   void packet(const Packet& p) {
-    const std::uint64_t before = arbiter_.next();
     arbiter_.packet(p.line, {p.data.data(), p.size}, p.at);
-    if (arbiter_.next() != before) {  // only packets that brought something new say how fast the book is
-      latency_.record(now_ns() - p.at);
-    }
+    applied();
   }
   void tick() {
     if (arbiter_.deadline() != Arbiter<Live>::kNever) {
       arbiter_.poll(now_ns());
+      applied();
     }
   }
   [[nodiscard]] bool finished() const { return arbiter_.finished(); }
@@ -154,6 +156,16 @@ class Live {
   }
 
  private:
+  // Every packet that brought something new counts once, from the kernel to the book, the time behind a hole included.
+  void applied() {
+    if (!done_.empty()) {
+      const std::uint64_t now = now_ns();
+      for (const std::uint64_t came : done_) {
+        latency_.record(now > came ? now - came : 0);
+      }
+      done_.clear();
+    }
+  }
   static book::BuilderOptions snapshots(std::uint64_t every_min) {
     book::BuilderOptions o;
     constexpr std::uint64_t kMin = 60'000'000'000U;
@@ -168,6 +180,7 @@ class Live {
   book::BookBuilder<book::FastBook> book_;
   Arbiter<Live> arbiter_;
   bench::Histogram latency_;
+  std::vector<std::uint64_t> done_;  // when the packets came whose messages are in the book now
   std::uint64_t messages_ = 0;
   std::uint64_t unreadable_ = 0;
 };
