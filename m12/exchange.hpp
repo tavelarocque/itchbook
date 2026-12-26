@@ -30,9 +30,12 @@
 #include <vector>
 
 #include "events.hpp"
+#include "itchbook/book/types.hpp"
 #include "itchbook/queue/models.hpp"
 
 namespace itchbook::m12 {
+
+inline constexpr int kDrawn = static_cast<int>(queue::kModels);
 
 enum class Rule : std::uint8_t { strict, checked, lock };
 enum class Status : std::uint8_t { sent, resting, filled, cancelled, rejected, halted };
@@ -73,6 +76,7 @@ struct Order {
   Status status = Status::sent;
   std::uint8_t cancelling = 0;
   std::uint8_t paused = 0;  // keeps its place and trades with nobody. No exchange offers this: it is a what-if.
+  std::uint32_t draws = 0;
 };
 struct Fill {
   std::uint64_t ts;
@@ -86,7 +90,7 @@ struct Fill {
   std::uint16_t zero;
   std::uint32_t none;
 };
-static_assert(sizeof(State) == 64 && sizeof(Order) == 72 && sizeof(Fill) == 32);
+static_assert(sizeof(State) == 64 && sizeof(Order) == 80 && sizeof(Fill) == 32);
 
 // What left the queues of our orders without a print, by the real share of the queue ahead of the order at the time: as
 // price-level data shows it, and what it really moved our order up. A guess that also expects the moves nobody can see
@@ -97,7 +101,7 @@ struct Flow {
 };
 
 struct Options {
-  int queue = -1;  // -1 = the exact place, otherwise a queue::Model
+  int queue = -1;  // -1 = the exact place, otherwise a queue::Model or kDrawn
   Rule rule = Rule::checked;
   std::uint64_t delay = 1'000'000;
   queue::Calibration calibration;
@@ -399,10 +403,22 @@ class Exchange {
       flow_.moved[bin] += id < x.behind ? n : 0;
       x.ahead -= id < x.behind ? n : 0;
       if (seen > 0) {
-        x.guess = queue::after_cancel(o_.queue < 0 ? queue::Model::pessimistic : static_cast<queue::Model>(o_.queue),
-                                      x.guess, static_cast<double>(others), static_cast<double>(seen), o_.calibration);
+        x.guess = o_.queue == kDrawn ? drawn(k, x, others, seen) : expected(x, others, seen);
       }
     }
+  }
+  [[nodiscard]] double expected(const Order& x, std::int64_t others, std::uint32_t seen) const {
+    return queue::after_cancel(o_.queue < 0 ? queue::Model::pessimistic : static_cast<queue::Model>(o_.queue), x.guess,
+                               static_cast<double>(others), static_cast<double>(seen), o_.calibration);
+  }
+  // All or nothing: the shares that left were ahead of us with the probability that the curve gives, and behind us
+  // otherwise. On average this is the calibrated guess. The number drawn depends only on the order and on how many
+  // withdrawals it has seen, so a run can be repeated.
+  [[nodiscard]] double drawn(std::uint32_t id, Order& x, std::int64_t others, std::uint32_t seen) const {
+    const double u = static_cast<double>(book::splitmix64((std::uint64_t{id} << 32U) + x.draws++) >> 11U) * 0x1p-53;
+    const auto all = static_cast<double>(others);
+    const double left = u < o_.calibration(x.guess / all) ? x.guess - seen : x.guess;
+    return std::clamp(left, 0.0, std::min(x.guess, all - seen));
   }
   // A new order reaches price p from the other side. It would have traded with ours.
   void reached(unsigned side, std::uint32_t p, std::uint32_t n, Why why) {

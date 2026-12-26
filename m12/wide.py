@@ -87,7 +87,7 @@ def main() -> int:
         if len(x) == 2 and not any(math.isnan(v) for v in x) and not (a.without_the_first_eight and s in FIRST_EIGHT):
             length[s] = sum(x) / 2
     days = sorted({k[0] for k in runs})
-    guesses = [q for q in (*GUESSES, "expecting") if any(k[3] == q for k in runs)]
+    guesses = [q for q in (*GUESSES, "expecting", "drawn", "drawn from the visible") if any(k[3] == q for k in runs)]
     got = {(d, s): errors(runs, d, s, guesses) for d in days for s in length}
     stocks = sorted((s for s in length if any(got[d, s] for d in days)), key=length.__getitem__)
     lines = ["group\tstocks\tshares ahead\tmeasure\tmean\tlow\thigh\t" + "\t".join(days)]

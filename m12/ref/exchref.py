@@ -61,10 +61,18 @@ def share_from_ahead(model: str, a: float, b: float) -> float:
     }[model]
 
 
+def scramble(x: int) -> int:
+    """splitmix64, written out."""
+    x = (x + 0x9E3779B97F4A7C15) % 2**64
+    x = (x ^ x >> 30) * 0xBF58476D1CE4E5B9 % 2**64
+    x = (x ^ x >> 27) * 0x94D049BB133111EB % 2**64
+    return x ^ x >> 31
+
+
 class Mine:
     def __init__(self, number, side, price, shares, take):
         self.number, self.side, self.price, self.left, self.take = number, side, price, shares, take
-        self.paused = False
+        self.paused, self.draws = False, 0
         self.status, self.ended, self.ahead0, self.ahead, self.guess = "sent", 0, 0, 0, 0.0
 
 
@@ -168,7 +176,7 @@ class SlowExchange:
             del q[next(i for i, x in enumerate(q) if not isinstance(x, Mine) and x == ref)]
 
     def count(self, ref, total, gone, visible):
-        """`gone` shares of an order leave, and sizes fall by `visible`: by the share of the queue ahead of each of ours."""
+        """`gone` shares of an order leave and sizes fall by `visible`, by the share of the queue ahead of ours."""
         side, price, _ = self.real[ref]
         q = self.queues[side][price]
         at = next(i for i, x in enumerate(q) if not isinstance(x, Mine) and x == ref)
@@ -183,7 +191,12 @@ class SlowExchange:
         for o in [x for x in self.queues[side].get(price, []) if isinstance(x, Mine)]:
             model = "pessimistic" if self.model == "exact" else self.model
             a = o.guess
-            a -= n * share_from_ahead(model, a, total - a)
+            if model == "drawn":  # all of it stood ahead, or none
+                u = (scramble(o.number * 2**32 + o.draws) >> 11) / 2**53
+                o.draws += 1
+                a -= n if u < share_from_ahead("calibrated", a, total - a) else 0
+            else:
+                a -= n * share_from_ahead(model, a, total - a)
             o.guess = min(max(a, 0.0, o.guess - n), o.guess, total - n)
 
     def execute(self, ref, n):
@@ -298,7 +311,7 @@ def replay(path, locate, sent, stops, delay, queue, rule):
 
 def play(day, start, end, seed, queue, rule, delay):
     rng = random.Random(seed)
-    sim = Sim(day, queue=queue, rule=rule, delay=delay, phi=PHI if queue == "calibrated" else None)
+    sim = Sim(day, queue=queue, rule=rule, delay=delay, phi=PHI if queue in ("calibrated", "drawn") else None)
     sim.run(start)
     sent, stops, looks, orders = [], [], [], []
     gap = (end - start) // 400

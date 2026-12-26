@@ -29,7 +29,7 @@ import numpy as np
 SEC = 10**9
 TICK = 100  # ITCH prices are in 1/10000 dollar
 PRICE, SIZE, ORDERS, TRADING = 1, 2, 4, 8
-MODELS = ("pessimistic", "optimistic", "uniform", "power2", "power3", "log", "front3", "calibrated")
+MODELS = ("pessimistic", "optimistic", "uniform", "power2", "power3", "log", "front3", "calibrated", "drawn")
 RULES = ("strict", "checked", "lock")
 STATUS = ("sent", "resting", "filled", "cancelled", "rejected", "halted")
 WHY = ("print", "through", "hidden", "swept", "locked", "took")
@@ -42,7 +42,7 @@ QUOTE = np.dtype([("ts", "<u8"), ("bid", "<u4"), ("ask", "<u4"), ("trading", "<u
 ORDER = np.dtype([("sent", "<u8"), ("arrives", "<u8"), ("ended", "<u8"), ("ahead", "<i8"), ("guess", "<f8"),
                   ("ahead0", "<i8"), ("behind", "<u4"), ("price", "<u4"), ("shares", "<u4"), ("left", "<u4"),
                   ("side", "u1"), ("take", "u1"), ("status", "u1"), ("cancelling", "u1"), ("paused", "u1"),
-                  ("zero", "V3")])  # fmt: skip
+                  ("zero", "V3"), ("draws", "<u4"), ("none", "<u4")])  # fmt: skip
 
 
 class _State(ct.Structure):
@@ -78,6 +78,7 @@ class _Order(ct.Structure):
         ("status", ct.c_uint8),
         ("cancelling", ct.c_uint8),
         ("paused", ct.c_uint8),
+        ("draws", ct.c_uint32),
     ]
 
 
@@ -199,8 +200,8 @@ class Sim:
     def __init__(self, day: Day, queue: str = "exact", rule: str = "checked", delay: int = 1_000_000, phi=None):
         self.day, self.queue, self.rule, self.delay = day, queue, rule, delay
         self._phi = None if phi is None else np.ascontiguousarray(phi, dtype=float)
-        if queue == "calibrated" and (phi is None or len(phi) != 20):
-            raise ValueError("the calibrated model needs its 20 numbers (results/m4_cancels.tsv)")
+        if queue in ("calibrated", "drawn") and (phi is None or len(phi) != 20):
+            raise ValueError("this model needs its 20 numbers (results/m4_cancels.tsv or m12/results/moves.tsv)")
         self._lib = lib()
         self._x = self._lib.sim_new(
             day.events.ctypes.data, len(day.events), day.orders, -1 if queue == "exact" else MODELS.index(queue),
@@ -273,8 +274,8 @@ class Sim:
         return self._table(self._lib.sim_fills(self._x), self.state.fills, FILL)
 
     def flow(self) -> np.ndarray:
-        """Shares that left the queues of our orders without a print, by the share of the queue ahead of the order (20 bins):
-        as price-level data shows them, and how many really moved our order up."""
+        """Shares that left the queues of our orders without a print, as price-level data shows them, and how many of
+        all that left really moved our order up. By the share of the queue ahead of the order, in 20 bins."""
         return self._table(self._lib.sim_flow(self._x), 40, np.dtype("<f8")).reshape(2, 20)
 
     def orders(self) -> np.ndarray:

@@ -259,3 +259,18 @@ If it works, somebody with order data for a few days can make backtests on price
 3. It is closer to the real place than the calibrated guess for both makers.
 4. In the longest fifth it is still wrong by less than 0.03 for both.
 5. It does not fix the single fills. More than 5% of the shares are still filled too early.
+
+**The design days said no.** On 30 December 2019 and 30 January 2020 the expecting guess is hardly better than the calibrated one: -0.022 against -0.026 for the maker that stays, in the eight stocks and over the 160 alike. Prediction 1 is wrong, and my explanation of the error is mostly wrong with it. The moves nobody can see are a small part of it.
+
+**A second idea, from what those days showed.** Even where one order stands ahead, these guesses are too slow. They move an order up by a fraction of every withdrawal, so they are always a little behind somebody. In reality a withdrawal is all or nothing. Either it stood ahead or it did not, and quite often the last order ahead is simply gone. An average place is not the place of an average order. A fill asks whether *nobody* is ahead, and an average never says so.
+
+So the **drawn** guess throws a coin at every withdrawal: with the probability that the curve gives, all of the shares stood ahead, otherwise none did. On average it is the same guess as before. The coin depends only on the order and on how many withdrawals it has seen, so every run can be repeated. It is run with both curves.
+
+| Design days, error in m, 160 stocks | stay | leave |
+|---|---|---|
+| Calibrated | -0.027 | -0.020 |
+| Expecting (moves nobody sees) | -0.023 | -0.015 |
+| Drawn from the visible (the coin) | -0.022 | -0.015 |
+| Drawn (both) | -0.017 | -0.007 |
+
+**For the six days I now expect** that drawn is the best of the four for both makers in the eight stocks and over the 160, that it is still too low for the maker that stays (between -0.010 and -0.020), and that it is within 0.012 of zero for the one that leaves. There will be no third idea after this. Every further one would be fitted to the same few days.
