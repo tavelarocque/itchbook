@@ -51,7 +51,7 @@ What came out, on 26 December 2026:
 | M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
 | hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |
 | The makers written again | 72 runs, 4,413 fills, no differences |
-| Planted bugs | PLANTED |
+| Planted bugs | 84 of 84 caught. At first four in the makers were missed, because their second version was not yet among the checks |
 
 The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
 
