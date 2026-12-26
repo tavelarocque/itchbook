@@ -41,6 +41,10 @@ BUGS = [
     ("cancels.hpp", "the shares ahead include the order", "std::uint32_t k = x.prev; k != kNil", "std::uint32_t k = i; k != kNil"),
     ("cancels.hpp", "the state goes to the last slot", "state_[k] = a;", "state_.back() = a;"),
     ("cancels.hpp", "the twin stands on the same side", "pick(s, opposite(x.side), scramble(~ref))", "pick(s, x.side, scramble(~ref))"),
+    ("cancels.hpp", "an ordinary order is its own neighbour", "pick(s, side, scramble(random), i)", "pick(s, side, scramble(random))"),
+    ("cancels.hpp", "the ordinary neighbour is picked by the same number", "pick(s, side, scramble(random), i)", "pick(s, side, random, i)"),
+    ("cancels.hpp", "ordinary neighbours come unasked", "pairs_ ? pick(", "true ? pick("),
+    ("cancels.hpp", "ordinary neighbours look like others", "stand(t, which, next, How::ordinary_neighbour)", "stand(t, which, next, How::neighbour)"),
     ("cancels.hpp", "the twin is not picked at random", "pick(s, opposite(x.side), scramble(~ref))", "pick(s, opposite(x.side), 0)"),
     ("ghost.hpp", "a replace to another price is not a withdrawal", "      withdrawing(ts, *s, old_ref, i);\n", ""),
     ("ghost.hpp", "partial cancels are withdrawals", "if (!traded && v == real_[i].shares) {", "if (!traded) {"),
@@ -117,6 +121,10 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=2)
     a = ap.parse_args()
     bugs = [b for b in BUGS if a.only in b[0] + " " + b[1]]
+    for file, text in (("cancels.hpp", "namespace itchbook::m9 {"), ("analyse.py", "MIN_ORDINARY = 5")):
+        if caught((file, "", text, text))[0]:
+            print("the checks fail without a bug, so they say nothing")
+            return 1
     with ThreadPoolExecutor(a.jobs) as pool:
         results = list(pool.map(caught, bugs))
     for (file, name, *_), (ok, how) in zip(bugs, results, strict=True):

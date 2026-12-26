@@ -80,7 +80,7 @@ class Watched(Stock):
         return self.one_tick() and price == self.best(side)
 
 
-def reference(path, symbols, life, spacing, one_in, shares, end, quiet, light, offset):
+def reference(path, symbols, life, spacing, one_in, shares, end, quiet, light, offset, pairs):
     stocks, by_name, scenes = {}, {}, []
     last, tick, found = None, START + offset, 0
 
@@ -96,8 +96,11 @@ def reference(path, symbols, life, spacing, one_in, shares, end, quiet, light, o
                     continue
                 for k, side in enumerate("BS"):
                     there = s.reals(side, s.best(side))
-                    pick = there[scramble(tick ^ (s.loc << 48) ^ k) % len(there)]
+                    luck = scramble(tick ^ (s.loc << 48) ^ k)
+                    pick = there[luck % len(there)]
                     scenes.append(s.stand(tick, pick, "0", shares))
+                    if pairs and (others := [r for r in there if r != pick]):
+                        scenes.append(s.stand(tick, others[scramble(luck) % len(others)], "4", shares))
             tick += spacing
         for s in stocks.values():
             s.until(t)
@@ -165,8 +168,8 @@ def reference(path, symbols, life, spacing, one_in, shares, end, quiet, light, o
     return scenes, found
 
 
-def check(prefix, path, symbols, life, spacing, one_in, shares, end, quiet=0, light=0, offset=0):
-    scenes, found = reference(path, symbols, life, spacing, one_in, shares, end, quiet, light, offset)
+def check(prefix, path, symbols, life, spacing, one_in, shares, end, quiet=0, light=0, offset=0, pairs=0):
+    scenes, found = reference(path, symbols, life, spacing, one_in, shares, end, quiet, light, offset, pairs)
     fills = {}
     for r in rows(prefix + ".fills.tsv.gz"):
         fills.setdefault(int(r["row"]), []).append(r)
@@ -194,7 +197,7 @@ def check(prefix, path, symbols, life, spacing, one_in, shares, end, quiet=0, li
             bad += 1
             if bad <= 6:
                 print(f"row {i} at {r['ts']}: " + "; ".join(wrong[:4]))
-        seen[("ordinary", "withdrawals", "across", "neighbours")[int(r["how"])]] += 1
+        seen[("ordinary", "withdrawals", "across", "neighbours", "ordinary neighbours")[int(r["how"])]] += 1
         seen["filled"] += bool(got)
         seen["with orders ahead"] += r["ahead"] != "0"
         seen["halted"] += r["end"] == "2"
@@ -220,15 +223,15 @@ def main() -> int:
     total = 0
     with tempfile.TemporaryDirectory() as d:
         # life, spacing in ms; one in; shares; seed; clock step in ns; only quiet ms; only light, less than one in;
-        # clock offset in ms
-        for life, spacing, one_in, shares, seed, step, quiet, light, offset in (
-            (5000, 1000, 1, 350, None, 1, 0, 0, 0),  # the day made by hand
-            (1000, 250, 4, 100, 1, 1, 0, 0, 0),
-            (300, 100, 2, 100, 2, 1, 0, 0, 0),
-            (2000, 500, 7, 350, 3, 1, 0, 0, 0),
-            (300, 100, 3, 100, 4, 5 * 10**6, 0, 0, 0),
-            (300, 100, 1, 100, 5, 1, 1, 4, 37),
-            (300, 100, 1, 100, 6, 5 * 10**6, 5, 3, 0),
+        # clock offset in ms; neighbours for ordinary orders too
+        for life, spacing, one_in, shares, seed, step, quiet, light, offset, pairs in (
+            (5000, 1000, 1, 350, None, 1, 0, 0, 0, 0),  # the day made by hand
+            (1000, 250, 4, 100, 1, 1, 0, 0, 0, 0),
+            (300, 100, 2, 100, 2, 1, 0, 0, 0, 0),
+            (2000, 500, 7, 350, 3, 1, 0, 0, 0, 0),
+            (300, 100, 3, 100, 4, 5 * 10**6, 0, 0, 0, 0),
+            (300, 100, 1, 100, 5, 1, 1, 4, 37, 1),
+            (300, 100, 1, 100, 6, 5 * 10**6, 5, 3, 0, 1),
         ):
             f = Path(d) / "x.itch"
             f.write_bytes(coarse(synth.stream(a.messages, seed, seconds=a.seconds), step) if seed else by_hand())
@@ -238,11 +241,11 @@ def main() -> int:
             )  # the stream goes on after it
             cmd = ["--symbols", ",".join(symbols), "--life-ms", life, "--spacing-ms", spacing, "--one-in", one_in]
             cmd += ["--shares", shares, "--end", end, "--out", d + "/c"]
-            cmd += ["--quiet-ms", quiet, "--light-under", light, "--offset-ms", offset, f]
+            cmd += ["--quiet-ms", quiet, "--light-under", light, "--offset-ms", offset, "--pairs", pairs, f]
             p = subprocess.run([a.itch_cancels, *map(str, cmd)], check=True, capture_output=True, text=True)
             bad, seen, found = check(
                 d + "/c", f, symbols, life * 10**6, spacing * 10**6, one_in, shares, end * SEC,
-                quiet * 10**6, light, offset * 10**6,
+                quiet * 10**6, light, offset * 10**6, pairs,
             )  # fmt: skip
             bad += f"withdrawals\t{found}\n" not in p.stdout
             what = f"life {life} ms, 1 in {one_in}, {shares} shares, quiet {quiet} ms, light {light}"

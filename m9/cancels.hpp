@@ -13,7 +13,8 @@
 // place of a real order picked at random there. What both have in common is the
 // moment, and what only the first has is the withdrawal's side. If other real orders
 // stand at the withdrawn order's price, a third ghost takes the place of one of them,
-// picked at random (M10, docs/src/m10_follow.md).
+// picked at random (M10, docs/src/m10_follow.md). With `pairs`, an ordinary order gets such
+// a neighbour as well, so that M11 can compare neighbours with neighbours.
 // A ghost has ahead of it what the real order had, and the real order itself is
 // counted as behind it. For each scene the state of the public
 // book just before is kept, and how lively the best prices had been.
@@ -46,7 +47,7 @@ using book::Side;
   return x ^ (x >> 31U);
 }
 
-enum class How : std::uint8_t { ordinary, withdrawn, across, neighbour };
+enum class How : std::uint8_t { ordinary, withdrawn, across, neighbour, ordinary_neighbour };
 
 struct State {
   How how = How::ordinary;
@@ -64,6 +65,7 @@ struct Options : m8::Options {
   std::uint64_t one_in = 4;       // one withdrawal in this many is used
   std::uint64_t quiet_ns = 0;     // and only if nothing has changed at the best prices for this long
   std::uint64_t light_under = 0;  // and only if its size is less than one in this many of its queue; 0: any size
+  std::uint64_t pairs = 0;        // 1: an ordinary order has a neighbour too
   std::function<void(const m8::Scene&, const State&)> on_place;
 };
 
@@ -74,6 +76,7 @@ class Cancels : public m8::Ghosts {
         one_in_(o.one_in),
         quiet_ns_(o.quiet_ns),
         light_under_(o.light_under),
+        pairs_(o.pairs != 0),
         on_(o.on_place),
         last_(o.symbols.size()) {}
 
@@ -210,7 +213,11 @@ class Cancels : public m8::Ghosts {
       }
       for (const Side side : {Side::buy, Side::sell}) {
         const std::uint64_t random = scramble(t ^ (std::uint64_t{s.locate} << 48U) ^ (side == Side::buy ? 0 : 1));
-        stand(t, which, pick(s, side, random), How::ordinary);
+        const std::uint32_t i = pick(s, side, random);
+        stand(t, which, i, How::ordinary);
+        if (const std::uint32_t next = pairs_ ? pick(s, side, scramble(random), i) : kNil; next != kNil) {
+          stand(t, which, next, How::ordinary_neighbour);
+        }
       }
     }
     if (t + o_.spacing_ns < o_.end_ns) {
@@ -222,6 +229,7 @@ class Cancels : public m8::Ghosts {
   std::uint64_t one_in_;
   std::uint64_t quiet_ns_;
   std::uint64_t light_under_;
+  bool pairs_;
   std::function<void(const m8::Scene&, const State&)> on_;
   std::vector<Lively> last_;
   std::vector<State> state_;  // by slot in pool_

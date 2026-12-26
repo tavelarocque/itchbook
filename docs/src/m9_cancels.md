@@ -1,6 +1,6 @@
 # M9: What do real traders escape when they cancel?
 
-*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results", and the numbers to quote are in the two corrections. Everything here is exploratory, because all eight days have been used before.*
+*itchbook design document, milestone 9, 24 December 2026. The question, the comparison and the predictions below were written and committed before any fill or profit of a market day was looked at. The code was then tried on two design days and run once on the other six. The results are in "Results", and the numbers to quote are in the third correction. Everything here is exploratory, because all eight days have been used before.*
 
 ## Where M7 and M8 leave off
 
@@ -210,6 +210,25 @@ W should be zero in a market without knowledge. The placebo above checks that or
 **It does not hang on the average either.** With the new steps and the clocks of M11 W is -0.014 with every stock equal, -0.008 for the median stock and -0.012 when stocks count by their withdrawals, and below zero on 101 of 114 stock-days (`m11/results/old_days_weights.tsv`).
 
 **What it still does not say.** The new steps are five coarse facts about the book. Owners may have used finer facts that everybody can see, and others may leave because the owner left. W says that the place is worse than places that look the same, and not that the owner knew it.
+
+## Third correction: like with like
+
+*Added on 25 December 2026, after a review of M11's third draft. These numbers replace all earlier ones.*
+
+One unfairness was left. A withdrawn order had to be light, less than a quarter of its queue, and to have somebody behind it. The ordinary order it was compared with did not have to be either. So the withdrawn ones stood in deeper queues, even within the same step of size. And the made-up markets of the second correction could not show it well, because an order that fills earns money there, and in life it loses.
+
+So four more markets were made in which fills lose, by more than in life. With this study's first comparison W was between 0.004 and 0.016 in them, on the good side, although nobody knows anything, and the steps of the second correction did no better. Now an ordinary order is looked at as if it had been withdrawn too: it has to be light, with somebody behind it, and the book is the one without it. W is then within 0.0025 of zero in the four markets, with errors of 0.003 to 0.005, and between -0.002 and 0.005 in the five where fills earn (`m11/results/random_markets.tsv`).
+
+| Eight days, with the clocks of M11 | Second correction | Like with like |
+|---|---|---|
+| **W, quiet and light** | -0.014 [-0.019, -0.008] | **-0.018 [-0.022, -0.014]** |
+| the same under the lock rules | -0.008 [-0.013, -0.002] | -0.011 [-0.015, -0.007] |
+
+**What it means.** The finding gets a little larger, and it is below zero on all eight days under both rules. It is now close to the 0.02 set beforehand as the size that matters, and the interval reaches past it. Without the rebate it is -0.026.
+
+**Where it comes from.** Places that owners give up fill more often, by 5 shares in 100 [4.4, 5.7], and a fill loses money. That is most of W. A filled share by itself does worse by 0.008 ticks under the checked rules and better by 0.009 under the lock rules. So owners leave places that are about to be hit more often than they look. It cannot be said that the hits are worse ones.
+
+In the four index funds W is -0.036, and in the other stocks -0.010. Under the lock rules it is -0.013 and -0.009.
 
 ## Three questions asked afterwards
 

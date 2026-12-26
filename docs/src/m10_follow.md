@@ -1,6 +1,6 @@
 # M10: When somebody leaves quietly, should you follow?
 
-*itchbook design document, milestone 10, 24 December 2026. The question, the comparison and the predictions were written and committed before this comparison was run on any market day. It is a sequel to M9 and uses the same eight days, so everything here is exploratory. The numbers to quote are in "Correction".*
+*itchbook design document, milestone 10, 24 December 2026. The question, the comparison and the predictions were written and committed before this comparison was run on any market day. It is a sequel to M9 and uses the same eight days, so everything here is exploratory. The numbers to quote are in "Third correction", which also changes the answer.*
 
 ## Where M9 leaves off
 
@@ -158,6 +158,29 @@ M9's document explains why one withdrawal in four was too few. With every quiet,
 *Added on 25 December 2026. The reason is in M9's document.*
 
 With the steps that M11 uses, W follow after one millisecond is -0.007 [-0.011, -0.002] on the eight old days, and -0.002 [-0.007, 0.003] under the lock rules. With the old steps the eight days gave -0.005 and -0.001. The answer does not change: do not follow. In made-up markets without knowledge the number is between 0.002 and 0.006 and not zero, so the news may be worse than it looks here by a few thousandths of a tick. That is small against the 0.02 that matters.
+
+## Third correction: the answer was too firm
+
+*Added on 25 December 2026. The reason is in M9's document. These numbers replace all earlier ones.*
+
+The neighbour of a withdrawn order was compared with an order picked at random in a book of the same kind. But it stands in a queue that a light order has just left, and such queues are deeper than others that look the same. In made-up markets where nobody knows anything and fills lose money, W follow after a millisecond was therefore between 0.021 and 0.029. It should be zero. That is more than the size this study called important, and it hid a loss.
+
+Now neighbours are compared with neighbours. The recorder also picks a neighbour for each ordinary order (`--pairs`), and it is used if that ordinary order is light. In the same markets W follow is then between -0.007 and 0.002, and between -0.012 and 0.0005 under the lock rules. On the eight old days, with the clocks of M11:
+
+| Eight days | Second correction | Like with like |
+|---|---|---|
+| **W follow, 1 ms** | -0.006 [-0.011, -0.002] | **-0.016 [-0.023, -0.010]** |
+| the same under the lock rules | -0.002 [-0.007, 0.003] | -0.008 [-0.014, -0.002] |
+| W follow, no delay | | -0.018 [-0.026, -0.011] |
+| W follow, 0.1 s | | -0.014 [-0.019, -0.008] |
+| W follow, 1 s | | -0.009 [-0.014, -0.005] |
+| W own, no delay | -0.014 [-0.019, -0.008] | -0.018 [-0.022, -0.014] |
+
+**What changes.** The text above says that the news is worth a third of the size that matters, and that the answer is firm. Neither holds. Another place in the same queue is about as much worse as the place that was given up. A millisecond costs a tenth of that, and half of it is still there after a second. The interval reaches past 0.02.
+
+**What stands.** The news belongs to the queue and not to the place. And there is a quiet, light withdrawal every two seconds on each side, so whoever follows each of them hardly ever stands in a queue. What that costs is not measured here.
+
+**What is open.** Under the lock rules the number is half as large, and there the made-up markets are off by up to 0.012 in the same direction. So whether following pays is not answered by this study, in either direction. That is why M11 reports W follow and makes no claim about it.
 
 ## Which data
 

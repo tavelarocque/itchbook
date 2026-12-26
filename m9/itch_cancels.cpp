@@ -39,7 +39,7 @@ int usage() {
       stderr,
       "usage: itch-cancels --symbols A,B,... --out PREFIX [--one-in N] [--life-ms N]\n"
       "                    [--spacing-ms N] [--shares N] [--start S] [--offset-ms N] [--end S] [--quiet-ms N]\n"
-      "                    [--light-under N] FILE|-\n");
+      "                    [--light-under N] [--pairs 0|1] FILE|-\n");
   return 1;
 }
 
@@ -60,7 +60,8 @@ int main(int argc, char** argv) {
     const std::pair<std::string_view, std::uint64_t*> numbers[] = {
         {"--one-in", &o.one_in}, {"--life-ms", &life_ms},   {"--spacing-ms", &spacing_ms},
         {"--shares", &shares},   {"--start", &start},       {"--offset-ms", &offset_ms},
-        {"--end", &end},         {"--quiet-ms", &quiet_ms}, {"--light-under", &o.light_under}};
+        {"--end", &end},         {"--quiet-ms", &quiet_ms}, {"--light-under", &o.light_under},
+        {"--pairs", &o.pairs}};
     for (int i = 1; i < argc; ++i) {
       const std::string_view a = argv[i];
       const bool more = i + 1 < argc;
