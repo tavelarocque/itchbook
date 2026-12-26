@@ -16,11 +16,11 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from maker import STEPS
+
 ONE_TICK = ("AMD", "CRON", "EBAY", "INTC", "MU", "SBUX", "T", "VZ")
 T975 = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571, 7: 2.447, 8: 2.365}  # by number of days
 MEASURES = ("orders", "shares", "m", "ticks", "swept", "early", "mean_ahead", "dollars")
-# What leaving does, the part of it that is the signal, and the part that is the lost place.
-STEPS = (("leaving", "leave", "stay"), ("signal", "pause", "stay"), ("place", "leave", "pause"))
 MIN_SHARES = 1_000  # a stock counts on a day if every run compared filled this many
 
 

@@ -79,3 +79,38 @@ Main numbers: the uniform guess, because it is the textbook one, and the pessimi
 6. **Leaving does not pay per share.** m(leave) minus m(stay) is within 0.05 of zero. T is better only because fewer shares are traded at a loss.
 
 I have been wrong about signs in M6, M7 and M8, so 2 and 6 are the ones to watch.
+
+## The design days
+
+30 December 2019 and 30 January 2020, run on 26 December 2026. The first run wrote two columns under one name. The tests found that before any number was read, and the days ran again. The numbers are in `m12/results/design.tsv`. Eight one-tick stocks, checked rule, first day / second day:
+
+| | Real place | Pessimistic | Calibrated | Uniform | Optimistic |
+|---|---|---|---|---|---|
+| m, stay | -0.158 / -0.265 | -0.205 / -0.293 | -0.189 / -0.285 | -0.105 / -0.236 | -0.062 / -0.208 |
+| m, leave | -0.261 / -0.341 | -0.304 / -0.364 | -0.285 / -0.356 | -0.133 / -0.263 | -0.046 / -0.202 |
+| shares filled against the real place, stay | | -7% / -4% | -5% / -3% | +7% / +4% | +17% / +9% |
+| the same, leave | | -5% / -4% | -1% / -3% | +32% / +8% | +59% / +21% |
+| fills with somebody still ahead, leave | 0 | 0 | 12% / 6% | 54% / 38% | 68% / 53% |
+| **m(leave) - m(stay)** | -0.103 / -0.076 | -0.099 / -0.071 | -0.097 / -0.070 | -0.027 / -0.027 | +0.017 / +0.007 |
+
+**Prediction 6 is wrong.** Leaving on the signal makes a filled share worse, by about 0.1 tick. I expected no difference.
+
+**A third maker was added after these two days.** Two things happen when the maker leaves: it avoids the fills that would have come while it was away, and it comes back at the end of the queue. To tell them apart, **pause** acts on the same signal at the same moments and keeps its place. No exchange offers that. It is a what-if that only a simulator can run. Then
+
+```
+m(leave) - m(stay)  =  [m(pause) - m(stay)]  +  [m(leave) - m(pause)]
+      leaving                the signal               the lost place
+```
+
+On the two days the lost place costs 0.090 / 0.048 ticks and the signal gives nothing: -0.013 / -0.029.
+
+**What the same makers do where nobody knows anything.** M11 showed that differences between fills can come from the way queues empty. So the three makers also trade in the ten made-up markets of M11 (`m12/chance.py`).
+
+**For the six days I now expect,** for the eight stocks and the checked rule:
+
+- the uniform guess: shares +2 to +10% for stay, m too high by 0.02 to 0.06 for stay and by 0.06 to 0.14 for leave;
+- the pessimistic guess: shares -2 to -8% for stay, m too low by 0.02 to 0.05;
+- leaving: between -0.05 and -0.12, with the whole interval below zero;
+- the lost place is the larger part of it, between -0.03 and -0.10, and the signal is within 0.04 of zero;
+- the uniform guess shows less than half of what leaving costs;
+- the optimistic guess is the only one that prefers leaving.

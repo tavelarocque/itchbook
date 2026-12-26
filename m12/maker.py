@@ -17,6 +17,8 @@ from itchsim import LIVE, ORDERS, PRICE, SEC, SIZE, TICK, TRADING, WHY, Day, Sim
 START, END = 36_000 * SEC, 57_300 * SEC  # 10:00 to 15:55, as in M6 to M10
 SHARES, LIMIT, AGAINST = 100, 1_000, -0.5
 MAKERS = ("stay", "leave", "pause")
+# What leaving does, the part of it that is the signal, and the part that is the lost place.
+STEPS = (("leaving", "leave", "stay"), ("signal", "pause", "stay"), ("place", "leave", "pause"))
 REBATE = {"nasdaq": 0.15, "other": 0.20}  # ticks per share in 2019, as in M6
 
 
