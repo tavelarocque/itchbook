@@ -92,6 +92,10 @@ class SlowExchange:
         q = self.queues[o.side][o.price]
         return [x for x in q[: next(i for i, x in enumerate(q) if x is o)] if not isinstance(x, Mine)]
 
+    def ahead_of(self, o):
+        q = self.queues[o.side].get(o.price, [])
+        return sum(self.real[x][2] for x in self.before(o)) if any(x is o for x in q) else 0
+
     def first(self, o):
         return not self.before(o) if self.model == "exact" else o.guess < 0.5
 
@@ -109,7 +113,7 @@ class SlowExchange:
             return 0
         o.left -= n
         self.position += n if o.side == "B" else -n
-        self.fills.append((self.now, o.number, price or o.price, n, o.side, why))
+        self.fills.append((self.now, o.number, price or o.price, n, o.side, why, self.ahead_of(o)))
         if o.left == 0:
             self.close(o, "filled")
         return n
@@ -117,7 +121,7 @@ class SlowExchange:
     def close(self, o, status):
         q = self.queues[o.side].get(o.price, [])
         if any(x is o for x in q):
-            o.ahead = sum(self.real[x][2] for x in self.before(o))
+            o.ahead = self.ahead_of(o)
             q[:] = [x for x in q if x is not o]
         o.status, o.ended = status, self.now
 
@@ -313,12 +317,13 @@ def compare(path, day, locate, start, end, seed, queue, rule, delay) -> tuple[in
             if bad <= 5:
                 print(f"  {queue} {rule} {what}: {got}, slow version {want}")
 
-    fills = [(int(f["ts"]), int(f["order"]), int(f["price"]), int(f["shares"]), "BS"[f["side"]], WHY[f["why"]])
-             for f in sim.fills()]  # fmt: skip
+    fills = [(int(f["ts"]), int(f["order"]), int(f["price"]), int(f["shares"]), "BS"[f["side"]], WHY[f["why"]],
+              int(f["ahead"])) for f in sim.fills()]  # fmt: skip
     same("fills", len(fills), len(slow.fills))
     for a, b in zip(fills, slow.fills, strict=False):
         same("fill", a, b)
         seen[a[5]] += 1
+        seen["too early"] += a[6] > 0
     same("looks", len(looks), len(slow_looks))
     for a, b in zip(looks, slow_looks, strict=False):
         same("look", a, b)
@@ -381,7 +386,9 @@ def main() -> int:
                         seen += c
     print(f"{runs} runs, {bad} differences")
     print("  ".join(f"{k} {v}" for k, v in sorted(seen.items())))
-    need = [*WHY, "filled", "cancelled", "rejected", "ended with a queue ahead"] + ([] if a.file else ["halted"])
+    need = [*WHY, "too early", "filled", "cancelled", "rejected", "ended with a queue ahead"] + (
+        [] if a.file else ["halted"]
+    )
     never = [k for k in need if not seen[k]]
     if never and not a.file:
         print(f"never happened: {', '.join(never)}")

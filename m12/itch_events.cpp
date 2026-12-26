@@ -34,8 +34,8 @@ struct Stock {
   std::ofstream file;
   std::vector<m12::Event> pending;
   std::uint64_t events = 0;
-  std::vector<std::uint32_t> left;   // shares left of each order
-  std::vector<std::uint8_t> side;    // 0 buy, 1 sell
+  std::vector<std::uint32_t> left;  // shares left of each order
+  std::vector<std::uint8_t> side;   // 0 buy, 1 sell
 
   void put(const m12::Event& e) {
     pending.push_back(e);

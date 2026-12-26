@@ -64,8 +64,7 @@ Exchange* sim_new(const Event* ev, std::uint64_t n, std::uint32_t orders, int qu
     o.rule = static_cast<itchbook::m12::Rule>(rule);
     o.delay = delay;
     if (phi != nullptr) {
-      o.calibration =
-          itchbook::queue::Calibration(std::span<const double>(phi, itchbook::queue::Calibration::kBins));
+      o.calibration = itchbook::queue::Calibration(std::span<const double>(phi, itchbook::queue::Calibration::kBins));
     }
     return new Exchange(std::span<const Event>(ev, n), orders, o);
   } catch (const std::exception&) {
@@ -82,8 +81,7 @@ const itchbook::m12::State* sim_state(const Exchange* x) { return &x->state(); }
 // These two are only good until the next call.
 const itchbook::m12::Order* sim_orders(const Exchange* x) { return x->orders().data(); }
 const itchbook::m12::Fill* sim_fills(const Exchange* x) { return x->fills().data(); }
-std::uint64_t sim_depth(const Exchange* x, unsigned side, std::uint64_t n, std::uint32_t* price,
-                        std::int64_t* shares) {
+std::uint64_t sim_depth(const Exchange* x, unsigned side, std::uint64_t n, std::uint32_t* price, std::int64_t* shares) {
   return x->depth(side, n, price, shares);
 }
 std::int64_t sim_size_at(const Exchange* x, unsigned side, std::uint32_t price) { return x->size_at(side, price); }

@@ -36,8 +36,8 @@ WHY = ("print", "through", "hidden", "swept", "locked", "took")
 LIVE = 2  # a status below this may still trade
 
 EVENT = np.dtype([("when", "<u8"), ("id", "<u4"), ("next", "<u4"), ("price", "<u4"), ("shares", "<u4")])
-FILL = np.dtype([("ts", "<u8"), ("order", "<u4"), ("price", "<u4"), ("shares", "<u4"), ("side", "u1"), ("why", "u1"),
-                 ("zero", "<u2")])  # fmt: skip
+FILL = np.dtype([("ts", "<u8"), ("order", "<u4"), ("price", "<u4"), ("shares", "<u4"), ("ahead", "<u4"),
+                 ("side", "u1"), ("why", "u1"), ("zero", "<u2"), ("none", "<u4")])  # fmt: skip
 QUOTE = np.dtype([("ts", "<u8"), ("bid", "<u4"), ("ask", "<u4"), ("trading", "<u4"), ("zero", "<u4")])
 ORDER = np.dtype([("sent", "<u8"), ("arrives", "<u8"), ("ended", "<u8"), ("ahead", "<i8"), ("guess", "<f8"),
                   ("ahead0", "<i8"), ("behind", "<u4"), ("price", "<u4"), ("shares", "<u4"), ("left", "<u4"),
@@ -146,7 +146,7 @@ class Day:
         return self._quotes
 
     def mid(self, ts) -> np.ndarray:
-        """The mid price at the end of each moment in ts, in 1/10000 dollar; nan while a side is empty or not trading."""
+        """The mid price at the end of each moment in ts, in 1/10000 dollar; nan while there is none."""
         q = self.quotes()
         at = np.searchsorted(q["ts"], np.asarray(ts, dtype=np.uint64), side="right") - 1
         r = q[np.maximum(at, 0)]

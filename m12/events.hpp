@@ -17,20 +17,20 @@
 namespace itchbook::m12 {
 
 enum class Kind : std::uint8_t {
-  add,       // id, side, price, shares: a new order
-  execute,   // id, shares: traded at its price
-  off_price, // id, shares: traded, but not at the displayed price
-  cancel,    // id, shares: withdrawn, part or all
-  replace,   // id leaves, next joins at price with shares
-  hidden,    // price, shares: a trade against an order that was never displayed
-  state,     // shares: 1 = trading, 0 = not
+  add,        // id, side, price, shares: a new order
+  execute,    // id, shares: traded at its price
+  off_price,  // id, shares: traded, but not at the displayed price
+  cancel,     // id, shares: withdrawn, part or all
+  replace,    // id leaves, next joins at price with shares
+  hidden,     // price, shares: a trade against an order that was never displayed
+  state,      // shares: 1 = trading, 0 = not
 };
 
 struct Event {
-  std::uint64_t when;    // nanoseconds since midnight (low 48 bits), kind (next 8), side (top 8): 0 buy, 1 sell
+  std::uint64_t when;  // nanoseconds since midnight (low 48 bits), kind (next 8), side (top 8): 0 buy, 1 sell
   std::uint32_t id;
   std::uint32_t next;
-  std::uint32_t price;   // 1/10000 dollar
+  std::uint32_t price;  // 1/10000 dollar
   std::uint32_t shares;
 
   [[nodiscard]] std::uint64_t ts() const noexcept { return when & ((std::uint64_t{1} << 48U) - 1); }

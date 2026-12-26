@@ -1,0 +1,77 @@
+"""The market maker of M12's study, and what one day of it earned (docs/src/m12_simulator.md).
+
+It keeps one order of 100 shares at the best bid and one at the best ask. When
+the best price moves away it cancels and joins the new best at the back. It
+stops adding on one side at 1,000 shares. "stay" does only that. "leave" also
+cancels when imbalance turns against an order (below -0.5, M7's signal), and
+joins again once the book is on its side.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from itchsim import LIVE, ORDERS, PRICE, SEC, SIZE, TICK, TRADING, WHY, Day, Sim
+
+START, END = 36_000 * SEC, 57_300 * SEC  # 10:00 to 15:55, as in M6 to M10
+SHARES, LIMIT, AGAINST = 100, 1_000, -0.5
+REBATE = {"nasdaq": 0.15, "other": 0.20}  # ticks per share in 2019, as in M6
+
+
+def make(sim: Sim, leave: bool, start: int = START, end: int = END, limit: int = LIMIT) -> None:
+    sim.run(start)
+    s, wake = sim.state, PRICE | ORDERS | TRADING | (SIZE if leave else 0)
+    mine = [None, None]
+    while s.now < end:
+        open_now = s.trading and 0 < s.bid < s.ask
+        i = (s.bid_size - s.ask_size) / (s.bid_size + s.ask_size) if leave and open_now else 0.0
+        for side, best, room, signal in (
+            (0, s.bid, s.position + SHARES <= limit, i),
+            (1, s.ask, s.position - SHARES >= -limit, -i),
+        ):
+            o = mine[side]
+            if o is not None:
+                raw = o.raw
+                if raw.status < LIVE and open_now and room and raw.price == best and signal >= AGAINST:
+                    continue
+                if raw.status < LIVE:
+                    o.cancel()
+                mine[side] = None
+            if open_now and room and (not leave or signal > 0):
+                mine[side] = sim._send(side, best, SHARES, False)
+        sim.run(end, wake)
+    for o in mine:
+        if o is not None:
+            o.cancel()
+    sim.run(end + 60 * SEC)
+
+
+def result(day: Day, sim: Sim, end: int = END) -> dict[str, float]:
+    f, o = sim.fills(), sim.orders()
+    n = f["shares"].astype(float)
+    sign = np.where(f["side"] == 0, 1.0, -1.0)
+    rebate = REBATE["nasdaq" if day.category in "QGS" else "other"]
+    m = sign * (day.mid(f["ts"] + np.uint64(SEC)) - f["price"]) / TICK + rebate
+    ok = ~np.isnan(m)
+    swept = f["why"] == WHY.index("swept")
+    mark = float(day.mid([end])[0])
+    rested = o["ahead0"][o["status"] != 4]
+    return {
+        "orders": len(o),
+        "fills": len(f),
+        "shares": n.sum(),
+        "marked": n[ok].sum(),
+        "m": float((m[ok] * n[ok]).sum() / n[ok].sum()) if ok.any() else np.nan,
+        "ticks": float((m[ok] * n[ok]).sum()),
+        "swept": float(n[swept].sum()),
+        "early": float(n[f["ahead"] > 0].sum()),
+        "queue": float(rested.mean()) if len(rested) else np.nan,
+        "position": sim.position,
+        "dollars": sim.cash + sim.position * mark / 10_000 + rebate / 100 * n.sum(),
+    }
+
+
+def one(day: Day, leave: bool, queue: str = "exact", rule: str = "checked", phi=None, delay: int = 1_000_000,
+        start: int = START, end: int = END, limit: int = LIMIT) -> dict[str, float]:  # fmt: skip
+    sim = Sim(day, queue=queue, rule=rule, delay=delay, phi=phi)
+    make(sim, leave, start, end, limit)
+    return result(day, sim, end)

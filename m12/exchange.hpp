@@ -61,9 +61,9 @@ struct Order {
   std::uint64_t sent = 0;
   std::uint64_t arrives = 0;
   std::uint64_t ended = 0;
-  std::int64_t ahead = 0;   // exact
-  double guess = 0;         // the model's
-  std::int64_t ahead0 = 0;  // on arrival
+  std::int64_t ahead = 0;    // exact
+  double guess = 0;          // the model's
+  std::int64_t ahead0 = 0;   // on arrival
   std::uint32_t behind = 0;  // number of the first real order behind it
   std::uint32_t price = 0;
   std::uint32_t shares = 0;
@@ -78,11 +78,14 @@ struct Fill {
   std::uint32_t order;
   std::uint32_t price;
   std::uint32_t shares;
+  std::uint32_t
+      ahead;  // shares really ahead at that moment: above zero, the guess was wrong and this fill is too early
   std::uint8_t side;
   Why why;
   std::uint16_t zero;
+  std::uint32_t none;
 };
-static_assert(sizeof(State) == 64 && sizeof(Order) == 72 && sizeof(Fill) == 24);
+static_assert(sizeof(State) == 64 && sizeof(Order) == 72 && sizeof(Fill) == 32);
 
 struct Options {
   int queue = -1;  // -1 = the exact place, otherwise a queue::Model
@@ -93,8 +96,7 @@ struct Options {
 
 class Exchange {
  public:
-  Exchange(std::span<const Event> events, std::uint32_t orders, Options o)
-      : ev_(events), o_(o), real_(orders) {}
+  Exchange(std::span<const Event> events, std::uint32_t orders, Options o) : ev_(events), o_(o), real_(orders) {}
 
   // ---- the strategy's side ---------------------------------------------------------------
   // Go on until something in `wake` has happened, but not past `until`. Returns what happened on the way.
@@ -311,7 +313,7 @@ class Exchange {
       return 0;
     }
     x.left -= got;
-    fills_.push_back({s_.now, id, price, got, x.side, why, 0});
+    fills_.push_back({s_.now, id, price, got, static_cast<std::uint32_t>(x.ahead), x.side, why, 0, 0});
     s_.fills = static_cast<std::uint32_t>(fills_.size());
     const std::int64_t sign = x.side == 0 ? 1 : -1;
     s_.position += sign * got;
@@ -343,7 +345,8 @@ class Exchange {
         taken += first(x) ? fill(k, x.price, rest(n, taken), Why::through) : 0;
         continue;
       }
-      const double past = std::max(0.0, static_cast<double>(n) - x.guess);  // the model's: shares that got past the queue
+      const double past =
+          std::max(0.0, static_cast<double>(n) - x.guess);  // the model's: shares that got past the queue
       x.guess = std::clamp(x.guess - static_cast<double>(n), 0.0, static_cast<double>(others));
       std::int64_t reach = 0;
       if (id < x.behind) {
