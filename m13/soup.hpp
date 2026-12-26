@@ -1,0 +1,239 @@
+#pragma once
+// The picture of the day over TCP, the way GLIMPSE sends it: ITCH messages in
+// SoupBinTCP packets (version 3.00), and at the end a message 'G' with the
+// number of the first live message that is not in the picture.
+//
+// A packet is a length of two bytes, which counts the type and what follows, a
+// letter for the type, and the content. The client logs in ('L': name,
+// password, session, first number wanted), the server accepts ('A': session,
+// next number) or refuses ('J'), and then sends messages ('S'), one to a
+// packet. 'H' and 'R' are heartbeats, 'Z' is the end. Numbers are written in
+// digits, with spaces on the left.
+
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cerrno>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "day_state.hpp"
+#include "mold.hpp"
+#include "udp.hpp"
+
+namespace itchbook::m13 {
+
+inline constexpr std::size_t kLogin = 49;       // bytes of a login, the length included
+inline constexpr std::size_t kPictureEnd = 21;  // 'G' and twenty digits
+
+inline void put_number(std::uint8_t* p, std::uint64_t v) {
+  char text[21];
+  std::snprintf(text, sizeof text, "%20llu", static_cast<unsigned long long>(v));
+  std::memcpy(p, text, 20);
+}
+[[nodiscard]] inline std::optional<std::uint64_t> get_number(Bytes digits) {
+  std::uint64_t v = 0;
+  bool any = false;
+  for (const std::uint8_t c : digits) {
+    if (c == ' ' && !any) {
+      continue;
+    }
+    if (c < '0' || c > '9') {
+      return std::nullopt;
+    }
+    v = v * 10 + (c - '0');
+    any = true;
+  }
+  return any ? std::optional(v) : std::nullopt;
+}
+
+class Tcp {
+ public:
+  explicit Tcp(int fd) : fd_(fd) {
+    if (fd_ < 0) {
+      throw failed("socket");
+    }
+  }
+  ~Tcp() {
+    if (fd_ >= 0) {
+      ::close(fd_);
+    }
+  }
+  Tcp(Tcp&& o) noexcept : fd_(o.fd_) { o.fd_ = -1; }
+  Tcp(const Tcp&) = delete;
+  Tcp& operator=(const Tcp&) = delete;
+  Tcp& operator=(Tcp&&) = delete;
+  [[nodiscard]] int fd() const noexcept { return fd_; }
+
+ private:
+  int fd_;
+};
+
+// The server's side of one connection. It runs in a process of its own (see itch_send.cpp) and may wait.
+class PictureServer {
+ public:
+  PictureServer(int fd, const Session& session) : fd_(fd), session_(session) {}
+
+  // Returns false if the client does not say what it has to, or goes away.
+  bool serve(const DayState& state, std::uint64_t next) {
+    std::uint8_t login[kLogin];
+    for (std::size_t have = 0; have < sizeof login;) {
+      const ssize_t n = ::read(fd_, login + have, sizeof login - have);
+      if (n <= 0) {
+        return false;
+      }
+      have += static_cast<std::size_t>(n);
+    }
+    // The session has to be ours or left open, and a picture can only be read from its first message on.
+    const Bytes wanted{login + 19, 10};
+    const bool ours = std::memcmp(wanted.data(), session_.data(), 10) == 0 ||
+                      std::all_of(wanted.begin(), wanted.end(), [](std::uint8_t c) { return c == ' '; });
+    if (get16(login) != kLogin - 2 || login[2] != 'L' || !ours || get_number({login + 29, 20}) != 1) {
+      packet('J', Bytes{reinterpret_cast<const std::uint8_t*>("S"), 1});
+      flush();
+      return false;
+    }
+    std::uint8_t accepted[30];
+    std::memcpy(accepted, session_.data(), 10);
+    put_number(accepted + 10, 1);
+    packet('A', accepted);
+    state.write([&](Bytes m) { packet('S', m); });
+    std::uint8_t end[kPictureEnd] = {'G'};
+    put_number(end + 1, next);
+    packet('S', end);
+    packet('Z', {});
+    flush();
+    return good_;
+  }
+
+ private:
+  void packet(char type, Bytes content) {
+    const std::size_t at = out_.size();
+    out_.resize(at + 3 + content.size());
+    put16(out_.data() + at, static_cast<std::uint16_t>(1 + content.size()));
+    out_[at + 2] = static_cast<std::uint8_t>(type);
+    if (!content.empty()) {
+      std::memcpy(out_.data() + at + 3, content.data(), content.size());
+    }
+    if (out_.size() > 1U << 18U) {
+      flush();
+    }
+  }
+  void flush() {
+    for (std::size_t at = 0; good_ && at < out_.size();) {
+      const ssize_t n = ::write(fd_, out_.data() + at, out_.size() - at);
+      if (n < 0 && errno == EINTR) {
+        continue;
+      }
+      good_ = n > 0;
+      at += n > 0 ? static_cast<std::size_t>(n) : 0;
+    }
+    out_.clear();
+  }
+  int fd_;
+  Session session_;
+  std::vector<std::uint8_t> out_;
+  bool good_ = true;
+};
+
+// The client's side. It never waits: read() takes what is there, and in between the caller looks after the live lines.
+class PictureClient {
+ public:
+  enum class State : std::uint8_t { coming, complete, failed };
+
+  explicit PictureClient(const sockaddr_in& server) : tcp_(::socket(AF_INET, SOCK_STREAM, 0)) {
+    if (::connect(tcp_.fd(), reinterpret_cast<const sockaddr*>(&server), sizeof server) != 0) {
+      fail("nobody answers");
+      return;
+    }
+    std::uint8_t login[kLogin];
+    std::memset(login, ' ', sizeof login);
+    put16(login, kLogin - 2);
+    login[2] = 'L';
+    put_number(login + 29, 1);
+    if (::write(tcp_.fd(), login, sizeof login) != static_cast<ssize_t>(sizeof login)) {
+      fail("the login could not be sent");
+    }
+    fcntl(tcp_.fd(), F_SETFL, fcntl(tcp_.fd(), F_GETFL) | O_NONBLOCK);
+  }
+
+  State read() {
+    if (state_ != State::coming) {
+      return state_;
+    }
+    const ssize_t n = ::recv(tcp_.fd(), part_.data(), part_.size(), 0);
+    in_.insert(in_.end(), part_.begin(), part_.begin() + std::max<ssize_t>(n, 0));
+    if (n == 0) {
+      fail("the connection ended too early");
+    } else if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+      fail("the connection broke");
+    }
+    // Every complete packet that has come.
+    while (state_ == State::coming && in_.size() - at_ >= 3 && in_.size() - at_ >= 2U + get16(in_.data() + at_)) {
+      const std::size_t size = get16(in_.data() + at_);
+      if (size == 0) {
+        fail("a packet without a type");
+        break;
+      }
+      take(static_cast<char>(in_[at_ + 2]), {in_.data() + at_ + 3, size - 1});
+      at_ += 2 + size;
+    }
+    return state_;
+  }
+  [[nodiscard]] const std::string& why() const noexcept { return why_; }
+  // The number of the first live message that is not in the picture.
+  [[nodiscard]] std::uint64_t next() const noexcept { return next_; }
+  [[nodiscard]] std::size_t messages() const noexcept { return messages_.size(); }
+  [[nodiscard]] std::size_t bytes() const noexcept { return in_.size(); }
+  template <class Out>
+  void each(Out&& out) const {
+    for (const auto& [at, size] : messages_) {
+      out(Bytes{in_.data() + at, size});
+    }
+  }
+
+ private:
+  void fail(const char* why) {
+    state_ = State::failed;
+    why_ = why;
+  }
+  void take(char type, Bytes content) {
+    if (type == 'J') {
+      fail("the login was refused");
+    } else if (type == 'A') {
+      accepted_ = content.size() == 30;
+    } else if (type == 'Z') {
+      fail("the picture has no end");
+    } else if (type == 'S' && !accepted_) {
+      fail("data before the login was accepted");
+    } else if (type == 'S' && !content.empty() && content[0] == 'G') {
+      const auto n = content.size() == kPictureEnd ? get_number(content.subspan(1)) : std::nullopt;
+      if (!n || *n == 0) {
+        fail("the end of the picture has no number");
+        return;
+      }
+      next_ = *n;
+      state_ = State::complete;
+    } else if (type == 'S') {
+      messages_.emplace_back(static_cast<std::size_t>(content.data() - in_.data()), content.size());
+    }  // heartbeats and remarks do not matter
+  }
+
+  Tcp tcp_;
+  State state_ = State::coming;
+  bool accepted_ = false;
+  std::string why_;
+  std::uint64_t next_ = 0;
+  std::vector<std::uint8_t> part_ = std::vector<std::uint8_t>(1U << 18U);
+  std::vector<std::uint8_t> in_;  // everything that came
+  std::size_t at_ = 0;            // up to here it has been read
+  std::vector<std::pair<std::size_t, std::size_t>> messages_;
+};
+
+}  // namespace itchbook::m13

@@ -92,6 +92,7 @@ jobs:
         run: |
           uv run --group analysis pytest -q m13/test_feed.py
           uv run --group analysis python m13/ref/moldref.py --runs 2000
+          uv run --group analysis python m13/ref/stateref.py
           uv run --group analysis python m13/ref/whole_way.py
 
   lint:

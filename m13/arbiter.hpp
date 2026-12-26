@@ -54,6 +54,23 @@ struct ArbiterStats {
   std::uint64_t requests = 0;
   std::uint64_t lost = 0;       // messages given up
   std::uint64_t first_by[3]{};  // messages that a line brought first: A, B, repeats
+
+  // For somebody who starts a new arbiter after a loss and wants the whole story.
+  void add(const ArbiterStats& o) {
+    packets += o.packets;
+    malformed += o.malformed;
+    other_session += o.other_session;
+    delivered += o.delivered;
+    repeated += o.repeated;
+    held += o.held;
+    too_far += o.too_far;
+    holes += o.holes;
+    requests += o.requests;
+    lost += o.lost;
+    for (int k = 0; k < 3; ++k) {
+      first_by[k] += o.first_by[k];
+    }
+  }
 };
 
 template <class Handler>

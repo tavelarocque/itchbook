@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -112,6 +113,118 @@ def test_coming_late():
     assert feed([(0, 0, p(40, 41)), (1, 0, p(42, 42))], first=0)[0] == [40, 41, 42]
     assert feed([(0, 0, p(40, 41)), 100], window=64)[0] == [("R", 100, 1, 39)]
     assert feed([(0, 0, p(40, 41)), 100], window=16)[0] == [("R", 100, 1, 41)]  # too far ahead to be kept
+
+
+# ---- the picture of the day: a server by hand, and what itch-live makes of it ----
+
+
+def add(ref: int, shares: int = 100, price: int = 10_000) -> bytes:
+    t = (36_000 * 10**9 + ref).to_bytes(6, "big")
+    return (
+        b"A\0\1\0\0"
+        + t
+        + ref.to_bytes(8, "big")
+        + b"B"
+        + shares.to_bytes(4, "big")
+        + b"STOCK   "
+        + price.to_bytes(4, "big")
+    )
+
+
+def delete(ref: int) -> bytes:
+    return b"D\0\1\0\0" + (36_001 * 10**9).to_bytes(6, "big") + ref.to_bytes(8, "big")
+
+
+def soup(*packets: bytes) -> bytes:
+    return b"".join(len(x).to_bytes(2, "big") + x for x in packets)
+
+
+HELLO = b"A" + S + b"%20d" % 1
+DAY = [add(1), add(2), add(3), delete(1), add(4)]  # messages 1 to 5
+ORDERS = [b"S" + x for x in DAY[:3]]  # the picture before message 4
+GOOD = soup(HELLO, *ORDERS, b"SG" + b"%20d" % 4)
+
+
+def late(*answers: bytes, live=(2, 5), at_a_time=1 << 20, threads=1):
+    """itch-live asks for a picture as often as there are answers. The live packets come before the last answer."""
+    door = socket.create_server(("127.0.0.1", 0))
+    door.settimeout(20)
+    udp = [socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(3)]
+    for u in udp:
+        u.bind(("127.0.0.1", 0))
+    ports = [u.getsockname()[1] for u in udp]
+    for u in udp:
+        u.close()
+    where = [x for k, n in zip(("--a", "--b", "--repeats", "--pictures"), [*ports, door.getsockname()[1]], strict=True)
+             for x in (k, f"127.0.0.1:{n}")]  # fmt: skip
+    p = subprocess.Popen(
+        [BUILD / "itch-live", *where, "--quiet", "3", "--threads", str(threads)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    with door, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as line:
+        for k, answer in enumerate(answers):
+            s, _ = door.accept()
+            with s:
+                assert s.recv(100) == soup(b"L" + b" " * 26 + b"%20d" % 1)
+                if k == len(answers) - 1:
+                    first, last = live
+                    line.sendto(pack(S, first, DAY[first - 1 : last]), ("127.0.0.1", ports[0]))
+                    line.sendto(pack(S, last + 1, [], END), ("127.0.0.1", ports[0]))
+                    # Give it the time to put them aside: they must not be used before the picture is there.
+                    s.settimeout(0.05)
+                    with pytest.raises(TimeoutError):
+                        s.recv(1)
+                    s.settimeout(20)
+                for at in range(0, len(answer), at_a_time):
+                    s.sendall(answer[at : at + at_a_time])
+        out, err = p.communicate(timeout=30)
+    return p.returncode, dict(line.split("\t") for line in out.splitlines() if line.count("\t") == 1), err
+
+
+def test_a_picture_and_what_comes_after():
+    # Messages 2 and 3 are in the picture already, 4 and 5 are new: one order goes and one comes.
+    code, got, err = late(GOOD)
+    assert code == 0 and got == {"messages": "2", "end_live_orders": "3", "end_levels": "1"}
+    assert "a picture up to message 3" in err
+
+
+def test_a_picture_in_small_pieces():
+    code, got, _ = late(soup(HELLO, b"H", *ORDERS[:2], b"H", ORDERS[2], b"SG" + b"%20d" % 4, b"Z"), at_a_time=1)
+    assert code == 0 and got["end_live_orders"] == "3"
+
+
+def test_a_picture_and_nothing_after_it():
+    code, got, _ = late(soup(HELLO, *ORDERS, b"SG" + b"%20d" % 4), live=(2, 3))
+    assert code == 0 and got == {"messages": "0", "end_live_orders": "3", "end_levels": "1"}
+
+
+@pytest.mark.parametrize(
+    ("answer", "why"),
+    [
+        (soup(b"JS"), "the login was refused"),
+        (soup(HELLO, *ORDERS), "the connection ended too early"),
+        (GOOD[:-1], "the connection ended too early"),
+        (soup(HELLO, *ORDERS, b"Z"), "the picture has no end"),
+        (soup(HELLO, *ORDERS, b"SG" + b" " * 20), "the end of the picture has no number"),
+        (soup(HELLO, *ORDERS, b"SG" + b"%20d" % 0), "the end of the picture has no number"),
+        (soup(HELLO, *ORDERS, b"SG" + b"%19d" % 4), "the end of the picture has no number"),
+        (soup(HELLO, *ORDERS, b"SG" + b"%19dx" % 4), "the end of the picture has no number"),
+        (soup(*ORDERS, b"SG" + b"%20d" % 4), "data before the login was accepted"),
+        (soup(HELLO, b"", *ORDERS), "a packet without a type"),
+    ],
+)
+def test_a_bad_picture_is_thrown_away_and_the_next_one_is_used(answer, why):
+    code, got, err = late(answer, GOOD)
+    assert "no picture: " + why in err
+    assert code == 0 and got == {"messages": "2", "end_live_orders": "3", "end_levels": "1"}
+
+
+@pytest.mark.parametrize("threads", [1, 2])
+def test_five_times_without_a_picture(threads):
+    code, got, err = late(*[soup(b"JS")] * 5, threads=threads)
+    assert code == 1 and got == {} and "giving up" in err
 
 
 def itch(kind: bytes, t: int, rest: int = 1) -> bytes:

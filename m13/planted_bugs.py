@@ -53,10 +53,37 @@ BUGS = [
     ("itch_send.cpp", "the second packet of a repeat has the number of the first", "        w.begin(session_, s);\n      }\n      w.add({k.data", "        w.begin(session_, h.sequence);\n      }\n      w.add({k.data"),
     ("itch_send.cpp", "a swapped packet is never sent", "      out_.send(late_[line], to);\n      late_[line].clear();\n    }\n  }", "      late_[line].clear();\n    }\n  }"),
     ("itch_send.cpp", "what is due goes out without the last packet", "    flush();\n    const double seconds", "    const double seconds"),
-    ("itch_live.cpp", "a loss is not reported in the exit code", "    if (s.lost > 0) {\n      return 3;", "    if (s.lost > UINT64_MAX - 1) {\n      return 3;"),
-    ("itch_live.cpp", "nobody looks at the clock", "      arbiter_.poll(now_ns());", "      static_cast<void>(now_ns());"),
-    ("itch_live.cpp", "the last snapshots are missing", "    book_.finish();\n", ""),
-    ("itch_live.cpp", "the ring gives a packet back before it is used", "      live->packet(*reinterpret_cast<const Packet*>(b.data));\n      ring.release_read();", "      ring.release_read();\n      std::this_thread::sleep_for(std::chrono::microseconds(20));\n      live->packet(*reinterpret_cast<const Packet*>(b.data));"),
+    ("itch_live.cpp", "a loss is not reported in the exit code", "    if (wrong_) {\n      return 3;", "    if (false) {\n      return 3;"),
+    ("itch_live.cpp", "nobody looks at the clock", "      arbiter_->poll(now_ns());", "      static_cast<void>(now_ns());"),
+    ("itch_live.cpp", "the last snapshots are missing", "      book_->finish();\n", ""),
+    ("itch_live.cpp", "the ring gives a packet back before it is used", "        live->packet(*reinterpret_cast<const Packet*>(b.data));\n        ring.release_read();", "        ring.release_read();\n        std::this_thread::sleep_for(std::chrono::microseconds(20));\n        live->packet(*reinterpret_cast<const Packet*>(b.data));"),
+    ("day_state.hpp", "a replaced order keeps its place", "o.joined = ++count_;", "o.joined = o.joined != 0 ? o.joined : ++count_;"),
+    ("day_state.hpp", "a replaced order keeps its time", "    o.price = m.price();\n    o.time = m.timestamp();", "    o.price = m.price();"),
+    ("day_state.hpp", "an execution at another price does not count", "OrderExecutedWithPrice& m) { reduce(m.order_ref(), m.executed_shares()); }", "OrderExecutedWithPrice& m) { static_cast<void>(m); }"),
+    ("day_state.hpp", "an order that is used up stays", "if (n >= orders_[k].shares) {", "if (n > orders_[k].shares) {"),
+    ("day_state.hpp", "an order has its first number of shares", "orders_[k].shares -= n;", "static_cast<void>(n);"),
+    ("day_state.hpp", "the orders come as they lie in memory", "return orders_[a].joined < orders_[b].joined;", "return a < b;"),
+    ("day_state.hpp", "the owner is forgotten", "const bool named = o.owner[0] != 0;", "const bool named = false;"),
+    ("day_state.hpp", "the trading state is missing", "out(Bytes{stocks_[l].action});", ""),
+    ("day_state.hpp", "a stock is told twice", "    if (s.directory[0] == 0) {\n", "    {\n"),
+    ("soup.hpp", "the number is one too small", "put_number(end + 1, next);", "put_number(end + 1, next - 1);"),
+    ("soup.hpp", "anybody's session is served", "login[2] != 'L' || !ours ||", "login[2] != 'L' ||"),
+    ("soup.hpp", "a picture can start in the middle", " || get_number({login + 29, 20}) != 1) {", ") {"),
+    ("soup.hpp", "a packet is read before it is there", "in_.size() - at_ >= 2U + get16", "in_.size() - at_ >= 1U + get16"),
+    ("soup.hpp", "an end without a picture is no matter", 'fail("the picture has no end");', ";"),
+    ("soup.hpp", "nobody needs a login", "type == 'S' && !accepted_", "type == 'S' && false"),
+    ("soup.hpp", "the first live message may be number 0", "if (!n || *n == 0) {", "if (!n) {"),
+    ("soup.hpp", "a cut picture is a picture", 'fail("the connection ended too early");', "state_ = State::complete;"),
+    ("itch_send.cpp", "a message is neither in the picture nor after it", ".serve(state_, next_);", ".serve(state_, next_ + 1);"),
+    ("itch_send.cpp", "the picture is a message behind", "    if (door_) {\n      state_.on(m);\n    }\n    ++next_;", "    static Bytes last;\n    static std::array<std::uint8_t, 64> copy;\n    if (door_ && !last.empty()) {\n      state_.on(last);\n    }\n    std::memcpy(copy.data(), m.data(), m.size());\n    last = Bytes{copy.data(), m.size()};\n    ++next_;"),
+    ("itch_live.cpp", "what comes with the picture is thrown away", "      aside_.push_back({p.at, p.line, {p.data.begin(), p.data.begin() + p.size}});\n", ""),
+    ("itch_live.cpp", "the arbiter starts one too late", "a.first = image_->next();", "a.first = image_->next() + 1;"),
+    ("itch_live.cpp", "the picture is not put into the book", "      image_->each([&](Bytes m) {", "      image_->each([&](Bytes m) {\n        return;"),
+    ("itch_live.cpp", "checksums from before the picture are given", "      if (t >= from) {", "      if (t >= from || true) {"),
+    ("itch_live.cpp", "the checksums from before a loss are gone", "checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());\n      }", "}"),
+    ("itch_live.cpp", "after a loss the wrong book goes on", "if (wrong_ && !o_.pictures.empty()) {\n      // Every", "if (false) {\n      // Every"),
+    ("itch_live.cpp", "without a picture the program dies without a word", "    end();\n    throw;", "    throw;"),
+    ("itch_live.cpp", "a picture without news after it is lost", "if (!book_ && image_) {", "if (false) {"),
     ("itch_burst.cpp", "everybody waits for the last arrival only", "free_at = t + w + cost;", "free_at = t + cost;"),
     ("itch_burst.cpp", "the time before the open counts", "if (t >= kOpen && t < kClose) {", "if (t < kClose) {"),
     ("itch_burst.cpp", "a window is closed at both ends", "while (in.front() + width <= t) {", "while (in.front() + width < t) {"),
@@ -89,7 +116,7 @@ def caught(bug) -> tuple[bool, str]:
         book = ("src/source.cpp", "src/fast_book.cpp", "src/reference_book.cpp", "-lz")
         for made in (run(*cc, "m13/mold_replay.cpp", "-o", build / "mold-replay"),
                      *(run(*cc, f"m13/{x.replace('-', '_')}.cpp", *book, "-o", build / x)
-                       for x in ("itch-send", "itch-live", "itch-burst"))):  # fmt: skip
+                       for x in ("itch-send", "itch-live", "itch-burst", "itch-state"))):  # fmt: skip
             if made.returncode:
                 return False, "does not compile: " + made.stderr[-300:]
         r = run(sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m13/test_feed.py")
@@ -97,6 +124,8 @@ def caught(bug) -> tuple[bool, str]:
             return True, "a test failed"
         if run(sys.executable, "-B", "m13/ref/moldref.py", "--build", build, "--runs", 300).returncode:
             return True, "differs from the slow version"
+        if run(sys.executable, "-B", "m13/ref/stateref.py", "--build", build).returncode:
+            return True, "another picture than the slow one"
         r = run(sys.executable, "-B", "m13/ref/whole_way.py", "--build", build)
         return r.returncode != 0, "the whole way fails" if r.returncode else "nothing noticed"
 

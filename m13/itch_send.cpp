@@ -3,6 +3,7 @@
 //   itch-send [options] FILE|-
 //     --a ADDR --b ADDR    the two lines (127.0.0.1:26400 and :26401; multicast groups work too)
 //     --repeats ADDR       where requests come in (127.0.0.1:26402)
+//     --pictures ADDR      serve a picture of the day over TCP there, for receivers that come late (off)
 //     --speed X            1 = as it happened, 10 = ten times as fast. Without it: as fast as possible
 //     --rate N             at most N messages a second
 //     --from HH:MM:SS      everything before this time goes out at --rate (or 2 million a second), --speed counts after
@@ -16,7 +17,10 @@
 //
 // Packets are filled the way a server does it: whatever is due when a packet leaves goes into it, up to 1,400 bytes.
 
+#include <sys/wait.h>
+
 #include <chrono>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -28,9 +32,11 @@
 #include <string_view>
 #include <vector>
 
+#include "day_state.hpp"
 #include "itchbook/io/source.hpp"
 #include "itchbook/io/spsc_ring.hpp"
 #include "mold.hpp"
+#include "soup.hpp"
 #include "udp.hpp"
 
 namespace {
@@ -43,6 +49,7 @@ struct Options {
   std::string a = "127.0.0.1:26400";
   std::string b = "127.0.0.1:26401";
   std::string repeats = "127.0.0.1:26402";
+  std::string pictures;
   std::string file;
   double speed = 0;
   double rate = 0;
@@ -116,6 +123,18 @@ class Server {
         kept_(o.keep),
         random_(o.seed) {
     std::memcpy(session_.data(), "ITCHBOOK13", session_.size());
+    if (!o.pictures.empty()) {
+      const sockaddr_in at = address(o.pictures);
+      door_.emplace(::socket(AF_INET, SOCK_STREAM, 0));
+      const int on = 1;
+      setsockopt(door_->fd(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
+      if (::bind(door_->fd(), reinterpret_cast<const sockaddr*>(&at), sizeof at) != 0 ||
+          ::listen(door_->fd(), 8) != 0) {
+        throw failed("the address for pictures");
+      }
+      fcntl(door_->fd(), F_SETFL, fcntl(door_->fd(), F_GETFL) | O_NONBLOCK);
+      std::signal(SIGCHLD, SIG_IGN);  // nobody has to wait for the processes that serve pictures
+    }
   }
 
   void run() {
@@ -182,6 +201,9 @@ class Server {
     Kept& k = kept_[next_ & (o_.keep - 1)];
     k.size = static_cast<std::uint8_t>(m.size());
     std::memcpy(k.data.data(), m.data(), m.size());
+    if (door_) {
+      state_.on(m);
+    }
     ++next_;
   }
   void flush() {
@@ -200,6 +222,9 @@ class Server {
     last_sent_ = now_ns();
     if (packets_ % 8 == 0) {
       answer();
+    }
+    if (packets_ % 64 == 0) {
+      picture();
     }
   }
   bool chance(double p) { return std::uniform_real_distribution<>(0, 1)(random_) < p; }
@@ -230,9 +255,41 @@ class Server {
     last_sent_ = now_ns();
   }
   void idle() {
+    picture();
     if (!answer() && now_ns() - last_sent_ > 1'000'000'000U) {
       say(kHeartbeat);
     }
+  }
+  // Somebody wants a picture. The feed cannot stop for as long as it takes to write out a million orders, and the
+  // picture must not change meanwhile. So a copy of this process does it: fork() gives it the memory as it is now, and
+  // the system copies a page only when one of the two writes to it.
+  // The copy has this thread alone and not the one that reads the file. It needs neither the file nor the feed's
+  // sockets, and it leaves with _exit(), so that nothing is cleaned up twice.
+  void picture() {
+    if (!door_) {
+      return;
+    }
+    const int fd = ::accept(door_->fd(), nullptr, nullptr);
+    if (fd < 0) {
+      return;
+    }
+    const std::uint64_t before = now_ns();
+    const pid_t child = ::fork();
+    if (child == 0) {
+      fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+      const timeval patience{5, 0};
+      setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &patience, sizeof patience);
+      std::signal(SIGPIPE, SIG_IGN);
+      const bool good = PictureServer(fd, session_).serve(state_, next_);
+      ::_exit(good ? 0 : 1);
+    }
+    ::close(fd);
+    if (child < 0) {
+      throw failed("fork");
+    }
+    ++pictures_;
+    std::fprintf(stderr, "itch-send: a picture with %zu orders before message %llu, the feed stood still for %.1f ms\n",
+                 state_.live_orders(), static_cast<ull>(next_), static_cast<double>(now_ns() - before) / 1e6);
   }
   // Answer one request, if there is one.
   bool answer() {
@@ -279,7 +336,9 @@ class Server {
         say(kEnd);
         said = now_ns();
       }
-      if (answer()) {
+      const std::uint64_t before = pictures_;
+      picture();
+      if (answer() || pictures_ != before) {
         quiet = now_ns();
       }
     }
@@ -293,6 +352,9 @@ class Server {
   Udp ears_;
   Session session_{};
   std::vector<Kept> kept_;
+  std::optional<Tcp> door_;
+  DayState state_;  // only kept if somebody may ask for a picture
+  std::uint64_t pictures_ = 0;
   std::uint64_t next_ = 1;  // number of the next message
   Writer packet_{Session{'I', 'T', 'C', 'H', 'B', 'O', 'O', 'K', '1', '3'}, 1};
   std::mt19937_64 random_;
@@ -335,6 +397,8 @@ Options options(int argc, char** argv) {
       o.b = v;
     } else if (k == "--repeats") {
       o.repeats = v;
+    } else if (k == "--pictures") {
+      o.pictures = v;
     } else if (k == "--speed") {
       o.speed = std::stod(v);
     } else if (k == "--rate") {

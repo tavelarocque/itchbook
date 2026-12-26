@@ -8,7 +8,7 @@ The number of messages, every checksum of the whole market and what is left at
 the end have to equal those of a book that read the file: the independent
 Python book of M2 for the made-up days, itch-book for a real one. If the repeat
 server is switched off, messages are lost for good, and then itch-live has to
-say so.
+say so, or to start again from a picture of the day if somebody serves one.
 """
 
 from __future__ import annotations
@@ -31,11 +31,12 @@ def shape(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith(("messages\t", "end_", "snap\t"))]
 
 
-def play(build: Path, file, live=(), send=(), group=False, late=False) -> tuple[int, list[str], str]:
+def play(build: Path, file, live=(), send=(), group=False, late=False, pictures=False) -> tuple[int, list[str], str]:
     """Returns the receiver's exit code, its lines and what both said on the way."""
     port = random.randrange(20_000, 60_000)
     host = "239.13.13.13" if group else "127.0.0.1"
     where = ["--a", f"{host}:{port}", "--b", f"{host}:{port + 1}", "--repeats", f"127.0.0.1:{port + 2}"]
+    where += ["--pictures", f"127.0.0.1:{port + 3}"] if pictures else []
     pipes = {"text": True, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE}
 
     def sender():
@@ -43,7 +44,7 @@ def play(build: Path, file, live=(), send=(), group=False, late=False) -> tuple[
 
     if late:
         s = sender()
-        time.sleep(0.1)
+        time.sleep(0.5 if pictures else 0.1)
     receiver = subprocess.Popen([build / "itch-live", *where, *map(str, live)], **pipes)
     said = receiver.stderr.readline()  # it says when it listens
     if not late:
@@ -111,6 +112,34 @@ def main() -> int:
         ok = code == 0 and got == want and repeats > 5_000
         wrong += not ok
         print("a late start:", f"{repeats} messages by repeats", "MATCH" if ok else f"DIFFERENT, exit {code}")
+        # The same with a picture of the day. The sender keeps too little to repeat the start.
+        for live in ([], ["--threads", 2]):
+            send = ["--rate", 20_000, "--keep", 4096, *bad]
+            code, got, said = play(a.build, file, live, send, late=True, pictures=True)
+            applied, snaps = int(got[0].split("\t")[1]), [x for x in got if x.startswith("snap")]
+            ok = (
+                code == 0 and got[1:3] == want[1:3] and snaps == want[len(want) - len(snaps) :] and 0 < applied < 45_000
+            )
+            wrong += not ok
+            how = "MATCH" if ok else f"DIFFERENT, exit {code}"
+            print("a late start with a picture:", f"{applied} live messages", how)
+            if not ok:
+                print(said)
+        # Lost for good, and a picture to start again from. The checksums before and after the losses are right.
+        # A checksum every minute: of the 630 after ten o'clock hardly any may be missing, and none may be wrong.
+        by_minute = shape(bookref.run(str(file), 1, [], 5, None))
+        for live in ([], ["--threads", 2]):
+            live = [*live, "--retry", 200, "--tries", 2, "--every", 1]
+            send = ["--rate", 20_000, "--both", 0.0003, "--keep", 1]
+            code, got, said = play(a.build, file, live, send, pictures=True)
+            again = re.search(r"built the book again (\d+) times", said)
+            snaps = [x for x in got if x.startswith("snap")]
+            ok = code == 0 and again and got[1:3] == want[1:3] and set(snaps) <= set(by_minute) and len(snaps) >= 625
+            wrong += not ok
+            how = "MATCH" if ok else f"DIFFERENT, exit {code}"
+            print("lost for good:", again and again[0], f"{len(snaps)} checksums", how)
+            if not ok:
+                print(said)
         # Nobody answers: what is lost on both lines stays lost, and the program must not keep that to itself.
         code, got, said = play(
             a.build, file, ["--retry", 200, "--tries", 2], ["--rate", 200_000, "--both", 0.02, "--keep", 1]

@@ -3,21 +3,26 @@
 //   itch-live [options]
 //     --a ADDR --b ADDR    the two lines (127.0.0.1:26400 and :26401)
 //     --repeats ADDR       where to ask for missing messages (127.0.0.1:26402)
+//     --pictures ADDR      where to get a picture of the day over TCP (none). With it one can start at any time, and
+//                          after a loss for good the book is built again instead of being wrong
 //     --threads 1|2        2 = one thread only receives, the other keeps the book
 //     --wait US --retry US --tries N     how long the other line gets, and how often to ask
 //     --every MINUTES      a checksum of the whole market this often (30)
 //     --quiet SECONDS      stop when nothing has come for this long (10)
 //
 // stdout has the same lines as itch-book's for the number of messages, the checksums and what is left at the end, so
-// the two can be compared. stderr says what the network did and how long a packet took from the kernel to the book.
-// Exit 3 means that messages were lost for good, so the book is wrong.
+// the two can be compared. Checksums from before the start, or from between a loss and the next picture, are left out.
+// stderr says what the network did and how long a packet took from the kernel to the book. Exit 3 means that messages
+// were lost for good and nothing could be done about it, so the book is wrong.
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -29,6 +34,8 @@
 #include "itchbook/book/builder.hpp"
 #include "itchbook/io/spsc_ring.hpp"
 #include "itchbook/itch/dispatch.hpp"
+#include "itchbook/itch/endian.hpp"
+#include "soup.hpp"
 #include "udp.hpp"
 
 namespace {
@@ -41,6 +48,7 @@ struct Options {
   std::string a = "127.0.0.1:26400";
   std::string b = "127.0.0.1:26401";
   std::string repeats = "127.0.0.1:26402";
+  std::string pictures;
   unsigned threads = 1;
   double quiet = 10;
   std::uint64_t every_min = 30;
@@ -93,53 +101,103 @@ class Lines {
   unsigned turn_ = 2;
 };
 
+// The receiver behind the sockets. It is always in one of two states. Live, it has an arbiter, and what the arbiter
+// hands on goes into the book. Waiting, a picture of the day is on its way: packets are only put aside, and when the
+// picture is there a new arbiter starts at its number and gets them all. What is older than the picture it drops as a
+// repeat, and if something is missing in between it asks for it, as always.
 class Live {
  public:
-  Live(const Options& o, Lines& lines) : lines_(lines), book_(snapshots(o.every_min)), arbiter_(*this, o.arbiter) {}
+  using Book = book::BookBuilder<book::FastBook>;
+
+  Live(const Options& o, Lines& lines) : o_(o), lines_(lines) {
+    if (o_.pictures.empty()) {
+      book_ = std::make_unique<Book>(checkpoints(0));
+      arbiter_.emplace(*this, o_.arbiter);
+    } else {
+      fetch();
+    }
+  }
 
   // What the arbiter calls.
   void message(std::uint64_t /*sequence*/, Bytes m, std::uint64_t came) {
+    if (wrong_ && !o_.pictures.empty()) {
+      return;  // the rest of what the old arbiter had. A picture will replace this book
+    }
     if (done_.empty() || done_.back() != came) {
       done_.push_back(came);
     }
-    if (!m.empty() && itch::decode(m.data(), m.size(), book_) == itch::DecodeStatus::ok) {
+    if (!book_) {
+      build(m.size() < 11 ? 0 : itch::load_be48(m.data() + 5));
+    }
+    if (!m.empty() && itch::decode(m.data(), m.size(), *book_) == itch::DecodeStatus::ok) {
       ++messages_;
     } else {
       ++unreadable_;
     }
   }
   void lost(std::uint64_t first, std::uint64_t n) {
+    wrong_ = true;
     std::fprintf(stderr, "itch-live: messages %llu to %llu are lost, the book is wrong from here on\n",
                  static_cast<ull>(first), static_cast<ull>(first + n - 1));
   }
-  void request(std::uint64_t first, std::uint16_t n) { lines_.ask(arbiter_.session(), first, n); }
+  void request(std::uint64_t first, std::uint16_t n) { lines_.ask(arbiter_->session(), first, n); }
 
   void packet(const Packet& p) {
-    arbiter_.packet(p.line, {p.data.data(), p.size}, p.at);
+    if (picture_) {
+      aside_.push_back({p.at, p.line, {p.data.begin(), p.data.begin() + p.size}});
+      return;
+    }
+    arbiter_->packet(p.line, {p.data.data(), p.size}, p.at);
     applied();
   }
   void tick() {
-    if (arbiter_.deadline() != Arbiter<Live>::kNever) {
-      arbiter_.poll(now_ns());
+    if (picture_) {
+      look_at_picture();
+      return;
+    }
+    if (arbiter_->deadline() != Arbiter<Live>::kNever) {
+      arbiter_->poll(now_ns());
       applied();
     }
+    if (wrong_ && !o_.pictures.empty()) {
+      // Everything up to the loss was right, so its checksums stay.
+      if (book_) {
+        checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());
+      }
+      book_.reset();
+      before_.add(arbiter_->stats());
+      arbiter_.reset();
+      ++again_;
+      fetch();
+    }
   }
-  [[nodiscard]] bool finished() const { return arbiter_.finished(); }
-  [[nodiscard]] bool hole() const { return arbiter_.deadline() != Arbiter<Live>::kNever; }
+  [[nodiscard]] bool finished() const { return arbiter_ && arbiter_->finished(); }
+  // Is there something to do soon, even if no packet comes?
+  [[nodiscard]] bool busy() const { return picture_ || arbiter_->deadline() != Arbiter<Live>::kNever; }
 
   int report() {
-    book_.finish();
-    const auto& b = book_.book();
+    if (!book_ && image_) {  // the session ended before anything new came
+      build(UINT64_MAX);
+    }
+    if (book_) {
+      book_->finish();
+      checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());
+    }
     std::printf("messages\t%llu\n", static_cast<ull>(messages_));
-    std::printf("end_live_orders\t%llu\n", static_cast<ull>(b.live_orders()));
-    std::printf("end_levels\t%llu\n", static_cast<ull>(b.level_count()));
-    for (const auto& s : book_.snapshots()) {
+    if (book_) {
+      std::printf("end_live_orders\t%llu\n", static_cast<ull>(book_->book().live_orders()));
+      std::printf("end_levels\t%llu\n", static_cast<ull>(book_->book().level_count()));
+    }
+    for (const auto& s : checkpoints_) {
       const std::uint64_t t = s.at_ns / 1'000'000'000U;
       std::printf("snap\t%02llu:%02llu:%02llu\t%llu\t%llu\t%llu\n", static_cast<ull>(t / 3600),
                   static_cast<ull>(t / 60 % 60), static_cast<ull>(t % 60), static_cast<ull>(s.checksum),
                   static_cast<ull>(s.live_orders), static_cast<ull>(s.levels));
     }
-    const ArbiterStats& s = arbiter_.stats();
+    ArbiterStats s = before_;
+    if (arbiter_) {
+      s.add(arbiter_->stats());
+    }
     std::fprintf(stderr,
                  "itch-live: %llu packets, %llu messages. First by line A %llu, by B %llu, by a repeat %llu\n"
                  "  holes %llu, requests %llu, messages held behind a hole %llu, lost %llu, malformed packets %llu\n",
@@ -149,13 +207,79 @@ class Live {
                  static_cast<ull>(s.malformed));
     std::fprintf(stderr, "  kernel to book, us a packet: p50 %.1f  p90 %.1f  p99 %.1f  p99.9 %.1f  max %.1f\n", us(0.5),
                  us(0.9), us(0.99), us(0.999), static_cast<double>(latency_.max()) / 1e3);
-    if (s.lost > 0) {
+    if (again_ > 0) {
+      std::fprintf(stderr, "  built the book again %llu times after a loss\n", static_cast<ull>(again_));
+    }
+    if (wrong_) {
       return 3;
     }
     return unreadable_ == 0 && finished() ? 0 : 2;
   }
 
  private:
+  struct Aside {
+    std::uint64_t at;
+    std::uint32_t line;
+    std::vector<std::uint8_t> data;
+  };
+
+  // ---- a picture of the day ----------------------------------------------------------------
+  void fetch() {
+    asked_at_ = now_ns();
+    again_at_ = 0;
+    picture_ = std::make_unique<PictureClient>(address(o_.pictures));
+  }
+  void look_at_picture() {
+    switch (picture_->read()) {
+      case PictureClient::State::coming: return;
+      case PictureClient::State::failed:
+        if (again_at_ == 0) {
+          std::fprintf(stderr, "itch-live: no picture: %s\n", picture_->why().c_str());
+          if (++failures_ == 5) {
+            throw std::runtime_error("five times without a picture, giving up");
+          }
+          again_at_ = now_ns() + (25'000'000U << failures_);  // 50 ms, and twice as long every time
+        } else if (now_ns() >= again_at_) {
+          fetch();
+        }
+        return;
+      case PictureClient::State::complete: break;
+    }
+    failures_ = 0;
+    image_ = std::move(picture_);
+    const std::size_t image_bytes = image_->bytes();
+    wrong_ = false;
+    const std::uint64_t came = now_ns();
+    ArbiterOptions a = o_.arbiter;
+    a.first = image_->next();
+    arbiter_.emplace(*this, a);
+    const std::size_t waiting = aside_.size();
+    for (const Aside& p : aside_) {
+      arbiter_->packet(p.line, p.data, p.at);
+    }
+    aside_ = {};
+    done_.clear();  // these packets waited for the picture and say nothing about the book's speed
+    std::fprintf(
+        stderr,
+        "itch-live: a picture up to message %llu, %.1f MB in %.0f ms. %zu packets had waited, and are in the book "
+        "after %.0f ms\n",
+        static_cast<ull>(a.first - 1), static_cast<double>(image_bytes) / 1e6,
+        static_cast<double>(came - asked_at_) / 1e6, waiting, static_cast<double>(now_ns() - asked_at_) / 1e6);
+  }
+  // Put the picture into a new book. This waits for the first live message, because only its time says which checksums
+  // of the day this book can still give: a picture has no time of its own.
+  void build(std::uint64_t first_time) {
+    book_ = std::make_unique<Book>(checkpoints(first_time));
+    if (image_) {
+      image_->each([&](Bytes m) {
+        if (itch::decode(m.data(), m.size(), *book_) != itch::DecodeStatus::ok) {
+          ++unreadable_;
+        }
+      });
+      image_.reset();
+    }
+  }
+
   // Every packet that brought something new counts once, from the kernel to the book, the time behind a hole included.
   void applied() {
     if (!done_.empty()) {
@@ -166,23 +290,36 @@ class Live {
       done_.clear();
     }
   }
-  static book::BuilderOptions snapshots(std::uint64_t every_min) {
+  [[nodiscard]] book::BuilderOptions checkpoints(std::uint64_t from) const {
     book::BuilderOptions o;
     constexpr std::uint64_t kMin = 60'000'000'000U;
-    for (std::uint64_t t = 210 * kMin; t <= 1230 * kMin; t += every_min * kMin) {
-      o.snapshot_times_ns.push_back(t);
+    for (std::uint64_t t = 210 * kMin; t <= 1230 * kMin; t += o_.every_min * kMin) {
+      if (t >= from) {
+        o.snapshot_times_ns.push_back(t);
+      }
     }
     return o;
   }
   [[nodiscard]] double us(double q) const { return static_cast<double>(latency_.quantile(q)) / 1e3; }
 
+  const Options& o_;
   Lines& lines_;
-  book::BookBuilder<book::FastBook> book_;
-  Arbiter<Live> arbiter_;
+  std::unique_ptr<Book> book_;              // none between a picture and the first message after it
+  std::optional<Arbiter<Live>> arbiter_;    // none while a picture is coming
+  std::unique_ptr<PictureClient> picture_;  // is coming
+  std::unique_ptr<PictureClient> image_;    // is here and not in a book yet
+  std::vector<Aside> aside_;
+  std::vector<book::Snapshot> checkpoints_;
+  ArbiterStats before_;
   bench::Histogram latency_;
   std::vector<std::uint64_t> done_;  // when the packets came whose messages are in the book now
   std::uint64_t messages_ = 0;
   std::uint64_t unreadable_ = 0;
+  std::uint64_t asked_at_ = 0;
+  std::uint64_t again_at_ = 0;  // when to ask for a picture again, 0 = none has failed
+  std::uint64_t again_ = 0;
+  int failures_ = 0;
+  bool wrong_ = false;  // messages are missing in the book
 };
 
 // Has nothing come for too long? And spin a while before going to sleep.
@@ -221,7 +358,7 @@ int one_thread(const Options& o) {
     if (lines.next(*p)) {
       live->packet(*p);
       patience.busy();
-    } else if (!patience.idle(lines, !live->hole())) {
+    } else if (!patience.idle(lines, !live->busy())) {
       std::fprintf(stderr, "itch-live: the feed is silent\n");
       break;
     }
@@ -255,21 +392,29 @@ int two_threads(const Options& o) {
     }
   });
   io::SpscBlockRing::Block b{};
-  while (!live->finished()) {
-    if (ring.try_read(b)) {
-      live->packet(*reinterpret_cast<const Packet*>(b.data));
+  const auto end = [&] {
+    stop.store(true, std::memory_order_relaxed);
+    while (ring.try_read(b)) {  // the receiver may be waiting for room
       ring.release_read();
-    } else if (silent.load(std::memory_order_acquire) && !ring.try_read(b)) {
-      std::fprintf(stderr, "itch-live: the feed is silent\n");
-      break;
     }
-    live->tick();
+    receiver.join();
+  };
+  try {
+    while (!live->finished()) {
+      if (ring.try_read(b)) {
+        live->packet(*reinterpret_cast<const Packet*>(b.data));
+        ring.release_read();
+      } else if (silent.load(std::memory_order_acquire) && !ring.try_read(b)) {
+        std::fprintf(stderr, "itch-live: the feed is silent\n");
+        break;
+      }
+      live->tick();
+    }
+  } catch (...) {  // nobody serves a picture. A thread that still runs would end the program without a word
+    end();
+    throw;
   }
-  stop.store(true, std::memory_order_relaxed);
-  while (ring.try_read(b)) {  // the receiver may be waiting for room
-    ring.release_read();
-  }
-  receiver.join();
+  end();
   return live->report();
 }
 
@@ -287,6 +432,8 @@ Options options(int argc, char** argv) {
       o.b = v;
     } else if (k == "--repeats") {
       o.repeats = v;
+    } else if (k == "--pictures") {
+      o.pictures = v;
     } else if (k == "--threads") {
       o.threads = static_cast<unsigned>(std::stoul(v));
     } else if (k == "--quiet") {

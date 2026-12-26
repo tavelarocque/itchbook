@@ -1,6 +1,6 @@
 # M13: the same book from a live feed
 
-*itchbook design document, milestone 13, 26 December 2026.*
+*itchbook design document, milestone 13, 26 December 2026. The picture of the day was added the same evening.*
 
 ## Why this milestone
 
@@ -34,11 +34,26 @@ When there is a hole the arbiter first waits a moment, because the other line is
 
 **One thread or two.** The simple program has one thread that receives and keeps the book. The other one has a thread that does nothing but empty the sockets into a ring, so that a slow moment of the book does not fill the kernel's buffer. Both are here, because which one is better is a question to measure.
 
+## Coming late, and starting again
+
+A receiver that starts ten minutes before the close has missed 399 million messages on 30 January 2020, and no repeat server gives that many again in time. The same is true after a loss that nobody can repeat. In both cases it needs a picture of the day as it is now, and the live messages from there on. NASDAQ has a service of its own for that, called [GLIMPSE](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQGlimpseSpecification.pdf), and `itch-send --pictures` does it the same way: over a TCP connection, in ITCH's own messages. First come the stocks with their trading states, then every order that is still there as an ordinary new order, and at the end a message 'G' with a number.
+
+**The number is the whole trick.** It says which live message is the first that is not in the picture. The receiver opens the live lines first and asks for the picture second. While the picture is on its way it only puts the packets aside. When it is there, a new arbiter starts at the number and gets everything that waited. It drops what is older than the number, because to it those messages are repeats, and if something is missing after it, it asks. No second kind of logic is needed. Whoever does it the other way round, first the picture and then the lines, has a hole between the two and does not know it.
+
+**The order of the orders matters.** A queue is a line of people, and a picture that lists them by number or by price loses who came first. The server writes the orders in the order in which they joined the book, so adding them one after the other gives every queue in the right order. An order that was replaced went to the back at that moment, so it stands where its last replacement put it. An order that was filled in part has only the shares that are left. NASDAQ's document does not say in which order GLIMPSE lists them, so with the real service this has to be asked first.
+
+**The feed must not stop for it.** Writing out a million orders takes tens of milliseconds, and the picture may not change in between. The server makes a copy of its own process with `fork()`. The copy sees the memory as it was at that moment, and the system copies a page only when one of the two writes to it. So the copy can take its time, and a slow client holds up nobody.
+
+**A picture has no time of its own.** The checksums that this project compares are taken at fixed times of the day. A book that starts with a picture cannot give those from before, and it must not pretend to. So the book is not built when the picture comes. It is built at the first live message after it, whose time says which checksums are still ahead.
+
+**After a loss for good** the receiver throws its book away and asks for a picture, instead of going on with a book that is wrong. The checksums from before the loss were right and stay. In the time between, there is no book. That is on purpose, because somebody who trades on it has to know.
+
 ## How it is checked
 
 1. **The arbiter twice.** `m13/ref/moldref.py` has a second one, written with dictionaries and sets. It runs in closed loop with a made-up sender, a network that loses, repeats, delays and damages packets, and a repeat server that is sometimes late or deaf. The fast one then gets the same packets at the same times and has to write the same log, line for line. What the log says is also compared with what was sent.
 2. **The whole way.** A real day goes through `itch-send`, real sockets and `itch-live`, with a bad network in between. The checksums of the whole market have to equal those of `itch-book`, which reads the file and was compared with an independent Python book in M2.
-3. **Planted bugs**, as always.
+3. **The picture twice.** `m13/ref/stateref.py` works it out a second time from Python's dictionaries, which remember the order in which things were put in, and the two have to be the same byte for byte. Then it logs in over TCP while the feed is running, and the picture has to be the one that belongs to its number. After that a receiver starts late with it, and another one loses messages for good and starts again. No checksum may differ from the file's.
+4. **Planted bugs**, as always.
 
 ## How fast does it have to be?
 
@@ -63,8 +78,11 @@ When there is a hole the arbiter first waits a moment, because the other line is
 | Made-up days over real sockets: five kinds of network, one of them multicast, then packets out of order and a receiver that starts late | the same as the Python book that read the file |
 | Two whole days with a bad network | the same as `itch-book` |
 | Nobody answers requests | the losses are counted and the program ends with code 3 |
-| The same made-up days with the address, undefined-behaviour and thread sanitizers | nothing reported |
-| Planted bugs | 40 of 40 caught. At first two in the sender were missed, and the late start and the packets out of order were added for them |
+| The same made-up days and the pictures with the address, undefined-behaviour and thread sanitizers | nothing reported. The thread sanitizer has to be told not to look for threads that never ended, because the copy of the sender has no reading thread and the tool takes that for one |
+| The picture against the slow one | 48 pictures from six made-up days and 8 over TCP while the feed ran, byte for byte. Also the one after 20 million messages of 30 December 2019, with 1,681,261 orders |
+| Receivers that start late with a picture, and receivers that lose messages for good some 17 times in a day | the book at the end and every checksum they give are the file's |
+| Pictures that are refused, cut off, without an end or without a number | thrown away, and the next one is used. After five in a row the program gives up and says so. With two threads it first died there without a word, because the receiving thread was still running. A slow run under the thread sanitizer showed it, and now there is a test for it |
+| Planted bugs | 67 of 67 caught, 27 of them in the picture. In the first version, without the picture, two in the sender were missed at first, and the late start and the packets out of order were added for them. In the picture it was a stock that is told twice, which the made-up days now have |
 
 **How long a packet takes** from the kernel to the book:
 
@@ -87,6 +105,21 @@ The milliseconds in the last column are the operating system, which takes the th
 | 500 us | 1,324 | 475 us | 0.9 ms |
 
 I had set half a millisecond by feeling. It makes one packet in a hundred a hundred times slower and saves nothing. The default is now 20 microseconds. On this machine the lines are a few microseconds apart. In a data centre the right number is a little more than the usual distance between them, and that has to be measured there.
+
+**Coming late on a real day.** 30 January 2020 at its real speed, over a good network. The receiver starts in the middle, gets a picture, and gives a checksum of the whole market every minute. All of them are the file's.
+
+| Start | Orders in the picture | Size | The feed stood still for | The picture is there after | It is in the book, with the packets that waited, after |
+|---|---|---|---|---|---|
+| 09:30:10, one thread | 973,681 | 41.0 MB | 6.7 ms | 85 ms | 155 ms |
+| 09:30:10, two threads | 973,681 | 41.0 MB | 8.7 ms | 91 ms | 161 ms |
+| 15:50:10, one thread | 1,859,004 | 75.9 MB | 47.0 ms | 262 ms | 575 ms |
+| 15:50:10, two threads | 1,859,099 | 75.9 MB | 64.3 ms | 381 ms | 845 ms |
+
+While the book is being built, more packets pile up in the sockets or the ring, and it takes up to another half a second to work them off. Then the receiver is level with the feed. In these four runs it did not need a single repeat.
+
+The other test is five and a half minutes around the open, in which now and then a packet is lost on both lines and the repeat server remembers nothing. With one thread there were 13 losses for good and 13 new books, with two threads 12 and 12. From asking for the picture to having it in the book took 35 to 97 ms before the open and 0.3 to 0.6 seconds after it. All five checksums, one a minute from 09:29 to 09:33, are the file's in both runs.
+
+Two things here would not do for a real exchange. The first is that `fork()` stops the feed for up to 64 milliseconds late in the day. It copies no orders, but it has to copy the table of all memory pages, and that table grows with the day. An exchange would let a second machine follow the feed and serve the pictures, and then the feed never stops. The second is that half a second without a book is long, and nearly all of it goes into a million orders of stocks where nothing was lost.
 
 **How fast does it have to be?** Three of my four statements were wrong.
 
@@ -111,4 +144,4 @@ So the speed of M3 has a point of return. From 315 to 92 nanoseconds the wait at
 
 **What this leaves out.** Every message costs the same here. In life a few cost ten times as much, because the memory they need is far away (M3: 54 nanoseconds in the median, 517 at the 99th percentile). The stamps are the exchange's. Messages travel in packets, and all messages of a packet arrive together, so the real queue behind a socket is made of packets and not of single messages. The file does not say where the packets were cut.
 
-**What is still missing for a real feed.** A book that starts in the middle of the day needs a snapshot first. NASDAQ has a service for that, called GLIMPSE. Without it, whoever comes late or loses a message for good has to start again from the first message of the day. The session on the socket is not checked against anything but itself. And everything here ran on one machine, so nothing is known about a real network card.
+**What is still missing for a real feed.** The session on the socket is not checked against anything but itself. After a loss for good the whole market is built again, although the message that is missing belonged to a single stock. One could go on with all others, but nobody knows which stock it was. The client of the picture sends no heartbeats, which a server may ask for if the picture takes longer than some seconds. And everything here ran on one machine, so nothing is known about a real network card.

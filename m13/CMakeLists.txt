@@ -25,7 +25,7 @@ add_executable(mold-replay mold_replay.cpp)
 target_include_directories(mold-replay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 itchbook_set_warnings(mold-replay)
 
-foreach(t itch-send itch-live itch-burst)
+foreach(t itch-send itch-live itch-burst itch-state)
   string(REPLACE "-" "_" src ${t})
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${src}.cpp)
     add_executable(${t} ${src}.cpp ${ROOT}/src/source.cpp ${ROOT}/src/fast_book.cpp ${ROOT}/src/reference_book.cpp)
