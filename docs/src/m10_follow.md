@@ -163,24 +163,24 @@ With the steps that M11 uses, W follow after one millisecond is -0.007 [-0.011, 
 
 *Added on 25 December 2026. The reason is in M9's document. These numbers replace all earlier ones.*
 
-The neighbour of a withdrawn order was compared with an order picked at random in a book of the same kind. But it stands in a queue that a light order has just left, and such queues are deeper than others that look the same. In made-up markets where nobody knows anything and fills lose money, W follow after a millisecond was therefore between 0.021 and 0.029. It should be zero. That is more than the size this study called important, and it hid a loss.
+The neighbour of a withdrawn order was compared with an order picked at random in a book of the same kind. But it stands in a queue that a light order has just left, and not every queue has one. Now neighbours are compared with neighbours: the recorder also picks a neighbour for each ordinary order (`--pairs`), and it is used if that ordinary order is light. On the eight old days, with the clocks of M11:
 
-Now neighbours are compared with neighbours. The recorder also picks a neighbour for each ordinary order (`--pairs`), and it is used if that ordinary order is light. In the same markets W follow is then between -0.007 and 0.002, and between -0.012 and 0.0005 under the lock rules. On the eight old days, with the clocks of M11:
-
-| Eight days | Second correction | Like with like |
+| Eight days | Second correction | Now |
 |---|---|---|
-| **W follow, 1 ms** | -0.006 [-0.011, -0.002] | **-0.016 [-0.023, -0.010]** |
-| the same under the lock rules | -0.002 [-0.007, 0.003] | -0.008 [-0.014, -0.002] |
-| W follow, no delay | | -0.018 [-0.026, -0.011] |
-| W follow, 0.1 s | | -0.014 [-0.019, -0.008] |
-| W follow, 1 s | | -0.009 [-0.014, -0.005] |
-| W own, no delay | -0.014 [-0.019, -0.008] | -0.018 [-0.022, -0.014] |
+| **W follow, 1 ms** | -0.006 [-0.011, -0.002] | **-0.011 [-0.016, -0.006]** |
+| the same under the lock rules | -0.002 [-0.007, 0.003] | -0.005 [-0.011, 0.001] |
+| W follow, no delay | | -0.012 [-0.017, -0.007] |
+| W follow, 0.1 s | | -0.008 [-0.013, -0.004] |
+| W follow, 1 s | | -0.006 [-0.008, -0.004] |
+| W own, no delay | -0.014 [-0.019, -0.008] | -0.016 [-0.020, -0.012] |
 
-**What changes.** The text above says that the news is worth a third of the size that matters, and that the answer is firm. Neither holds. Another place in the same queue is about as much worse as the place that was given up. A millisecond costs a tenth of that, and half of it is still there after a second. The interval reaches past 0.02.
+**What changes.** The number is about half of the 0.02 set beforehand as the size that matters, and not a third. And it may not be news at all. In a made-up market where owners leave at random and trades come in runs on one side, W follow is -0.012, as large as here (`m11/results/random_markets.tsv`).
 
-**What stands.** The news belongs to the queue and not to the place. And there is a quiet, light withdrawal every two seconds on each side, so whoever follows each of them hardly ever stands in a queue. What that costs is not measured here.
+**What stands.** It is still below the size that matters, also at the end of its interval, and under the lock rules it cannot be told from zero. There is a quiet, light withdrawal every two seconds on each side, so whoever follows each of them hardly ever stands in a queue. So nothing here speaks for following. But "do not follow" is not a firm finding either: what it costs to lose the place again and again was not measured.
 
-**What is open.** Under the lock rules the number is half as large, and there the made-up markets are off by up to 0.012 in the same direction. So whether following pays is not answered by this study, in either direction. That is why M11 reports W follow and makes no claim about it.
+**What has to be taken back.** That "the news belongs to the queue and not to the place", and that this passes a test for M9. In a market of chance both numbers can come from the way trades cluster.
+
+M11 reports W follow and makes no claim about it.
 
 ## Which data
 

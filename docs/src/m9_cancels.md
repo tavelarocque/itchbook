@@ -211,24 +211,26 @@ W should be zero in a market without knowledge. The placebo above checks that or
 
 **What it still does not say.** The new steps are five coarse facts about the book. Owners may have used finer facts that everybody can see, and others may leave because the owner left. W says that the place is worse than places that look the same, and not that the owner knew it.
 
-## Third correction: like with like
+## Third correction: the pattern is there, and chance can make one like it
 
-*Added on 25 December 2026, after a review of M11's third draft. These numbers replace all earlier ones.*
+*Added on 25 December 2026, after two more reviews of M11's plan. These numbers replace all earlier ones.*
 
-One unfairness was left. A withdrawn order had to be light, less than a quarter of its queue, and to have somebody behind it. The ordinary order it was compared with did not have to be either. So the withdrawn ones stood in deeper queues, even within the same step of size. And the made-up markets of the second correction could not show it well, because an order that fills earns money there, and in life it loses.
+**The comparison was still unfair.** A withdrawn order had to be light, less than a quarter of its queue, and to have somebody behind it. The ordinary order it was compared with did not have to be either. Now it does. A first version of this repair also described the ordinary order's book as if that order had left. It had not, and its shares still held the price, so W came out too low by 0.01 in a market of pure chance. That version is in the history (commit 38d53fc) and its numbers are not to be used. Now every book is described as it stands.
 
-So four more markets were made in which fills lose, by more than in life. With this study's first comparison W was between 0.004 and 0.016 in them, on the good side, although nobody knows anything, and the steps of the second correction did no better. Now an ordinary order is looked at as if it had been withdrawn too: it has to be light, with somebody behind it, and the book is the one without it. W is then within 0.0025 of zero in the four markets, with errors of 0.003 to 0.005, and between -0.002 and 0.005 in the five where fills earn (`m11/results/random_markets.tsv`).
-
-| Eight days, with the clocks of M11 | Second correction | Like with like |
+| Eight days, with the clocks of M11 | Second correction | Now |
 |---|---|---|
-| **W, quiet and light** | -0.014 [-0.019, -0.008] | **-0.018 [-0.022, -0.014]** |
-| the same under the lock rules | -0.008 [-0.013, -0.002] | -0.011 [-0.015, -0.007] |
+| **W, quiet and light** | -0.014 [-0.019, -0.008] | **-0.016 [-0.020, -0.012]** |
+| the same under the lock rules | -0.008 [-0.013, -0.002] | -0.008 [-0.012, -0.004] |
 
-**What it means.** The finding gets a little larger, and it is below zero on all eight days under both rules. It is now close to the 0.02 set beforehand as the size that matters, and the interval reaches past it. Without the rebate it is -0.026.
+W is below zero on all eight days under both rules. Six versions of the comparison were run on these days, and W was between -0.018 and -0.014 in all of them.
 
-**Where it comes from.** Places that owners give up fill more often, by 5 shares in 100 [4.4, 5.7], and a fill loses money. That is most of W. A filled share by itself does worse by 0.008 ticks under the checked rules and better by 0.009 under the lock rules. So owners leave places that are about to be hit more often than they look. It cannot be said that the hits are worse ones.
+**But W is not zero in every market without knowledge.** Ten made-up markets were tried in the end, and in eight of them W is within about 0.005 of zero (`m11/results/random_markets.tsv`). In one where young orders leave more often it is -0.006. And in one where owners leave completely at random, but trades come in runs on one side, it is **-0.013**. Trades do come in runs in real markets. So a number of this size can arise without any owner looking at anything.
 
-In the four index funds W is -0.036, and in the other stocks -0.010. Under the lock rules it is -0.013 and -0.009.
+**What has to be taken back.** The text above says that owners see something that the public book does not show, or that they do a little better than the book. This study cannot say that. It shows a pattern: after a quiet withdrawal the place is worse than places that look the same in five coarse facts. The pattern may come from what owners know, from public facts that the five leave out, or from the way trades cluster.
+
+**Where the number comes from.** Places that owners give up fill more often, by 5 shares in 100 [4.0, 5.3], and a fill loses money. That is most of W. A filled share by itself does worse by 0.004 ticks under the checked rules, with an interval that includes zero, and better by 0.015 under the lock rules.
+
+In the four index funds W is -0.035, and in the other stocks -0.008. Under the lock rules it is -0.011 and -0.006.
 
 ## Three questions asked afterwards
 
@@ -250,7 +252,7 @@ The eight old days, as in M7 and M8. The recorder was run on one stock of 30 Dec
 - **A slow reference** finds the withdrawals, the ordinary moments, the state of the book and the fills again, from the raw messages and plain lists. It agrees on the synthetic days, and on all 182,182 ghosts of SBUX on 30 December 2019, a run made before the second ghost was added.
 - **The analysis** is checked against a plain version that handles one place at a time, and on synthetic days where owners know a planted amount, and none. In those days withdrawals happen mostly when the queue is short, so an unmatched comparison finds a large false effect and the matched one must not.
 - **A rebuild of the main numbers**, written from this document with data frames instead of the analysis code. It agrees on every day to six decimals.
-- **Planted bugs.** 62 deliberate errors, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
+- **Planted bugs.** 66 deliberate errors, four of them for the neighbours of ordinary orders, all of them caught. Three were missed at first, and each showed a gap in the tests that is now closed.
 
 ## Limits
 
