@@ -64,7 +64,7 @@ def result(day: Day, sim: Sim, end: int = END) -> dict[str, float]:
         "ticks": float((m[ok] * n[ok]).sum()),
         "swept": float(n[swept].sum()),
         "early": float(n[f["ahead"] > 0].sum()),
-        "queue": float(rested.mean()) if len(rested) else np.nan,
+        "mean_ahead": float(rested.mean()) if len(rested) else np.nan,
         "position": sim.position,
         "dollars": sim.cash + sim.position * mark / 10_000 + rebate / 100 * n.sum(),
     }
