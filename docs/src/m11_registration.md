@@ -213,7 +213,7 @@ The order in which this study, M6 and the study of volatility run does not matte
 
 ## Appendix: the exact rules
 
-Twice a second program was written from a draft of this document alone, by a language model that had not been shown the code. The second time, four readings of the text that differed from the code explained every difference between the two on made-up days, to the last digit. These lines close them. They describe what the code does.
+Three times a second program was written from a draft of this document alone, by a language model that had not been shown the code. The third time, from the fourth draft, it agreed with the code on every number on made-up days. Since then only the description of an ordinary order's book has changed. These lines close what the first two had left open. They describe what the code does.
 
 **Messages.** They are read in the order of the file. A replace always goes to the back of the queue at its price. A replace to zero shares is a withdrawal. A crossed or locked book is kept as it is.
 
