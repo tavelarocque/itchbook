@@ -62,7 +62,7 @@ def main() -> int:
         file, stocks = a.data / FILES[day], ["--symbols", SYMBOLS]
         late = {k: ["--offset-ms", v] if not a.round else [] for k, v in CLOCKS.items()}
         call(a.build / "m8" / "itch-place", *stocks, *late["places"], "--out", places, "--day", day, file)
-        only = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4]
+        only = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4, "--pairs", 1]
         call(a.build / "m9" / "itch-cancels", *stocks, *late["cancels"], *only, "--out", cancels / day, file)
         print(f"{day}: recorded", flush=True)
 

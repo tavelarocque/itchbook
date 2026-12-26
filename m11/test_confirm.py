@@ -56,7 +56,7 @@ ALONE = [[0], [1], [2], [3], [4]]  # five days, each a run of its own
 def days_of(**over) -> list[dict[str, float]]:
     """Five days on which every claim is clearly true, with some numbers replaced."""
     noise = [0.001, -0.001, 0.0005, -0.0005, 0.0]
-    base = {"A_back": 0.0, "A_front": 0.0, "W_own": -0.013, "W_follow": -0.008}
+    base = {"A_back": 0.0, "W_own": -0.013}
     out = []
     for i, e in enumerate(noise):
         day = {f"{rule}:{k}": v + e for rule in confirm.RULES for k, v in base.items()}
@@ -64,29 +64,24 @@ def days_of(**over) -> list[dict[str, float]]:
     return out
 
 
-def said(days) -> dict[str, tuple[str, str]]:
-    return {r["claim"].key: (r["verdict"], r["size"]) for r in confirm.verdicts(days, ALONE)}
+def said(days) -> dict[str, str]:
+    return {r["claim"].key: r["verdict"] for r in confirm.verdicts(days, ALONE)}
 
 
 def test_every_verdict_can_happen():
-    assert said(days_of()) == {
-        "A_back": ("confirmed", ""), "A_front": ("confirmed", ""),
-        "W_own": ("confirmed", "smaller than 0.02"), "W_follow": ("confirmed", ""),
-    }  # fmt: skip
+    assert said(days_of()) == dict.fromkeys(("A_back", "W_own"), "confirmed")
     # The lock rules point the other way.
     v = said(days_of(lock__W_own=[0.01, -0.01, 0.0, 0.002, -0.001]))
-    assert v["W_own"][0] == "depends on the disputed fills"
-    assert v["W_follow"][0] == "confirmed"
-    # The wrong side of the bound, and a number as large as the size that matters.
-    v = said(days_of(checked__A_front=[-0.03] * 4 + [-0.028], checked__W_own=[-0.03, -0.031, -0.029, -0.03, -0.028]))
-    assert v["A_front"][0] == "not shown"
-    assert v["W_own"] == ("confirmed", "may be 0.02 or more")
-    # Three runs with a number, under either rule: no test, and Holm still counts four.
+    assert v["W_own"] == "depends on the disputed fills"
+    assert v["A_back"] == "confirmed"
+    # The wrong side of the bound.
+    assert said(days_of(checked__A_back=[-0.03] * 4 + [-0.028]))["A_back"] == "not shown"
+    # Three runs with a number, under either rule: no test, and Holm still counts two.
     for rule in confirm.RULES:
         v = confirm.verdicts(days_of(**{f"{rule}__A_back": [0.0, 0.001, math.nan, math.nan, 0.0]}), ALONE)
         assert v[0]["verdict"] == "no test"
         assert min(r["holm"]["both"] for r in v) == pytest.approx(
-            4 * min(max(r[rule]["p"] for rule in confirm.RULES) for r in v)
+            2 * min(max(r[rule]["p"] for rule in confirm.RULES) for r in v)
         )
 
 
@@ -118,12 +113,12 @@ def test_holm_can_stop_a_claim_that_would_pass_alone():
     weak = [-0.002, -0.0125, -0.006, -0.002, -0.004]
     c = next(c for c in confirm.CLAIMS if c.key == "W_own")
     assert 0.025 < confirm.p_value(weak, c) < 0.05
-    assert said(days_of(checked__W_own=weak))["W_own"][0] == "confirmed"  # the last of the four needs only 0.05
+    assert said(days_of(checked__W_own=weak))["W_own"] == "confirmed"  # the last of the two needs only 0.05
     both = said(days_of(checked__W_own=weak, checked__A_back=[-0.02 - x for x in weak]))
-    assert both["W_own"][0] == both["A_back"][0] == "not shown"
+    assert both["W_own"] == both["A_back"] == "not shown"
     # The larger p of the two rules is what Holm sees.
     both = said(days_of(lock__W_own=weak, lock__A_back=[-0.02 - x for x in weak]))
-    assert both["W_own"][0] == both["A_back"][0] == "depends on the disputed fills"
+    assert both["W_own"] == both["A_back"] == "depends on the disputed fills"
 
 
 def test_a_day_needs_five_stocks():
@@ -162,11 +157,49 @@ def test_the_steps_of_the_book():
     usual = [book(0, q, opposite=q) for q in sizes for _ in range(25)]
     assert steps(usual) == 4
     assert steps(usual + [book(0, 10**6, opposite=10**6, how=1)] * 500) == 4
+    # A cut between two values lies halfway in shares and in changes, not in their logarithms: 250 shares, 1 change.
+    usual = [book(0, q, opposite=q) for q in (100, 100, 400, 400)]
+    assert steps([*usual, book(0, 225, opposite=225, how=1)]) == 3
+    assert steps([*usual, book(0, 251, opposite=251, how=1)]) == 2
+    usual = [book(0, 100, busy=b) for b in (0, 0, 5, 5)]
+    assert steps([*usual, book(0, 100, busy=1, how=1), book(0, 100, busy=2, how=1)]) == 4
     # Share of both queues: an exact fifth goes up.
     assert steps([book(0, 200, 800), book(0, 200, 801)]) == 2
     assert steps([book(0, 200, 800), book(0, 200, 799)]) == 1
     # Time since the last change.
     assert steps([book(0, 100, quiet=q) for q in (10**7 - 1, 10**7, 10**8 - 1, 10**8, 10**9)]) == 4
+
+
+def test_ordinary_orders_pass_the_same_conditions(monkeypatch):
+    #        light, one behind   exactly a quarter   last in its queue   a withdrawal is left alone
+    raw = {
+        "how": np.array([0, 0, 0, 1]),
+        "size": np.array([99, 100, 99, 100]),
+        "level": np.array([400, 400, 400, 400]),
+        "ahead": np.array([300, 0, 301, 300]),
+        "ts": np.zeros(4, int),
+    }
+    monkeypatch.setattr(confirm, "keep", lambda path: raw)
+    t = confirm.as_if_withdrawn(Path("x"), neighbours=False)
+    assert t["how"].tolist() == [0, confirm.NOT_USED, confirm.NOT_USED, 1]
+    assert t["level"][[0, 3]].tolist() == [301, 400]
+    assert raw["level"].tolist() == [400] * 4  # the table that was read is used again
+    # A neighbour behind the order that is thought away, one ahead of it, and one of an order that is not light.
+    raw = {
+        "how": np.array([0, 4, 0, 4, 0, 4, 3]),
+        "size": np.array([50, 80, 50, 80, 100, 80, 1]),
+        "level": np.array([400] * 7),
+        "ahead": np.array([100, 150, 100, 0, 0, 100, 7]),
+        "ts": np.zeros(7, int),
+    }
+    t = confirm.as_if_withdrawn(Path("x"), neighbours=True)
+    no = confirm.NOT_USED
+    assert t["how"].tolist() == [no, 0, no, 0, no, no, 3]
+    assert t["level"][[1, 3, 6]].tolist() == [350, 350, 400]
+    assert t["ahead"][[1, 3, 6]].tolist() == [100, 0, 7]
+    raw["how"][0] = 1
+    with pytest.raises(SystemExit, match="without its ordinary order"):
+        confirm.as_if_withdrawn(Path("x"), neighbours=True)
 
 
 def test_the_reference_uses_the_same_words():
@@ -219,9 +252,24 @@ def synthetic(d: Path, days: list[str]) -> list[str]:
             for n, r in enumerate(rows):
                 if n % 3 == 0 and r[at["how"]] in "01":  # an ordinary order that stands last has itself behind it
                     r[at["ahead"]] = str(int(r[at["level"]]) - int(r[at["size"]]))
+            # Every ordinary order gets a neighbour in the next row, somewhere in the same queue.
+            new_row, twice = {}, []
+            for n, r in enumerate(rows):
+                new_row[n] = len(twice)
+                twice.append(r)
+                if r[at["how"]] == "0":
+                    size = random.randint(1, 200)
+                    near = {"how": 4, "size": size, "ahead": random.choice([0, random.randint(0, int(r[at["level"]]))])}
+                    twice.append([str(near.get(k, x)) for k, x in zip(head, r, strict=True)])
+            rows[:] = twice
             stock = [r[at["locate"]] for r in rows]
+            ordinary = {n for n, r in enumerate(rows) if r[at["how"]] == "0"}
         with changed(one / f"{places.DAY}.fills.tsv.gz") as (head, rows):
             row, rules = head.index("row"), head.index("rules")
+            for r in list(rows):
+                r[row] = str(n := new_row[int(r[row])])
+                if n in ordinary and random.random() < 0.7:  # the neighbour fills with it, or not
+                    rows.append([str(n + 1) if j == row else x for j, x in enumerate(r)])
             gone = [
                 r[rules] == "2" and (n % 3 == 0 or (i == 1 and stock[int(r[row])] == "2")) for n, r in enumerate(rows)
             ]
@@ -232,35 +280,10 @@ def synthetic(d: Path, days: list[str]) -> list[str]:
     return [*these, "--least-stocks", "1", "--least-runs", "2"]
 
 
-def test_both_versions_agree_on_messy_days(tmp_path):
-    random.seed(1)
-    these = synthetic(tmp_path, ["20200101", "20200102", "20260101"])
-    out = tmp_path / "results.tsv"
-
-    def python(script, *args):
-        cmd = [sys.executable, "-B", HERE / script, *these, *args]
-        return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, check=False)
-
-    first = python("confirm.py", "--tsv", out, "--quiet")
-    assert first.returncode == 0, first.stderr
-    assert first.stdout == ""
-    lines = [x.split("\t") for x in out.read_text().splitlines()]
-    assert len(lines) == 9
-    assert all(x not in ("nan", "") for row in lines[1:] for x in row[2:6])
-    assert {row[-1] for row in lines[5:]} == {"2/1/2"}  # BBB has no lock fills on the second day
-    second = python("ref/confirmref.py", "--against", out)
-    assert second.returncode == 0, second.stdout + second.stderr
-    # And it notices a number that is off by a thousandth of a tick, and another count of stocks.
-    for column, wrong in ((9, f"{float(lines[7][9]) + 0.001:.6f}"), (12, "1/2/2")):
-        bad = [list(x) for x in lines]
-        bad[7][column] = wrong
-        out.write_text("\n".join("\t".join(x) for x in bad) + "\n")
-        assert python("ref/confirmref.py", "--against", out).returncode == 1
-
-
 def test_the_random_markets_are_made_by_m6s_generator():
     markets = load("m11_markets", HERE / "random_markets.py")
     slow = load("m6_synth", markets.SYNTH)
+    assert markets.MARKETS["lose_young"] != markets.MARKETS["lose_best"]
     fast = markets.market("young")["stream"](15_000, 5, seconds=2000)
     assert fast == slow.stream(15_000, 5, seconds=2000)
     others = {name: markets.market(name)["stream"](15_000, 5, seconds=2000) for name in markets.MARKETS}
@@ -281,6 +304,8 @@ class Repo:
         self.save("the plan")
         self.commit = self.git("rev-parse", "HEAD").strip()
         self.git("tag", run.TAG)
+        self.git("init", "-q", "--bare", d / "server")
+        self.git("remote", "add", "origin", d / "server")
         self.m6, self.m11 = d / "m6", d / "m11"
         self.m6.mkdir()
         self.m11.mkdir()
@@ -309,7 +334,7 @@ class Repo:
             verdict = {d: "drop" if d in drop else "keep" for d in its}
             shown = days if days and part == "m6" else its
             rows = [["day", "sha256", "verdict"], *([d, "aa", verdict[d]] for d in shown)]
-            text = "# x\n" + "\n".join("\t".join(r) for r in rows) + "\n"
+            text = "# registered at https://osf.io/abcde\n" + "\n".join("\t".join(r) for r in rows) + "\n"
             (self.d / "repo" / part / "manifest.tsv").write_text(text)
             for d in its:
                 f = {"sha256": "aa", "verdict": verdict[d]} | (check or {})
@@ -323,6 +348,10 @@ class Repo:
     def save(self, text: str) -> None:
         self.git("add", "-A")
         self.git("commit", "--allow-empty", "-qm", text)
+
+    def push(self, text: str) -> None:
+        self.save(text)
+        self.git("push", "-q", "origin", "HEAD:refs/heads/main")
 
     def do(self, *args) -> str:
         where = ["--m6-work", self.m6, "--cuts", self.m11, "--work", self.d / "work"]
@@ -346,6 +375,8 @@ def test_an_honest_run(repo):
     assert "stopped" not in repo.start()
     assert "commit and push" in repo.do("run")
     repo.save("started")
+    assert "push the commit" in repo.do("run")
+    repo.push("started")
     assert "MATCH" in repo.do("run")
     runs = (
         "20210713/20210813/20251208,20251209,20251210,20251211,20251212,20251216,20251217,20251218/20260515,20260518/"
@@ -365,12 +396,17 @@ def test_an_honest_run(repo):
 
 def test_an_attempt_that_broke_needs_a_reason(repo):
     repo.start()
-    repo.save("started")
+    why = repo.d / "repo" / run.OUT / "again.txt"
+    why.write_text("just in case\n")
+    repo.push("a reason before there is one")
+    assert "0 attempts were made" in repo.do("run")
+    why.unlink()
+    repo.push("started")
     repo.breaks = True
     assert "something failed" in repo.do("run")
     repo.breaks = False
     assert "1 attempts were made" in repo.do("run")
-    why = repo.d / "repo" / run.OUT / "again.txt"
+    assert "1 attempts were made" in repo.do("run", "--work", repo.d / "another")
     why.write_text("the disk was full\n")
     assert "commit it" in repo.do("run")
     repo.save("why")
@@ -386,6 +422,8 @@ def test_start_refuses(repo):
     assert "full hash" in repo.do("start", "--registered", url, "--commit", "0" * 40)
     head = repo.git("rev-parse", "HEAD").strip()
     assert "the tag" in repo.do("start", "--registered", url, "--commit", head)
+    other = "https://osf.io/edcba"
+    assert "another registration" in repo.do("start", "--registered", other, "--commit", repo.commit)
     repo.save("later")
     for commit in (head, repo.git("rev-parse", "HEAD").strip()):  # the plan would be as old as the days, or younger
         repo.git("tag", "-f", run.TAG, commit)
@@ -475,6 +513,15 @@ def test_the_eight_days_are_checked_by_m6s_code(repo, monkeypatch):
     assert len(new[0]) == 6 and "META" in new[1] and new[3] == ["20260612=keep:why"] and old[3] == []
     table = run.read_table(repo.d / "repo" / "m11" / "manifest.tsv")
     assert [r["day"] for r in table] == list(run.FILES)
+    # The cut that was checked is the one that is read.
+    for r in table:
+        (repo.m11 / f"check_{r['day']}.json").write_text(json.dumps({k: r[k] for k in ("sha256", "verdict")}))
+    repo.save("checked")
+    a = SimpleNamespace(m6_work=repo.m6, cuts=repo.m11)
+    assert len(repo.module.kept_days(a)) == 13
+    (repo.m11 / "slice_20251209.itch").write_text("something else")
+    with pytest.raises(SystemExit, match="20251209: this is not the cut"):
+        repo.module.kept_days(a)
     assert "have been checked" in repo.do("check", *closes)
     (repo.d / "repo" / "m11" / "manifest.tsv").unlink()
     known.write_text("day\tfile\tsha256\n07132021\tS071321-v50.txt.gz\tanother\n")
@@ -490,9 +537,27 @@ def test_the_eight_days_are_checked_by_m6s_code(repo, monkeypatch):
     assert asked == [(run.FILES, repo.m11, "https://osf.io/abcde")]
 
 
+def test_a_hash_means_what_it_was_made_from(repo):
+    code = repo.git("show", f"{repo.commit}:m11/registered_run.py")
+    (repo.d / "repo" / "m11" / "confirm.py").write_text("other rules")
+    repo.save("other rules")
+    repo.git("replace", repo.commit, "HEAD")
+    assert "confirm.py" not in repo.module.git("ls-tree", "-r", "--name-only", repo.commit).stdout
+    assert repo.module.git("show", f"{repo.commit}:m11/registered_run.py").stdout == code
+
+
+def test_the_shell_cannot_change_the_build(repo, monkeypatch):
+    monkeypatch.setenv("CXXFLAGS", "-O0")
+    monkeypatch.setenv("PYTHONPATH", "/elsewhere")
+    monkeypatch.setenv("CXX", "c++")
+    seen = repo.module.call("env", at=repo.d, what="env")
+    assert "CXX=c++" in seen
+    assert "CXXFLAGS" not in seen and "PYTHONPATH" not in seen
+
+
 def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
     repo.start()
-    repo.save("started")
+    repo.push("started")
     cut = repo.m11 / f"slice_{run.DAYS[0]}.itch"
     cut.write_text("another day")
     assert "written down at the start" in repo.do("run")
@@ -505,18 +570,32 @@ def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
 def test_a_repair_stands_beside_the_first_results(repo):
     assert "needs the first results" in repo.start("--repair", 1)
     repo.start()
-    repo.save("started")
+    repo.push("started")
     repo.do("run")
     repo.save("results")
     (repo.d / "repo" / "fix.txt").write_text("x")
     repo.save("a fix")
     repo.commit = repo.git("rev-parse", "HEAD").strip()
     assert "stopped" not in repo.start("--repair", 1)
-    repo.save("started again")
+    repo.push("started again")
     assert "MATCH" in repo.do("run", "--repair", 1)
     out = repo.d / "repo" / run.OUT
     assert (out / "results.tsv").exists()
     assert (out / "repair_1" / "results.tsv").exists()
+
+
+def test_a_repair_when_the_first_run_never_ended(repo):
+    repo.start()
+    repo.push("started")
+    repo.breaks = True
+    repo.do("run")
+    assert "why there are none" in repo.start("--repair", 1)
+    (repo.d / "repo" / run.OUT / "again.txt").write_text("the two versions disagreed\n")
+    repo.save("why")
+    assert "stopped" not in repo.start("--repair", 1)
+    repo.push("started again")
+    repo.breaks = False
+    assert "MATCH" in repo.do("run", "--repair", 1)
 
 
 def test_a_rehearsal_stays_away_from_the_new_days(repo):
@@ -532,3 +611,33 @@ def test_a_rehearsal_stays_away_from_the_new_days(repo):
     (new / f"slice_{run.DAYS[2]}.itch").unlink()
     assert "MATCH" in repo.do("rehearse", "--work", repo.d / "elsewhere")
     assert not (repo.d / "repo" / run.OUT).exists()
+
+
+# ---- last, because it is slow -------------------------------------------------------------------
+def test_both_versions_agree_on_messy_days(tmp_path):
+    random.seed(1)
+    these = synthetic(tmp_path, ["20200101", "20200102", "20260101"])
+    out = tmp_path / "results.tsv"
+
+    def python(script, *args):
+        cmd = [sys.executable, "-B", HERE / script, *these, *args]
+        return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, check=False)
+
+    first = python("confirm.py", "--tsv", out, "--quiet")
+    assert first.returncode == 0, first.stderr
+    assert first.stdout == ""
+    lines = [x.split("\t") for x in out.read_text().splitlines()]
+    assert [row[0] for row in lines[1::2]] == confirm.NUMBERS
+    assert all(x not in ("nan", "") for n, row in enumerate(lines[1:]) for x in row[2 : 6 if n < 4 else 5])
+    assert {row[-1] for row in lines[3:] if row[0] != "A_front"} == {"2/1/2"}  # BBB has no lock fills on day two
+    second = python("ref/confirmref.py", "--against", out)
+    assert second.returncode == 0, second.stdout + second.stderr
+    # And it notices a number that is off by a thousandth of a tick, in a claim or in what is only reported, another
+    # verdict, another count of stocks, and a row that is not there.
+    spots = [(3, 2), (4, 4), (4, 5), (3, 6), (3, 8), (20, 10)]
+    off = [(row, k, f"{float(lines[row][k]) + 0.001:.6f}") for row, k in spots]
+    for row, column, wrong in [*off, (3, 7, "no such words"), (3, 11, "1/2/2"), (20, 0, "")]:
+        bad = [list(x) for x in lines]
+        bad[row][column] = wrong
+        out.write_text("\n".join("\t".join(x) for x in bad) + "\n")
+        assert python("ref/confirmref.py", "--against", out).returncode == 1

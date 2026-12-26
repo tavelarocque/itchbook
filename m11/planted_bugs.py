@@ -21,9 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 BUGS = [
     ("confirm.py", "front and back are swapped", 'FRONT, BACK = "p0", "p4"', 'FRONT, BACK = "p4", "p0"'),
     ("confirm.py", "the bound of A is zero at the back", 'Claim("A_back", -SMALL, 1', 'Claim("A_back", 0.0, 1'),
-    ("confirm.py", "the bound of A has the wrong sign", 'Claim("A_front", -SMALL, 1', 'Claim("A_front", SMALL, 1'),
+    ("confirm.py", "the bound of A has the wrong sign", 'Claim("A_back", -SMALL, 1', 'Claim("A_back", SMALL, 1'),
+    ("confirm.py", "the rebate is added again", 'got["W_x"] - rebate * got["fill_x"]', 'got["W_x"] + rebate * got["fill_x"]'),
+    ("confirm.py", "every stock has the same rebate", 'rebates["nasdaq" if nasdaq[symbol] else "other"]', 'rebates["nasdaq"]'),
+    ("confirm.py", "reported numbers are those of single days", "            means = run_means(x, runs)\n            middle", "            means = x\n            middle"),
+    ("confirm.py", "reported numbers look like claims", '"", "", "not tested"', '"", "", "confirmed"'),
     ("confirm.py", "W is tested in the wrong direction", 'Claim("W_own", 0.0, -1', 'Claim("W_own", 0.0, 1'),
-    ("confirm.py", "the follower is tested against zero", 'Claim("W_follow", -SMALL, 1', 'Claim("W_follow", 0.0, -1'),
     ("confirm.py", "the follower's delay is forgotten", '("W_follow", 3, m9.MS)', '("W_follow", 3, 0)'),
     ("confirm.py", "the follower is the owner", '("W_follow", 3, m9.MS)', '("W_follow", 1, m9.MS)'),
     ("confirm.py", "the book before is used", "book_after=True", "book_after=False"),
@@ -42,6 +45,12 @@ BUGS = [
     ("confirm.py", "each rule has its own stocks", "for s in sorted(both)}", "for s in sorted(x)}"),
     ("confirm.py", "one stock is enough", "LEAST_STOCKS = 5", "LEAST_STOCKS = 1"),
     ("confirm.py", "tables are changed in place", "{k: x.copy() for k, x in keep(path).items()}", "keep(path)"),
+    ("confirm.py", "ordinary orders are not chosen", "m9.table = partial(as_if_withdrawn, neighbours=how == 3)", "m9.table = table"),
+    ("confirm.py", "neighbours are compared with any order", "neighbours=how == 3)", "neighbours=False)"),
+    ("confirm.py", "ordinary orders may be heavy", "how[ghost[light & (", "how[ghost[("),
+    ("confirm.py", "ordinary orders may stand last", "[light & (ahead[ghost] < level[ghost])]", "[light]"),
+    ("confirm.py", "the ordinary queue holds its order", "level[ghost] -= size[left]", "pass"),
+    ("confirm.py", "the order that is thought away stays ahead", "np.where(ahead[left] < ahead[ghost], size[left], 0)", "0"),
     ("confirm.py", "the lock rules are the checked ones", "m9.read_day(cancels, day, rebates, rule,", 'm9.read_day(cancels, day, rebates, "checked",'),
     ("confirm.py", "the standard deviation divides by n", "spread = a.std(ddof=1)", "spread = a.std()"),
     ("confirm.py", "every day counts by itself", "    per = [[days[i] for i in run if math.isfinite(days[i])] for run in runs]", "    per = [[days[i]] for run in runs for i in run if math.isfinite(days[i])]"),
@@ -56,7 +65,8 @@ BUGS = [
     ("confirm.py", "a day without a number spoils its run", "for i in run if math.isfinite(days[i])]", "for i in run]"),
     ("confirm.py", "the lock rules cannot overturn", "holm([max(r[rule][\"p\"] for rule in RULES) for r in rows])", 'holm([r["checked"]["p"] for r in rows])'),
     ("confirm.py", "the lock rules may lack a day", 'if not all(r[rule]["whole"] for rule in RULES):', 'if not r["checked"]["whole"]:'),
-    ("confirm.py", "the size is judged against zero", 'Claim("", -SMALL, 1, "")', 'Claim("", 0.0, -1, "")'),
+    ("confirm.py", "size is cut in logarithms", 'np.rint(2 ** p.book["queue"])', 'p.book["queue"]'),
+    ("confirm.py", "pace is cut in logarithms", 'np.rint(2 ** p.book["pace"] - 1)', 'p.book["pace"]'),
     ("confirm.py", "the 2019 rebates are always used", '"2019" if day < CUT else "2026"', '"2019"'),
     ("confirm.py", "2021 has the rebates of 2026", 'CUT = "20220601"', 'CUT = "20210101"'),
     ("confirm.py", "it shows the numbers first", "if not a.quiet:", "if True:"),
@@ -73,6 +83,7 @@ BUGS = [
     ("registered_run.py", "the hashes are not compared", 'f["sha256"] != r["sha256"] or ', ""),
     ("registered_run.py", "the verdicts are not compared", ' or f["verdict"] not in ("look", r["verdict"])', ""),
     ("registered_run.py", "other days are accepted", 'if [r["day"] for r in table] != days:', "if False:"),
+    ("registered_run.py", "the cut of the check is not compared", 'if r.get("cut", cut) != cut:', "if False:"),
     ("registered_run.py", "one day can count twice", 'if len({k["cut"] for k in kept}) < len(kept):', "if False:"),
     ("registered_run.py", "the days may change after the start", 'if kept_days(a) != record["days"] or ', "if "),
     ("registered_run.py", "the tools may change after the start", ' or tools() != record["tools"]', ""),
@@ -89,9 +100,15 @@ BUGS = [
     ("registered_run.py", "prices go to the wrong check", 'if x.split("=")[0] in a.files] for g in given)', "] for g in given)"),
     ("registered_run.py", "the plan may be younger than the days", ' or git("merge-base", "--is-ancestor", commit, added[-1]).returncode:', ":"),
     ("registered_run.py", "the script may differ", "if mine.stdout != Path(__file__).read_bytes():", "if False:"),
-    ("registered_run.py", "broken attempts need no reason", "if before > said or", "if"),
+    ("registered_run.py", "broken attempts need no reason", "if before != said or", "if"),
+    ("registered_run.py", "reasons can be given beforehand", "if before != said or", "if before > said or"),
+    ("registered_run.py", "the start need not be pushed", 'if not pushed(f"{at}/started.json"):', "if False:"),
+    ("registered_run.py", "another registration is accepted", "if (ROOT / MANIFEST).exists() and f", "if False and f"),
+    ("registered_run.py", "a hash can be replaced", 'os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"', 'os.environ.pop("GIT_NO_REPLACE_OBJECTS", None)'),
+    ("registered_run.py", "the shell's flags are used", 'if k in ("PATH", "HOME", "TMPDIR", "CXX", "DEVELOPER_DIR", "SDKROOT")', 'if not k.startswith("PYTHON")'),
+    ("registered_run.py", "a repair needs results even if there are none", ' and not committed(f"{OUT}/again.txt")', ""),
     ("registered_run.py", "the reason need not be committed", "or (said and not committed(str(reasons.relative_to(ROOT))))", ""),
-    ("registered_run.py", "a repair needs no first results", 'if a.repair and not committed(f"{OUT}/results.tsv"):', "if False:"),
+    ("registered_run.py", "a repair needs no first results", 'if a.repair and not committed(f"{OUT}/results.tsv") and not', "if False and not"),
     ("registered_run.py", "a rehearsal may use the new days", "if {c.stat().st_size for c in cuts.values()} & {c.stat().st_size for c in new if c.exists()}:", "if False:"),
 ]  # fmt: skip
 
@@ -102,6 +119,8 @@ def caught(bug) -> tuple[bool, str]:
         root = Path(d) / "repo"
         for part in ("m6", "m7", "m9", "m10", "m11", "tools/itchref"):
             shutil.copytree(ROOT / part, root / part, ignore=shutil.ignore_patterns("__pycache__", "results"))
+        (root / "data").mkdir()
+        shutil.copy(ROOT / "data" / "manifest.tsv", root / "data")
         subprocess.run(["git", "init", "-q", root], check=True)
         p = root / "m11" / file
         text = p.read_text()
@@ -110,7 +129,8 @@ def caught(bug) -> tuple[bool, str]:
         p.write_text(text.replace(old, new))
         cmd = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m11/test_confirm.py"]
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, check=False)
-        return r.returncode == 1, "a test failed" if r.returncode == 1 else r.stdout[-300:]
+        first = next((x for x in r.stdout.splitlines() if x.startswith("FAILED")), r.stdout[-300:])
+        return r.returncode == 1, first[:120]
 
 
 def main() -> int:
@@ -119,11 +139,15 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=2)
     a = ap.parse_args()
     bugs = [b for b in BUGS if a.only in b[0] + " " + b[1]]
+    healthy, how = caught(("confirm.py", "none", "ALPHA = 0.05", "ALPHA = 0.05"))
+    if healthy or how.count("passed") != 1:
+        print("the tests fail without a bug, so they say nothing", how)
+        return 1
     with ThreadPoolExecutor(a.jobs) as pool:
-        results = list(pool.map(caught, bugs))
-    for (file, name, *_), (ok, how) in zip(bugs, results, strict=True):
-        print(f"{'caught' if ok else 'MISSED'}\t{file}\t{name}\t{how}")
-    n = sum(ok for ok, _ in results)
+        n = 0
+        for (file, name, *_), (ok, how) in zip(bugs, pool.map(caught, bugs), strict=True):
+            print(f"{'caught' if ok else 'MISSED'}\t{file}\t{name}\t{how}", flush=True)
+            n += ok
     print(f"{n} of {len(bugs)} caught")
     return int(n != len(bugs))
 

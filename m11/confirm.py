@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""The four claims of docs/src/m11_registration.md, and nothing else.
+"""The two claims of docs/src/m11_registration.md, and nothing else.
 
     confirm.py --places DIR --cancels DIR --days A/B,C/D [--tsv OUT] [--quiet]
 
 A slash separates runs of days, a comma the days of one run. --places holds
 what itch-place wrote (M8), --cancels what itch-cancels wrote about every quiet,
 light withdrawal (M9 and M10). A and W are computed by the code that found them
-first, with one change: W compares places in finer steps (cells), because the
-old steps found an effect in random markets where nobody knows anything
-(random_markets.py).
+first, with two changes, because the old comparison finds an effect in random
+markets where nobody knows anything (random_markets.py): W compares places in
+finer steps (cells), and withdrawn orders only with others that pass the same
+conditions, neighbours only with neighbours (as_if_withdrawn).
 
 Each claim says that a number lies on one side of a bound. Days that are
 neighbours are alike, so each run of days counts once, with the mean of its
@@ -17,7 +18,8 @@ days. Over the runs,
     t = (mean - bound) / (standard deviation / root of the number of runs),
 
 in the claimed direction, and p is the one-sided probability of a larger t. The
-larger p of the two fill rules goes through Holm's procedure at 5%.
+larger p of the two fill rules goes through Holm's procedure at 5%. Below the
+claims stand the numbers that are reported and not tested.
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ import importlib.util
 import math
 import sys
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -46,7 +48,36 @@ def load(name: str, path: Path):
 m7 = load("m11_m7", ROOT / "m7" / "analyse.py")
 m9 = load("m11_m9", ROOT / "m9" / "analyse.py")
 keep = lru_cache(maxsize=2)(m9.table)  # a day's two tables are read once and used for both rules and both claims
-m9.table = lambda path: {k: x.copy() for k, x in keep(path).items()}
+
+
+def table(path: Path) -> dict[str, np.ndarray]:
+    return {k: x.copy() for k, x in keep(path).items()}
+
+
+NOT_USED = 9
+
+
+def as_if_withdrawn(path: Path, neighbours: bool) -> dict[str, np.ndarray]:
+    """A day's table, in which the orders at ordinary moments are looked at as if they had been withdrawn too: they
+    have to be light, with somebody behind them, and the queue is the one without them. With `neighbours` their
+    neighbours take their part, for W of the neighbours of real withdrawals."""
+    t = table(path)
+    if "how" not in t:  # the fills
+        return t
+    how, size, level, ahead = (t[k] for k in ("how", "size", "level", "ahead"))
+    ghost = left = np.flatnonzero(how == 0)
+    if neighbours:
+        ghost = np.flatnonzero(how == 4)
+        left = ghost - 1
+        if (how[left] != 0).any() or (t["ts"][left] != t["ts"][ghost]).any():
+            raise SystemExit(f"{path}: a neighbour without its ordinary order")
+    light = 4 * size[left] < level[left]
+    level[ghost] -= size[left]
+    ahead[ghost] -= np.where(ahead[left] < ahead[ghost], size[left], 0)
+    how[(how == 0) | (how == 4)] = NOT_USED
+    how[ghost[light & (ahead[ghost] < level[ghost])]] = 0
+    return t
+
 
 ALPHA = 0.05
 SMALL = 0.02  # ticks: the size that matters, from M9; stricter than the 0.10 of M7 and M8
@@ -67,16 +98,24 @@ class Claim:
 
 CLAIMS = (
     Claim("A_back", -SMALL, 1, "At the back, imbalance beats the own-queue rule by less than 0.02 ticks"),
-    Claim("A_front", -SMALL, 1, "At the front as well"),
     Claim("W_own", 0.0, -1, "A place given up quietly is worse than it looks"),
-    Claim("W_follow", -SMALL, 1, "A millisecond later, another place in that queue is worse by less than 0.02 ticks"),
 )
+
+# Reported beside the claims, without a test: A at the front, W of the neighbour, W without any rebate, and the two
+# parts of W: how much more of the places is filled, as a share, and how much better a filled share does, in ticks.
+PARTS = {
+    "W_own": ("W_own_no_rebate", "filled_own", "per_fill_own"),
+    "W_follow": ("W_follow_no_rebate", "filled_follow", "per_fill_follow"),
+}
+NUMBERS = [c.key for c in CLAIMS] + ["A_front", "W_follow", *(k for x in PARTS.values() for k in x)]
 
 
 def cells(p) -> np.ndarray:
     """A number for the stock, side, half hour and book: the same number means alike. Place and size have finer
     steps than in M9. Everything else is as it was."""
-    usual, ahead, queue, pace = p.how == 0, p.book["ahead"], p.book["queue"], p.book["pace"]
+    usual, ahead = p.how == 0, p.book["ahead"]
+    # M9 keeps logarithms. A cut between two values is another one there, so go back to shares and changes.
+    queue, pace = np.rint(2 ** p.book["queue"]), np.rint(2 ** p.book["pace"] - 1)
     out = np.zeros(len(ahead), dtype=np.int64)
     for x in (
         p.loose,
@@ -91,8 +130,10 @@ def cells(p) -> np.ndarray:
 
 
 def day_numbers(places: Path, cancels: Path, day: str, rebates: dict[str, float]) -> dict[str, dict[str, float]]:
-    """rule_claim -> stock -> the number, for the stocks that meet the counts under both rules."""
-    out: dict[str, dict[str, float]] = {f"{rule}:{c.key}": {} for rule in RULES for c in CLAIMS}
+    """rule:number -> stock -> its value, for the stocks that meet the counts under both rules."""
+    out: dict[str, dict[str, float]] = {f"{rule}:{k}": {} for rule in RULES for k in NUMBERS}
+    names = [x.split("\t") for x in (cancels / f"{day}.names.tsv").read_text().splitlines()[1:]]
+    nasdaq = {symbol: category in m9.NASDAQ_CATEGORIES for _, symbol, category in names}
     for place, name in ((BACK, "back"), (FRONT, "front")):
         for symbol, o in sorted(m7.read_day(places / place, day, "imbalance", rebates).items()):
             got = m7.stock_metrics(o)
@@ -102,16 +143,21 @@ def day_numbers(places: Path, cancels: Path, day: str, rebates: dict[str, float]
                     out[f"{rule}:A_{name}"][symbol] = got[k]
     for rule in RULES:
         for key, how, after in (("W_own", 1, 0), ("W_follow", 3, m9.MS)):
+            m9.table = partial(as_if_withdrawn, neighbours=how == 3)
             for symbol, p in m9.read_day(cancels, day, rebates, rule, after, book_after=True).items():
-                # A place with nobody behind it has no ordinary counterpart.
+                # A place with nobody behind it has no ordinary counterpart. A neighbour's always has the neighbour.
                 cases = (p.how == how) & p.quiet & p.light & (p.book["ahead"] < 1)
                 if got := m9.compare(p, cells(p), cases, p.how == 0, "x"):
-                    out[f"{rule}:{key}"][symbol] = got["W_x"]
-    for c in CLAIMS:
-        both = set.intersection(*(set(out[f"{rule}:{c.key}"]) for rule in RULES))
+                    # Every filled share gets the same rebate, so what it adds to W is known.
+                    rebate = rebates["nasdaq" if nasdaq[symbol] else "other"]
+                    parts = (got["W_x"] - rebate * got["fill_x"], got["fill_x"], got["m_x"])
+                    for k, x in zip((key, *PARTS[key]), (got["W_x"], *parts), strict=True):
+                        out[f"{rule}:{k}"][symbol] = x
+    for k in NUMBERS:
+        both = set.intersection(*(set(out[f"{rule}:{k}"]) for rule in RULES))
         for rule in RULES:
-            x = out[f"{rule}:{c.key}"]
-            out[f"{rule}:{c.key}"] = {s: x[s] for s in sorted(both)}
+            x = out[f"{rule}:{k}"]
+            out[f"{rule}:{k}"] = {s: x[s] for s in sorted(both)}
     return out
 
 
@@ -187,11 +233,19 @@ def verdicts(days: list[dict[str, float]], runs: list[list[int]], least: int = L
             r["verdict"] = "confirmed"
         else:
             r["verdict"] = "depends on the disputed fills" if one <= ALPHA else "not shown"
-        r["size"] = ""
-        if r["claim"].key == "W_own" and r["checked"]["whole"]:
-            within = p_value(r["checked"]["runs"], Claim("", -SMALL, 1, "")) <= ALPHA
-            r["size"] = "smaller than 0.02" if within else "may be 0.02 or more"
     return rows
+
+
+def reported(days: list[dict[str, float]], runs: list[list[int]], least: int = LEAST_RUNS) -> list[list[str]]:
+    """The rows without a test."""
+    out = []
+    for key in NUMBERS[len(CLAIMS) :]:
+        for rule in RULES:
+            x = [d.get(f"{rule}:{key}", float("nan")) for d in days]
+            means = run_means(x, runs)
+            middle = m7.interval(means) if len(means) >= least else (float("nan"),) * 3
+            out.append([key, rule, *(f"{v:.6f}" for v in middle), "", "", "not tested", *(f"{v:.6f}" for v in x)])
+    return out
 
 
 def main() -> int:
@@ -208,16 +262,21 @@ def main() -> int:
     names = [d for x in split for d in x]
     runs = [[names.index(d) for d in x] for x in split]
     per = [day_numbers(a.places, a.cancels, d, rebates_of(d)) for d in names]
-    lines = ["claim\trule\tmean\tlow\thigh\tp\tholm\tverdict\tsize\t" + "\t".join(names) + "\tstocks"]
-    for r in verdicts([day_means(x, a.least_stocks) for x in per], runs, a.least_runs):
+    means = [day_means(x, a.least_stocks) for x in per]
+
+    def stocks(key: str, rule: str) -> str:
+        return "/".join(str(len(d[f"{rule}:{key}"])) for d in per)
+
+    lines = ["claim\trule\tmean\tlow\thigh\tp\tholm\tverdict\t" + "\t".join(names) + "\tstocks"]
+    for r in verdicts(means, runs, a.least_runs):
         for rule in RULES:
             x, key = r[rule], r["claim"].key
-            n = "/".join(str(len(d[f"{rule}:{key}"])) for d in per)
             # The checked row holds Holm's p for the checked rules alone, the lock row the one for both.
             last = [f"{r['holm']['checked' if rule == 'checked' else 'both']:.6f}"]
-            last += [r["verdict"], r["size"]] if rule == "checked" else ["", ""]
+            last += [r["verdict"] if rule == "checked" else ""]
             numbers = [f"{x[k]:.6f}" for k in ("mean", "low", "high", "p")]
-            lines.append("\t".join([key, rule, *numbers, *last, *(f"{v:.6f}" for v in x["days"]), n]))
+            lines.append("\t".join([key, rule, *numbers, *last, *(f"{v:.6f}" for v in x["days"]), stocks(key, rule)]))
+    lines += ["\t".join([*x, stocks(x[0], x[1])]) for x in reported(means, runs, a.least_runs)]
     text = "\n".join(lines) + "\n"
     if a.tsv:
         a.tsv.write_text(text)

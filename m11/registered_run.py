@@ -37,7 +37,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -80,6 +79,9 @@ def stop(why: str):
     raise SystemExit(f"stopped: {why}")
 
 
+os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"  # a hash means what it was made from
+
+
 def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False)
 
@@ -120,6 +122,12 @@ def registered_code(commit: str, repair: int, before_the_days: bool = True) -> N
         stop("this script is not the one in the registered commit")
 
 
+def pushed(at: str) -> bool:
+    """The commit that added the file is on a branch of a server, as far as this repository knows."""
+    added = git("log", "--diff-filter=A", "--format=%H", "--", at).stdout.split()
+    return bool(added) and bool(git("branch", "-r", "--contains", added[-1]).stdout.strip())
+
+
 def address(url: str | None) -> str:
     if not re.fullmatch(r"https://osf\.io/[a-z0-9]{5}/?", url or ""):
         stop("give --registered with the address of the registration, https://osf.io/XXXXX")
@@ -148,10 +156,13 @@ def kept_days(a: argparse.Namespace) -> list[dict[str, str]]:
             if f["sha256"] != r["sha256"] or f["verdict"] not in ("look", r["verdict"]):
                 stop(f"{r['day']}: the check and the manifest differ")
             if r["verdict"] == "keep":
-                cut = folder / f"slice_{r['day']}.itch"
-                if not cut.exists():
-                    stop(f"{cut} is not there")
-                kept.append({"day": r["day"], "raw": r["sha256"], "cut": sha256(cut), "at": str(cut)})
+                file = folder / f"slice_{r['day']}.itch"
+                if not file.exists():
+                    stop(f"{file} is not there")
+                cut = sha256(file)
+                if r.get("cut", cut) != cut:  # M6's manifest does not have it
+                    stop(f"{r['day']}: this is not the cut that was checked")
+                kept.append({"day": r["day"], "raw": r["sha256"], "cut": cut, "at": str(file)})
     kept.sort(key=lambda k: k["day"])
     runs = len(in_runs([k["day"] for k in kept]).split("/"))
     if runs < LEAST_RUNS:
@@ -196,6 +207,7 @@ def check(a: argparse.Namespace) -> int:
     for r in rows:
         if known.get(r["file"], "-") not in ("-", r["sha256"]):
             stop(f"{r['file']} is not the file that was downloaded in October 2026")
+        r["cut"] = sha256(a.cuts / f"slice_{r['day']}.itch") if r["verdict"] == "keep" else "-"
     rows.sort(key=lambda r: r["day"])
     text = f"# registered at {(a.cuts / 'registered.txt').read_text().strip()}\n"
     text += "\n".join("\t".join(x) for x in [list(rows[0]), *(list(r.values()) for r in rows)]) + "\n"
@@ -223,9 +235,11 @@ def start(a: argparse.Namespace) -> int:
     out = f"{OUT}/repair_{a.repair}" if a.repair else OUT
     if ever_committed(f"{out}/started.json") or (ROOT / out).exists():
         stop(f"{out} was used before: the days are used once")
-    if a.repair and not committed(f"{OUT}/results.tsv"):
-        stop("a repair needs the first results in the repository")
+    if a.repair and not committed(f"{OUT}/results.tsv") and not committed(f"{OUT}/again.txt"):
+        stop(f"a repair needs the first results in the repository, or in {OUT}/again.txt why there are none")
     registered_code(a.commit, a.repair)
+    if (ROOT / MANIFEST).exists() and f"# registered at {a.registered}" not in (ROOT / MANIFEST).read_text():
+        stop(f"{MANIFEST} names another registration")
     record = {"registered": a.registered, "commit": a.commit, "days": kept_days(a), "tools": tools()}
     (ROOT / out).mkdir(parents=True)
     (ROOT / out / "started.json").write_text(json.dumps(record, indent=1) + "\n")
@@ -236,7 +250,8 @@ def start(a: argparse.Namespace) -> int:
 # ---- the run ------------------------------------------------------------------------------
 def call(*cmd, at: Path, what: str) -> str:
     began = time.monotonic()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    # Flags and paths from the author's shell could change what is built.
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR", "CXX", "DEVELOPER_DIR", "SDKROOT")}
     p = subprocess.run([str(c) for c in cmd], cwd=at, env=env, capture_output=True, text=True, check=False)
     if p.returncode:
         stop(f"{what} failed\n{p.stdout[-3000:]}{p.stderr[-3000:]}")
@@ -270,7 +285,7 @@ def compute(code: Path, work: Path, cuts: dict[str, Path], runs: str, least_runs
             (work / folder).mkdir(exist_ok=True)
         args = ["--symbols", symbols, "--offset-ms", CLOCKS["places"], "--out", work / "places", "--day", d, cut]
         call(build / "m8" / "itch-place", *args, at=code, what="m8")
-        args = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4, "--symbols", symbols]
+        args = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4, "--pairs", 1, "--symbols", symbols]
         args += ["--offset-ms", CLOCKS["cancels"], "--out", work / "cancels" / d, cut]
         call(build / "m9" / "itch-cancels", *args, at=code, what="m9")
     these = ["--places", work / "places", "--cancels", work / "cancels", "--days", runs]
@@ -281,17 +296,17 @@ def compute(code: Path, work: Path, cuts: dict[str, Path], runs: str, least_runs
     return fresh, agree
 
 
-def attempt(out: Path, work: Path) -> None:
-    """Every attempt leaves a line. The next one needs a reason, in again.txt, in the repository."""
-    log = work / "attempts.txt"
+def attempt(out: Path) -> int:
+    """Every attempt leaves a line beside its results. The next one needs a reason, in again.txt, committed."""
+    log = out / "attempts.txt"
     before = len(log.read_text().splitlines()) if log.exists() else 0
     reasons = out / "again.txt"
     said = len([x for x in reasons.read_text().splitlines() if x.strip()]) if reasons.exists() else 0
-    if before > said or (said and not committed(str(reasons.relative_to(ROOT)))):
+    if before != said or (said and not committed(str(reasons.relative_to(ROOT)))):
         stop(f"{before} attempts were made: say in {reasons.relative_to(ROOT)}, one line each, why, and commit it")
-    work.mkdir(parents=True, exist_ok=True)
     with log.open("a") as f:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S\n"))
+    return before + 1
 
 
 def run(a: argparse.Namespace) -> int:
@@ -303,18 +318,20 @@ def run(a: argparse.Namespace) -> int:
         stop("run `start` first")
     if not committed(f"{at}/started.json"):
         stop(f"commit and push {at}/started.json first")
+    if not pushed(f"{at}/started.json"):
+        stop(f"push the commit with {at}/started.json first")
     record = json.loads((out / "started.json").read_text())
     registered_code(record["commit"], a.repair)
     if kept_days(a) != record["days"] or tools() != record["tools"]:
         stop("the days or the tools are not the ones that were written down at the start")
     work = a.work / (f"repair_{a.repair}" if a.repair else "run")
-    attempt(out, work)
-    here = work / f"attempt_{len((work / 'attempts.txt').read_text().splitlines())}"
+    here = work / f"attempt_{attempt(out)}"
+    if here.exists():
+        stop(f"{here} exists")
     take_out(record["commit"], here / "code")
     cuts = {r["day"]: Path(r["at"]) for r in record["days"]}
     fresh, agree = compute(here / "code", here, cuts, in_runs(list(cuts)), LEAST_RUNS)
     text = fresh.read_text()
-    shutil.copy(work / "attempts.txt", out / "attempts.txt")
     (out / "agreement.txt").write_text(agree)
     (out / "results.tsv").write_text(text)
     print(f"registered at {record['registered']}, code of {record['commit']}\n{agree}{text}wrote {at}")

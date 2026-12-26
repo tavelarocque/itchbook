@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The four numbers once more, written from docs/src/m11_registration.md with data frames.
+"""The numbers once more, written from docs/src/m11_registration.md with data frames.
 
     confirmref.py --places DIR --cancels DIR --days A/B,C/D --against results.tsv
 
@@ -22,8 +22,11 @@ MS = 10**6
 HALF_HOUR = 1800 * 10**9
 # Listed on NASDAQ, others: until May 2022, and since June.
 BEFORE, SINCE = (0.15, 0.20), (0.13, 0.18)
-BOUND = {"A_back": -0.02, "A_front": -0.02, "W_own": 0.0, "W_follow": -0.02}
-UP = {"A_back": 1, "A_front": 1, "W_own": -1, "W_follow": 1}
+BOUND = {"A_back": -0.02, "W_own": 0.0}
+UP = {"A_back": 1, "W_own": -1}
+# The claims, and what is reported beside them.
+NUMBERS = [*BOUND, "A_front", "W_follow"] + [f"{w}_no_rebate" for w in ("W_own", "W_follow")]
+NUMBERS += [f"{part}_{who}" for who in ("own", "follow") for part in ("filled", "per_fill")]
 KEYS = ["side", "half_hour", "tilt", "place", "length", "pace", "calm"]
 
 
@@ -76,40 +79,47 @@ def warning(folder: Path, day: str, rule: str) -> dict[str, float]:
 # ---- the places of real orders --------------------------------------------------
 def places(folder: Path, day: str, rule: int) -> dict[str, dict[str, float]]:
     s, f = tables(folder, day, "scenes")
-    # A withdrawal is followed by its twin on the other side and, if others were left, by a neighbour.
+    # A withdrawal is followed by its twin on the other side and, if others were left, by a neighbour (3). An
+    # ordinary order is treated as if it left as well, and is followed by its own neighbour (4).
     for name in ("size", "level", "ahead"):
-        s[f"{name}_left"] = np.where(s.how == 1, s[name], np.where(s.how == 3, s[name].shift(2), np.nan))
+        s[f"{name}_left"] = np.select(
+            [s.how <= 1, s.how == 3, s.how == 4], [s[name], s[name].shift(2), s[name].shift(1)], np.nan
+        )
     s["light"] = s.size_left / s.level_left < 0.25
     s["queue"] = s.level - s.size_left.fillna(0)
-    s["front"] = s.ahead - np.where((s.how == 3) & (s.ahead_left < s.ahead), s.size_left, 0)
+    s["front"] = s.ahead - np.where(s.ahead_left < s.ahead, s.size_left, 0)
+    s["fits"] = s.light & (s.front < s.queue)  # light, and with somebody behind
     f = f[f.rules == rule].join(s[["ts", "side", "price", "rebate"]], on="row", rsuffix="_place")
     f["part"] = f.shares / 100
-    f["earned"] = f.part * (np.where(f.side == 0, f.mid - f.price, f.price - f.mid) / 100 + f.rebate)
+    f["gross"] = f.part * np.where(f.side == 0, f.mid - f.price, f.price - f.mid) / 100
+    f["earned"] = f.gross + f.part * f.rebate
     s = s[~s.index.isin(f.row[~f.good]) & (s.end == 0)]
-    out: dict[str, dict[str, float]] = {"W_own": {}, "W_follow": {}}
-    for key, how, wait in (("W_own", 1, -1), ("W_follow", 3, MS)):  # the owner escapes the same nanosecond too
-        late = f[f.ts - f.ts_place > wait].groupby("row")[["part", "earned"]].sum()
-        t = s[s.how.isin([0, how])].join(late).fillna({"part": 0.0, "earned": 0.0})
+    out: dict[str, dict[str, float]] = {k: {} for k in NUMBERS if k[0] != "A"}
+    # The owner escapes the same nanosecond too.
+    for key, how, like, wait in (("W_own", 1, 0, -1), ("W_follow", 3, 4, MS)):
+        late = f[f.ts - f.ts_place > wait].groupby("row")[["part", "gross", "earned"]].sum()
+        t = s[s.fits & s.how.isin([like, how])].join(late).fillna({"part": 0.0, "gross": 0.0, "earned": 0.0})
         for symbol, x in t.groupby("symbol"):
-            usual = x[x.how == 0]
+            usual = x[x.how == like]
             k = pd.DataFrame({"side": x.side, "half_hour": x.ts // HALF_HOUR})
             share = x.queue / (x.queue + x.opposite)
             k["tilt"] = np.minimum(np.floor(share * 5 + 1e-9), 4)
             k["place"] = np.select([x.front == 0, *(4 * x.front <= n * x.queue for n in (1, 2, 3))], [0, 1, 2, 3], 4)
-            k["length"] = sum((x.queue > usual.level.quantile(q)).astype(int) for q in (0.25, 0.5, 0.75))
+            k["length"] = sum((x.queue > usual.queue.quantile(q)).astype(int) for q in (0.25, 0.5, 0.75))
             k["pace"] = sum((x.busy > usual.busy.quantile(q)).astype(int) for q in (0.2, 0.4, 0.6, 0.8))
             k["calm"] = sum((x.quiet >= c * MS).astype(int) for c in (10, 100, 1000))
-            k["earned"], k["part"] = x.earned, x.part
-            plain = (
-                k[x.how == 0].groupby(KEYS).agg(there=("earned", "mean"), n=("earned", "size"), some=("part", "count"))
-            )
-            someone_behind = x.front < x.queue
-            case = k[(x.how == how) & x.light & (x.quiet >= 10 * MS) & someone_behind].join(
-                plain[plain.n >= 5], on=KEYS, how="inner"
-            )
-            used = k[x.how == 0].merge(case[KEYS].drop_duplicates().reset_index(drop=True), on=KEYS)
+            what = ["earned", "gross", "part"]
+            k[what] = x[what]
+            cell = k[x.how == like].groupby(KEYS)
+            plain = cell[what].mean().add_suffix("_there").assign(n=cell.size())
+            case = k[(x.how == how) & (x.quiet >= 10 * MS)].join(plain[plain.n >= 5], on=KEYS, how="inner")
+            used = k[x.how == like].merge(case[KEYS].drop_duplicates().reset_index(drop=True), on=KEYS)
             if len(case) >= 500 and (case.part > 0).sum() >= 100 and (used.part > 0).sum() >= 100:
-                out[key][symbol] = float((case.earned - case.there).mean())
+                mean, who = case.mean(), key[2:]
+                out[key][symbol] = mean.earned - mean.earned_there
+                out[f"{key}_no_rebate"][symbol] = mean.gross - mean.gross_there
+                out[f"filled_{who}"][symbol] = mean.part - mean.part_there
+                out[f"per_fill_{who}"][symbol] = mean.earned / mean.part - mean.earned_there / mean.part_there
     return out
 
 
@@ -121,6 +131,15 @@ def tail(t: float, df: int) -> float:
     y = np.append(c * (1 + np.tan(u) ** 2 / df) ** (-(df + 1) / 2) / np.cos(u) ** 2, 0.0 if df > 1 else c)
     h = (math.pi / 2 - math.atan(t)) / 200_000
     return float(h / 3 * (y[0] + y[-1] + 4 * y[1:-1:2].sum() + 2 * y[2:-1:2].sum()))
+
+
+def quantile(df: int) -> float:
+    """Where 2.5% of Student's t lies above, by halving."""
+    low, high = 0.0, 20.0
+    for _ in range(50):
+        middle = (low + high) / 2
+        low, high = (middle, high) if tail(middle, df) > 0.025 else (low, middle)
+    return low
 
 
 def probability(x: np.ndarray, bound: float, up: int) -> float:
@@ -135,6 +154,12 @@ def passes(p: dict[str, float]) -> set[str]:
             break
         out.add(k)
     return out
+
+
+def adjusted(p: dict[str, float]) -> dict[str, float]:
+    """Holm's adjusted p: the largest of (number of claims left) times p, up to this claim."""
+    line = sorted(p, key=p.get)
+    return {k: min(1.0, max((len(p) - j) * p[line[j]] for j in range(line.index(k) + 1))) for k in line}
 
 
 def words(p: dict[str, float], lock: dict[str, float], whole: dict[str, bool]) -> dict[str, str]:
@@ -160,34 +185,46 @@ def main() -> int:
                 got[f"A_{place}", rule] = warning(a.places / folder, d, letter)
             for key, x in places(a.cancels, d, number).items():
                 got[key, rule] = x
-        for k in BOUND:  # the stocks that count under both rules, and at least five of them
+        for k in NUMBERS:  # the stocks that count under both rules, and at least five of them
             one, two = got[k, "checked"], got[k, "lock"]
             shared = [s for s in one if s in two]
             counts[k, d] = len(shared)
             for rule, x in (("checked", one), ("lock", two)):
                 mine[k, rule, d] = np.mean([x[s] for s in shared]) if len(shared) >= a.least_stocks else math.nan
     theirs = pd.read_csv(a.against, sep="\t").set_index(["claim", "rule"])
-    worst, p, enough = 0.0, {}, {}
-    for k in BOUND:
+    worst, p, enough = 0.0 if len(theirs) == 2 * len(NUMBERS) else math.inf, {}, {}
+
+    def compare(x, y) -> None:
+        """A number that only one of the two has is as bad as can be."""
+        nonlocal worst
+        x, y = np.atleast_1d(x).astype(float), np.atleast_1d(y).astype(float)
+        if (np.isfinite(x) != np.isfinite(y)).any():
+            worst = math.inf
+        worst = max(worst, np.nanmax(np.abs(x - y), initial=0.0))
+
+    for k in NUMBERS:
         for rule in ("checked", "lock"):
-            x = np.array([mine[k, rule, d] for d in days])
-            y = theirs.loc[(k, rule), days].to_numpy(float)
-            if (np.isfinite(x) != np.isfinite(y)).any():
-                worst = math.inf
-            worst = max(worst, np.nanmax(np.abs(x - y), initial=0.0))
-            means = pd.Series(x).groupby(list(run_of.values())).mean().dropna().to_numpy()
+            its = theirs.loc[(k, rule)]
+            compare([mine[k, rule, d] for d in days], its[days])
+            compare([counts[k, d] for d in days], [int(n) for n in str(its.stocks).split("/")])
+            means = pd.Series([mine[k, rule, d] for d in days]).groupby(list(run_of.values())).mean().dropna()
             enough[k, rule] = len(means) >= a.least_runs
-            p[k, rule] = probability(means, BOUND[k], UP[k]) if enough[k, rule] else 1.0
-            if enough[k, rule]:
-                worst = max(worst, abs(means.mean() - theirs.loc[(k, rule), "mean"]))
-            if [counts[k, d] for d in days] != [int(n) for n in str(theirs.loc[(k, rule), "stocks"]).split("/")]:
+            half = quantile(len(means) - 1) * means.std() / math.sqrt(len(means)) if enough[k, rule] else math.nan
+            middle = means.mean() if enough[k, rule] else math.nan
+            compare([middle, middle], [its["mean"], (its.low + its.high) / 2])
+            # The first version has Student's t from a table with four decimals.
+            if enough[k, rule] and abs((its.high - its.low) / 2 - half) > 2e-6 + 1e-4 * half:
                 worst = math.inf
-            worst = max(worst, abs(p[k, rule] - theirs.loc[(k, rule), "p"]))
-    said = words(
-        {k: p[k, "checked"] for k in BOUND},
-        {k: p[k, "lock"] for k in BOUND},
-        {k: enough[k, "checked"] and enough[k, "lock"] for k in BOUND},
-    )
+            if k in BOUND:
+                p[k, rule] = probability(means.to_numpy(), BOUND[k], UP[k]) if enough[k, rule] else 1.0
+                compare(p[k, rule], its.p)
+    alone, lock = ({k: p[k, rule] for k in BOUND} for rule in ("checked", "lock"))
+    larger = {k: max(alone[k], lock[k]) for k in BOUND}
+    for k in BOUND:
+        compare(
+            [adjusted(alone)[k], adjusted(larger)[k]], [theirs.loc[(k, rule), "holm"] for rule in ("checked", "lock")]
+        )
+    said = words(alone, lock, {k: enough[k, "checked"] and enough[k, "lock"] for k in BOUND})
     same = all(theirs.loc[(k, "checked"), "verdict"] == v for k, v in said.items())
     ok = worst < 2e-6 and same
     print(
