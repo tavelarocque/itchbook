@@ -282,3 +282,32 @@ def test_the_paused_maker(tmp_path):
     held = {k: maker.one(day, k, start=T0 + SEC, end=T0 + 9 * SEC)["position"] for k in maker.MAKERS}
     # "leave" has joined again behind the 500 shares, "pause" stands where it stood, and "stay" never moved.
     assert held == {"stay": 100, "leave": 0, "pause": 100}
+
+
+def test_groups_by_length_of_queue(tmp_path, capsys, monkeypatch):
+    head = "day symbol maker queue rule limit orders shares m ticks swept early mean_ahead dollars".split()
+
+    def runs(path, days):
+        lines = ["\t".join(head)]
+        for d in days:
+            for i in range(10):  # stock S0 has the shortest queue, and the uniform guess is wrong by i hundredths
+                for k in ("stay", "leave", "pause"):
+                    for q in ("exact", "pessimistic", "calibrated", "uniform"):
+                        m = -0.2 + (i / 100 if q == "uniform" else 0) - (0.05 if k == "leave" else 0)
+                        cells = [d, f"S{i}", k, q, "checked", 1000, 9, 5000, m, 5000 * m, 0, 0, 100 * (i + 1), 1]
+                        lines.append("\t".join(map(str, cells)))
+        path.write_text("\n".join(lines) + "\n")
+        return str(path)
+
+    import wide
+
+    args = [runs(tmp_path / "a.tsv", ("d1", "d2")), runs(tmp_path / "b.tsv", ("e1", "e2", "e3"))]
+    monkeypatch.setattr(sys, "argv", ["wide.py", *args])
+    assert wide.main() == 0
+    got = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    value = {(r[0], r[3]): float(r[4]) for r in got[1:]}
+    assert [value[str(g), "dm.stay.uniform"] for g in range(1, 6)] == pytest.approx([0.005, 0.025, 0.045, 0.065, 0.085])
+    assert value["all", "gain_m.place"] == pytest.approx(-0.05)
+    assert value["all", "rank correlation of the length and dm.stay.uniform"] == pytest.approx(1)
+    assert wide.correlation([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1)
+    assert len(wide.pick()) == 160 and "AMZN" not in wide.pick()

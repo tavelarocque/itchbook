@@ -189,3 +189,21 @@ This is the number that M7 to M10 did not have. They found that the warning avoi
 | After the design days | All right on average. Leaving came out near the small end of what I expected |
 
 **What this does not show.** The days are old and have been used before. The truth here is the real queue together with assumed fill rules, and no order was ever sent. The makers are simple on purpose. A maker with a better reason to leave than imbalance would get a different answer for the signal, and the same bill for the place.
+
+## When does it matter?
+
+*Added on 26 December 2026, after the results above and before this part was run. Exploratory like the rest.*
+
+In the eight stocks with real queues the guess mattered, and in the other twelve it did not. Two groups are not much of a rule. Somebody with price-level data for another market wants to know when to worry. So the same makers run on many more stocks, sorted by how long the queue is that they join.
+
+**Stocks.** All 160 that trade above 5 dollars, print at a one-tick spread at least 90% of the time and trade at least 100,000 shares on every one of the eight days (`data/universe.tsv`, picked by `m12/wide.py --symbols`). Seven of the first eight are among them, so the numbers are also given without those.
+
+**Length of the queue.** The shares ahead of the staying maker when it joins, averaged over its orders and over the two design days. The stocks are cut into five equal groups by it. They stay in their group for the other six days, on which everything else is measured.
+
+**What I expect:**
+
+1. The uniform guess flatters the maker that stays by less than 0.01 ticks in the shortest fifth and by more than 0.03 in the longest.
+2. In every fifth the error is larger for the maker that leaves.
+3. The error of the pessimistic guess grows with the queue too, and stays smaller than that of the uniform guess in the longest fifth.
+4. The lost place costs more where the queue is longer.
+5. Over the stocks, the rank correlation between the length of the queue and the error of the uniform guess is above 0.5.

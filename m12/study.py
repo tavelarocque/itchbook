@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Run M12's market maker on every stock of some days, under the exact place and under every guess.
 
-study.py --events DIR --days 20191230,20200130 --out runs.tsv [--workers 3]
+study.py --events DIR --days 20191230,20200130 --out runs.tsv [--workers 3] [--short]
+
+--short leaves out the other fill rules, the maker without a limit and five of the guesses.
 """
 
 from __future__ import annotations
@@ -30,10 +32,10 @@ def curve(day: str) -> list[float]:
 
 
 def job(args) -> list[dict]:
-    path, day = args
+    path, day, plan = args
     d, phi, out = Day(path), curve(day), []
     for how in maker.MAKERS:
-        for queue, rule, limit in PLAN:
+        for queue, rule, limit in plan:
             r = maker.one(d, how, queue, rule, phi if queue == "calibrated" else None, limit=limit)
             out.append({"day": day, "symbol": d.symbol, "maker": how, "queue": queue,
                         "rule": rule, "limit": limit, **r})  # fmt: skip
@@ -46,8 +48,10 @@ def main() -> int:
     ap.add_argument("--days", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--short", action="store_true")
     a = ap.parse_args()
-    jobs = [(p, day) for day in a.days.split(",") for p in sorted((a.events / day).glob("*.ev"))]
+    plan = [x for x in PLAN if x[0] in SOME and x[1:] == ("checked", maker.LIMIT)] if a.short else PLAN
+    jobs = [(p, day, plan) for day in a.days.split(",") for p in sorted((a.events / day).glob("*.ev"))]
     if not jobs:
         raise SystemExit("no events files")
     with ProcessPoolExecutor(a.workers) as pool, a.out.open("w", newline="") as f:
