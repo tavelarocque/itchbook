@@ -9,7 +9,7 @@ light withdrawal (M9 and M10). A and W are computed by the code that found them
 first, with two changes, because the old comparison finds an effect in random
 markets where nobody knows anything (random_markets.py): W compares places in
 finer steps (cells), and withdrawn orders only with others that pass the same
-conditions, neighbours only with neighbours (as_if_withdrawn).
+conditions, neighbours only with neighbours (chosen_alike).
 
 Each claim says that a number lies on one side of a bound. Days that are
 neighbours are alike, so each run of days counts once, with the mean of its
@@ -57,25 +57,22 @@ def table(path: Path) -> dict[str, np.ndarray]:
 NOT_USED = 9
 
 
-def as_if_withdrawn(path: Path, neighbours: bool) -> dict[str, np.ndarray]:
-    """A day's table, in which the orders at ordinary moments are looked at as if they had been withdrawn too: they
-    have to be light, with somebody behind them, and the queue is the one without them. With `neighbours` their
-    neighbours take their part, for W of the neighbours of real withdrawals."""
+def chosen_alike(path: Path, neighbours: bool) -> dict[str, np.ndarray]:
+    """A day's table, without the orders at ordinary moments that could not have been a withdrawal that is used: they
+    have to be light, with somebody behind them. With `neighbours` the neighbours of those that are left take their
+    part, for W of the neighbours of real withdrawals. What the book looked like is not touched: a withdrawn order is
+    gone from it (book_after in m9), and an ordinary one still stands there and counts."""
     t = table(path)
     if "how" not in t:  # the fills
         return t
     how, size, level, ahead = (t[k] for k in ("how", "size", "level", "ahead"))
-    ghost = left = np.flatnonzero(how == 0)
-    if neighbours:
-        ghost = np.flatnonzero(how == 4)
-        left = ghost - 1
-        if (how[left] != 0).any() or (t["ts"][left] != t["ts"][ghost]).any():
-            raise SystemExit(f"{path}: a neighbour without its ordinary order")
-    light = 4 * size[left] < level[left]
-    level[ghost] -= size[left]
-    ahead[ghost] -= np.where(ahead[left] < ahead[ghost], size[left], 0)
-    how[(how == 0) | (how == 4)] = NOT_USED
-    how[ghost[light & (ahead[ghost] < level[ghost])]] = 0
+    ordinary, near = np.flatnonzero(how == 0), np.flatnonzero(how == 4)
+    if (how[near - 1] != 0).any() or (t["ts"][near - 1] != t["ts"][near]).any():
+        raise SystemExit(f"{path}: a neighbour without its ordinary order")
+    light = 4 * size < level
+    use = near[light[near - 1]] if neighbours else ordinary[(light & (ahead + size < level))[ordinary]]
+    how[ordinary] = how[near] = NOT_USED
+    how[use] = 0
     return t
 
 
@@ -143,7 +140,7 @@ def day_numbers(places: Path, cancels: Path, day: str, rebates: dict[str, float]
                     out[f"{rule}:A_{name}"][symbol] = got[k]
     for rule in RULES:
         for key, how, after in (("W_own", 1, 0), ("W_follow", 3, m9.MS)):
-            m9.table = partial(as_if_withdrawn, neighbours=how == 3)
+            m9.table = partial(chosen_alike, neighbours=how == 3)
             for symbol, p in m9.read_day(cancels, day, rebates, rule, after, book_after=True).items():
                 # A place with nobody behind it has no ordinary counterpart. A neighbour's always has the neighbour.
                 cases = (p.how == how) & p.quiet & p.light & (p.book["ahead"] < 1)

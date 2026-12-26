@@ -80,15 +80,17 @@ def warning(folder: Path, day: str, rule: str) -> dict[str, float]:
 def places(folder: Path, day: str, rule: int) -> dict[str, dict[str, float]]:
     s, f = tables(folder, day, "scenes")
     # A withdrawal is followed by its twin on the other side and, if others were left, by a neighbour (3). An
-    # ordinary order is treated as if it left as well, and is followed by its own neighbour (4).
+    # ordinary order is followed by its own neighbour (4). Only what was withdrawn is gone from the queue.
     for name in ("size", "level", "ahead"):
         s[f"{name}_left"] = np.select(
             [s.how <= 1, s.how == 3, s.how == 4], [s[name], s[name].shift(2), s[name].shift(1)], np.nan
         )
     s["light"] = s.size_left / s.level_left < 0.25
-    s["queue"] = s.level - s.size_left.fillna(0)
-    s["front"] = s.ahead - np.where(s.ahead_left < s.ahead, s.size_left, 0)
-    s["fits"] = s.light & (s.front < s.queue)  # light, and with somebody behind
+    gone = s.how.isin([1, 3])
+    s["queue"] = s.level - np.where(gone, s.size_left, 0)
+    s["front"] = s.ahead - np.where(gone & (s.ahead_left < s.ahead), s.size_left, 0)
+    # Light, and with somebody behind it. A neighbour's place always has the neighbour behind it.
+    s["fits"] = s.light & np.where(s.how == 0, s.ahead + s.size_left < s.level, s.front < s.queue)
     f = f[f.rules == rule].join(s[["ts", "side", "price", "rebate"]], on="row", rsuffix="_place")
     f["part"] = f.shares / 100
     f["gross"] = f.part * np.where(f.side == 0, f.mid - f.price, f.price - f.mid) / 100
@@ -225,6 +227,7 @@ def main() -> int:
             [adjusted(alone)[k], adjusted(larger)[k]], [theirs.loc[(k, rule), "holm"] for rule in ("checked", "lock")]
         )
     said = words(alone, lock, {k: enough[k, "checked"] and enough[k, "lock"] for k in BOUND})
+    said |= dict.fromkeys(NUMBERS[len(BOUND) :], "not tested")
     same = all(theirs.loc[(k, "checked"), "verdict"] == v for k, v in said.items())
     ok = worst < 2e-6 and same
     print(

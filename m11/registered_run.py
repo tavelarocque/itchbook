@@ -123,9 +123,9 @@ def registered_code(commit: str, repair: int, before_the_days: bool = True) -> N
 
 
 def pushed(at: str) -> bool:
-    """The commit that added the file is on a branch of a server, as far as this repository knows."""
-    added = git("log", "--diff-filter=A", "--format=%H", "--", at).stdout.split()
-    return bool(added) and bool(git("branch", "-r", "--contains", added[-1]).stdout.strip())
+    """The last commit that touched the file is on a branch of a server, as far as this repository knows."""
+    last = git("log", "-1", "--format=%H", "--", at).stdout.strip()
+    return bool(last) and bool(git("branch", "-r", "--contains", last).stdout.strip())
 
 
 def address(url: str | None) -> str:
@@ -302,8 +302,11 @@ def attempt(out: Path) -> int:
     before = len(log.read_text().splitlines()) if log.exists() else 0
     reasons = out / "again.txt"
     said = len([x for x in reasons.read_text().splitlines() if x.strip()]) if reasons.exists() else 0
-    if before != said or (said and not committed(str(reasons.relative_to(ROOT)))):
-        stop(f"{before} attempts were made: say in {reasons.relative_to(ROOT)}, one line each, why, and commit it")
+    if before != said or not all(committed(str(x.relative_to(ROOT))) for x in (log, reasons) if x.exists()):
+        stop(
+            f"{before} attempts were made: say in {reasons.relative_to(ROOT)}, one line each, why, "
+            "and commit it with attempts.txt"
+        )
     with log.open("a") as f:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S\n"))
     return before + 1

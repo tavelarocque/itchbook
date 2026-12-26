@@ -171,8 +171,8 @@ def test_the_steps_of_the_book():
 
 
 def test_ordinary_orders_pass_the_same_conditions(monkeypatch):
-    #        light, one behind   exactly a quarter   last in its queue   a withdrawal is left alone
     raw = {
+        #        light, one behind   exactly a quarter   last in its queue   a withdrawal is left alone
         "how": np.array([0, 0, 0, 1]),
         "size": np.array([99, 100, 99, 100]),
         "level": np.array([400, 400, 400, 400]),
@@ -180,26 +180,25 @@ def test_ordinary_orders_pass_the_same_conditions(monkeypatch):
         "ts": np.zeros(4, int),
     }
     monkeypatch.setattr(confirm, "keep", lambda path: raw)
-    t = confirm.as_if_withdrawn(Path("x"), neighbours=False)
-    assert t["how"].tolist() == [0, confirm.NOT_USED, confirm.NOT_USED, 1]
-    assert t["level"][[0, 3]].tolist() == [301, 400]
-    assert raw["level"].tolist() == [400] * 4  # the table that was read is used again
-    # A neighbour behind the order that is thought away, one ahead of it, and one of an order that is not light.
+    before = {k: x.tolist() for k, x in raw.items()}
+    no = confirm.NOT_USED
+    t = confirm.chosen_alike(Path("x"), neighbours=False)
+    assert t.pop("how").tolist() == [0, no, no, 1]
+    assert {k: x.tolist() for k, x in t.items()} == {k: x for k, x in before.items() if k != "how"}
+    assert raw["how"].tolist() == before["how"]  # the table that was read is used again
+    # Neighbours of a light order, of a light one that stands last, and of one that is not light.
     raw = {
         "how": np.array([0, 4, 0, 4, 0, 4, 3]),
-        "size": np.array([50, 80, 50, 80, 100, 80, 1]),
+        "size": np.array([50, 300, 50, 80, 100, 80, 1]),
         "level": np.array([400] * 7),
-        "ahead": np.array([100, 150, 100, 0, 0, 100, 7]),
+        "ahead": np.array([100, 0, 350, 0, 0, 100, 7]),
         "ts": np.zeros(7, int),
     }
-    t = confirm.as_if_withdrawn(Path("x"), neighbours=True)
-    no = confirm.NOT_USED
-    assert t["how"].tolist() == [no, 0, no, 0, no, no, 3]
-    assert t["level"][[1, 3, 6]].tolist() == [350, 350, 400]
-    assert t["ahead"][[1, 3, 6]].tolist() == [100, 0, 7]
+    assert confirm.chosen_alike(Path("x"), neighbours=True)["how"].tolist() == [no, 0, no, 0, no, no, 3]
+    assert confirm.chosen_alike(Path("x"), neighbours=False)["how"].tolist() == [0, no, no, no, no, no, 3]
     raw["how"][0] = 1
     with pytest.raises(SystemExit, match="without its ordinary order"):
-        confirm.as_if_withdrawn(Path("x"), neighbours=True)
+        confirm.chosen_alike(Path("x"), neighbours=True)
 
 
 def test_the_reference_uses_the_same_words():
@@ -259,7 +258,8 @@ def synthetic(d: Path, days: list[str]) -> list[str]:
                 twice.append(r)
                 if r[at["how"]] == "0":
                     size = random.randint(1, 200)
-                    near = {"how": 4, "size": size, "ahead": random.choice([0, random.randint(0, int(r[at["level"]]))])}
+                    most = int(r[at["level"]]) - size
+                    near = {"how": 4, "size": size, "ahead": random.choice([0, random.randint(0, most)])}
                     twice.append([str(near.get(k, x)) for k, x in zip(head, r, strict=True)])
             rows[:] = twice
             stock = [r[at["locate"]] for r in rows]
@@ -283,11 +283,51 @@ def synthetic(d: Path, days: list[str]) -> list[str]:
 def test_the_random_markets_are_made_by_m6s_generator():
     markets = load("m11_markets", HERE / "random_markets.py")
     slow = load("m6_synth", markets.SYNTH)
-    assert markets.MARKETS["lose_young"] != markets.MARKETS["lose_best"]
     fast = markets.market("young")["stream"](15_000, 5, seconds=2000)
     assert fast == slow.stream(15_000, 5, seconds=2000)
     others = {name: markets.market(name)["stream"](15_000, 5, seconds=2000) for name in markets.MARKETS}
     assert len(set(others.values())) == len(markets.MARKETS)
+
+
+def test_the_queue_market_is_what_it_says():
+    """The price moves when a queue is used up, trades take the front of the best queue, and nobody looks ahead."""
+    q = load("m11_queue_market", HERE / "queue_market.py")
+    q.END = q.START + 2000
+    for kind, (_, _, moves) in q.KINDS.items():
+        book, taken, used_up, last, same, ages = ({}, {}), 0, 0, None, [], []
+        rows = q.one_stock(kind, random.Random(3))
+        assert [m[0] for m in rows] == sorted(m[0] for m in rows)
+        gone = None
+        for ts, what, n, side, shares, price in rows:
+            best = [(max, min)[s](book[s]) if book[s] else None for s in (0, 1)]
+            if gone and what == "A" and gone[0] == ts:
+                taken += side == 1 - gone[1] and price == gone[2]
+            elif gone and gone[0] != ts:
+                gone = None
+            if what == "A":
+                assert best[1 - side] is None or (price < best[1] if side == 0 else price > best[0])
+                book[side].setdefault(price, []).append([n, shares, ts])
+                continue
+            queue = book[side][price]
+            x = next(x for x in queue if x[0] == n)
+            if what == "E":
+                assert price == best[side] and x is queue[0]
+                if last and last[0] != ts:
+                    same.append(last[1] == side)
+                last = (ts, side)
+                x[1] -= shares
+                assert x[1] >= 0
+            else:
+                ages.append(ts - x[2])
+            if what == "D" or not x[1]:
+                queue.remove(x)
+            if not queue:
+                del book[side][price]
+                if price == best[side]:
+                    used_up, gone = used_up + 1, (ts, side, price)
+        assert taken / used_up == pytest.approx(moves, abs=0.08), kind
+        assert (np.mean(same) > 0.9) == (kind == "runs"), kind
+        assert (np.median(ages) < 1.0) == (kind == "deep_young"), kind
 
 
 # ---- the runner, in a small repository of its own ----------------------------------------------
@@ -355,7 +395,7 @@ class Repo:
 
     def do(self, *args) -> str:
         where = ["--m6-work", self.m6, "--cuts", self.m11, "--work", self.d / "work"]
-        self.monkeypatch.setattr(sys, "argv", ["registered_run.py", *map(str, [*args, *where])])
+        self.monkeypatch.setattr(sys, "argv", ["registered_run.py", *map(str, [args[0], *where, *args[1:]])])
         try:
             self.module.main()
         except SystemExit as e:
@@ -409,7 +449,10 @@ def test_an_attempt_that_broke_needs_a_reason(repo):
     assert "1 attempts were made" in repo.do("run", "--work", repo.d / "another")
     why.write_text("the disk was full\n")
     assert "commit it" in repo.do("run")
-    repo.save("why")
+    repo.git("add", why)
+    repo.git("commit", "-qm", "only the reason")
+    assert "commit it with attempts.txt" in repo.do("run")
+    repo.save("both")
     assert "MATCH" in repo.do("run")
     assert len((why.parent / "attempts.txt").read_text().splitlines()) == 2
 
@@ -428,6 +471,20 @@ def test_start_refuses(repo):
     for commit in (head, repo.git("rev-parse", "HEAD").strip()):  # the plan would be as old as the days, or younger
         repo.git("tag", "-f", run.TAG, commit)
         assert "has to come before m6/manifest.tsv" in repo.do("start", "--registered", url, "--commit", commit)
+
+
+@pytest.mark.parametrize(("early", "late"), [("m6", "m11"), ("m11", "m6")])
+def test_both_manifests_have_to_be_younger(repo, early, late):
+    kept = {part: (repo.d / "repo" / part / "manifest.tsv").read_text() for part in (early, late)}
+    repo.git("reset", "-q", "--hard", repo.commit)
+    for part in (early, late):
+        (repo.d / "repo" / part).mkdir(exist_ok=True)
+        (repo.d / "repo" / part / "manifest.tsv").write_text(kept[part])
+        repo.save(part)
+        if part == early:
+            repo.commit = repo.git("rev-parse", "HEAD").strip()
+            repo.git("tag", "-f", run.TAG)
+    assert f"has to come before {early}/manifest.tsv" in repo.start()
 
 
 def test_the_script_itself_is_registered(repo):
@@ -561,6 +618,16 @@ def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
     cut = repo.m11 / f"slice_{run.DAYS[0]}.itch"
     cut.write_text("another day")
     assert "written down at the start" in repo.do("run")
+    # Its new hash can be written into the record, but not without a push that others can see.
+    record = repo.d / "repo" / run.OUT / "started.json"
+    new = json.loads(record.read_text())
+    new["days"][0]["cut"] = run.sha256(cut)
+    before = record.read_text()
+    record.write_text(json.dumps(new, indent=1) + "\n")
+    repo.save("a small change")
+    assert "push the commit" in repo.do("run")
+    record.write_text(before)
+    repo.push("as it was")
     cut.write_text(run.DAYS[0])
     monkeypatch.setattr(repo.module, "tools", lambda: {"python": "4"})
     assert "written down at the start" in repo.do("run")
@@ -629,6 +696,7 @@ def test_both_versions_agree_on_messy_days(tmp_path):
     lines = [x.split("\t") for x in out.read_text().splitlines()]
     assert [row[0] for row in lines[1::2]] == confirm.NUMBERS
     assert all(x not in ("nan", "") for n, row in enumerate(lines[1:]) for x in row[2 : 6 if n < 4 else 5])
+    assert {row[7] for row in lines[5:]} == {"not tested"}
     assert {row[-1] for row in lines[3:] if row[0] != "A_front"} == {"2/1/2"}  # BBB has no lock fills on day two
     second = python("ref/confirmref.py", "--against", out)
     assert second.returncode == 0, second.stdout + second.stderr

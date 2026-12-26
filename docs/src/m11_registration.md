@@ -1,13 +1,13 @@
 # Pre-registration: when should a resting order leave the queue?
 
-_Tave La Rocque. FOURTH DRAFT of 25 December 2026, not frozen and not registered. It will be frozen at the tag `m11-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The designs behind the claims are in `docs/src/m7_cancel.md`, `m8_place.md`, `m9_cancels.md` and `m10_follow.md`. Where they differ from this document, this document decides. Where the text leaves room, the appendix decides._
+_Tave La Rocque. FIFTH DRAFT of 25 December 2026, not frozen and not registered. It will be frozen at the tag `m11-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The designs behind the claims are in `docs/src/m7_cancel.md`, `m8_place.md`, `m9_cancels.md` and `m10_follow.md`. Where they differ from this document, this document decides. Where the text leaves room, the appendix decides._
 
 ## 1. The question
 
 Four exploratory studies (M7 to M10) asked when a small resting limit order should leave the queue. They used eight NASDAQ days of 2019 and 2020 that had all been used before. This study takes two claims from them, fixed here in full, and tests them on thirteen days that nobody in this project has looked at:
 
 - a warning in the order book is worth next to nothing more than watching the order's own queue, and
-- the places that real owners give up quietly are worse than places that look the same.
+- the places that real owners give up quietly are worse than places that look the same. (That they are is the claim, and not why.)
 
 It asks no new question. It can only confirm the two or fail to. A few more numbers are reported beside them and not tested.
 
@@ -18,33 +18,36 @@ It asks no new question. It can only confirm the two or fail to. A few more numb
 | | Claim | Checked rules: mean, range of the days | Lock rules: mean, range of the days | Stocks a day |
 |---|---|---|---|---|
 | 1 | A back above -0.02 | 0.003, -0.008 to 0.016 | 0.001, -0.007 to 0.011 | 13 to 17 |
-| 2 | W own below 0 | -0.018, -0.024 to -0.010 | -0.011, -0.016 to -0.003 | 11 to 14 |
+| 2 | W own below 0 | -0.016, -0.023 to -0.008 | -0.008, -0.013 to 0.000 | 11 to 14 |
 | reported | A front | -0.006, -0.024 to 0.001 | -0.007, -0.026 to 0.000 | 14 to 17 |
-| reported | W follow | -0.016, -0.027 to -0.005 | -0.008, -0.020 to 0.002 | 13 to 15 |
+| reported | W follow | -0.011, -0.021 to -0.003 | -0.005, -0.015 to 0.004 | 12 to 15 |
 
-Both claims hold on each of the eight days under both rules, and both pass the test of section 7 on the eight days together. That is how they were chosen, so it is not evidence.
+Both claims hold on each of the eight days under both rules, claim 2 once by only 0.0002, and both pass the test of section 7 on the eight days together. That is how they were chosen, so it is not evidence.
 
 **How the claims came about.** Each study was designed with the last one's results in mind, and all eight days had served earlier studies. Claim 1 says "less than 0.02" because the first idea, that a warning in the book helps, came to little.
 
-**What changed since the first draft.** All drafts are of 25 December 2026 and are in the repository's history (first: commit 2f01d02, second: cede241, third: 4359e29). The first and the third were reviewed by three language models that had no part in writing them: each time one wrote a second program from the text alone, one attacked the design, and one compared the code with the text. All of this came before the registration and before any test file was opened. Six of the files had been downloaded and hashed in October, as described below.
+**What changed since the first draft.** All drafts are of 25 December 2026 and are in the repository's history (commits 2f01d02, cede241, 4359e29, 38d53fc). The first, the third and the fourth were reviewed by three language models that had no part in writing them: each time one wrote a second program from the text alone, one attacked the design, and one compared the code with the text. All of this came before the registration and before any test file was opened. Six of the files had been downloaded and hashed in October, as described below.
 
 - *Three claims were dropped.* The first draft had five.
   - It said that at the front of the queue the warning avoids more of the losing fills than of the others. That holds in random markets where nobody knows anything (`m11/random_markets.py`), so confirming it would have said nothing.
   - "A front above -0.02" is reported now and not tested. One of its eight old values lies far below the others. If the new days are like that, a t test with five runs would confirm the claim wrongly about one time in five and not one in twenty.
-  - "W follow above -0.02" said that when somebody leaves quietly, the news is worth little to the others in the queue. It rested on an unfair comparison, described next. With a fair one the old days no longer support it. The opposite, that W follow is below zero, was not made a claim, because random markets show down to -0.012 there.
-- *W got a fairer comparison, in two steps.* It should be zero where nobody knows anything, and in random markets it was not.
-  - In the second draft place got five steps and size four, and withdrawals with nobody behind them were left out. Which steps to use was decided on random markets, among nine finer versions of which only the share of matched withdrawals had been seen on real days. The decision was not fully blind: while the cause was being searched for, one still finer version had been run on a quarter of the old withdrawals, and gave -0.010 where the old steps gave -0.009. The finer steps took W own from -0.010 to -0.015 on the old days (round clocks).
-  - The third draft still compared unlike things. A withdrawn order had to be light and to have somebody behind it, and the ordinary order it was compared with did not. A review pointed this out, and that fills in the random markets earned money, while real ones lose it. In new random markets where fills lose, M9's comparison gives a W own between 0.004 and 0.016 and a W follow between 0.021 and 0.029, all of it artefact, and the third draft's was no better. Now ordinary orders have to pass the same conditions, and neighbours are compared with neighbours. For W own this was decided on the random markets before it was run on the old days, where it then took W own from -0.014 to -0.018. For W follow a simpler version had been run on the old days first and gave -0.014. The random markets showed that it was not fair either, and the final one gave -0.016, where the third draft had -0.006.
-- *The clocks were moved.* The simulated orders of M7 to M10 were posted on round seconds, when computers like to act. Here they are posted 2.137 seconds later, and the ordinary moments of claim 2 fall 0.137 seconds after the quarters. With the round clocks the four means above are 0.004, -0.019, -0.001 and -0.016 (`old_days_round.tsv`).
+  - "W follow above -0.02" said that when somebody leaves quietly, the news is worth little to the others in the queue. It rested on an unfair comparison, described next. With the present one it is -0.011 on the old days and not -0.006, and in a made-up market it is -0.012 although nobody knows anything. So it can carry no claim in either direction.
+- *W got a fairer comparison, in three steps.* It should be zero where nobody knows anything, and in random markets it was not.
+  - In the second draft place got five steps and size four, and withdrawals with nobody behind them were left out. Which steps to use was decided on random markets, among nine finer versions of which only the share of matched withdrawals had been seen on real days. The decision was not fully blind: while the cause was being searched for, one still finer version had been run on a quarter of the old withdrawals, and gave -0.010 where the old steps gave -0.009.
+  - The third draft still compared unlike things. A withdrawn order had to be light and to have somebody behind it, and the ordinary order it was compared with did not. A review pointed this out, and that fills in the random markets earned money, while real ones lose it. In markets made in answer, where fills lose, that gave W too high by up to 0.02 (they are not in the repository any more, because the next review found them too simple). So the ordinary orders now have to pass the same conditions.
+  - The fourth draft went one step too far. It also described the book of an ordinary order as if that order had left. But it is still there, and it still holds the price. The review built a market in which a queue that runs out moves the price, and withdrew orders at random: W own was -0.010 there. Now every book is described as it stands: without the order that left, and with the order that stayed. In that market W own is then 0.0004, with an error of 0.0007. A second reviewer found the same in a market of its own, which is now `m11/queue_market.py`.
+
+  The last step was chosen after the old days had been seen with it. Six comparisons were run on them on 25 December 2026, with four and eight steps of size, five and eight steps of pace, and with and without the conditions. W own was between -0.018 and -0.014 in all six, and between -0.011 and -0.007 under the lock rules. The one used here gives -0.016 and -0.008.
+- *The clocks were moved.* The simulated orders of M7 to M10 were posted on round seconds, when computers like to act. Here they are posted 2.137 seconds later, and the ordinary moments of claim 2 fall 0.137 seconds after the quarters. With the round clocks the four means above are 0.004, -0.016, -0.001 and -0.013 (`old_days_round.tsv`).
 - *The test got stricter*, because neighbouring days are not independent (section 7).
 - *Eight days were added.* The first two drafts used only M6's five days. Those are two runs of neighbouring days, too few for an honest test. The eight were set aside for a replication of another study by the author, on order flow and volatility. He decided on 25 December 2026 to share them, before anything from them had been looked at.
 - *Mistakes in the code were repaired.* The two programs cut queue sizes into quarters in different ways, one on logarithms and one on shares. And a run that broke off before its first results could not have been repaired.
 
-**Earlier sizes of W own.** It was -0.016 in the first version of M9 on six days with one withdrawal in four, -0.013 with every withdrawal, -0.010 on eight days when matched on the book after the withdrawal, -0.015 with finer steps, -0.014 with the moved clocks, and -0.018 with the fair comparison. On 30 January 2020 another quarter of the withdrawals had once moved it by 0.02. The reason was never found beyond chance, and it is why every withdrawal is used now.
+**Earlier sizes of W own.** It was -0.016 in the first version of M9 on six days with one withdrawal in four, -0.013 with every withdrawal, -0.010 on eight days when matched on the book after the withdrawal, -0.015 with finer steps, -0.014 with the moved clocks, -0.018 in the fourth draft and -0.016 now. On 30 January 2020 another quarter of the withdrawals had once moved it by 0.02. The reason was never found beyond chance, and it is why every withdrawal is used now.
 
 **What was left out.** M9 also looked at a place on the other side of the book, and M8 at the fills that a warning leaves behind. The first can no longer be told from zero by itself. Neither is a claim here.
 
-**Funds and other stocks.** Every stock counts the same. In the four index funds (SPY, QQQ, IWM, TQQQ) W own is -0.036 on the old days, and in the other stocks it is -0.010. Under the lock rules most of the gap is gone: -0.013 and -0.009 (`m11/results/old_days_weights.tsv`). This was seen after the results, and any such split of the new days is exploratory.
+**Funds and other stocks.** Every stock counts the same. In the four index funds (SPY, QQQ, IWM, TQQQ) W own is -0.035 on the old days, and in the other stocks it is -0.008. Under the lock rules most of the gap is gone: -0.011 and -0.006 (`m11/results/old_days_weights.tsv`). This was seen after the results, and any such split of the new days is exploratory.
 
 **The test days.** No price, trade or outcome from them has been read by this project. The author lived through these dates and knows in general terms how markets moved. Three things have to be said.
 
@@ -85,7 +88,7 @@ A **ghost** is a buy or sell order of 100 shares that stands at an exact place i
 
 **m** of a filled share is the mid one second after the fill, compared with the price paid, in the order's favour and in ticks, plus the rebate. The rebate is that of NASDAQ's lowest tier: 0.13 for stocks listed on NASDAQ (market category Q, G or S in the feed) and 0.18 for others, and on the two days of 2021, before NASDAQ lowered it in June 2022, 0.15 and 0.20. A fill without a valid quote one second later cannot be scored. In A that fill is left out, and in W its whole ghost is. An order or ghost that a trading halt ends early is left out as well.
 
-The rebate drops out of A. It makes W look smaller, because places that owners give up fill more often: without any rebate the old mean of W own is -0.026 instead of -0.018. That number is reported too.
+The rebate drops out of A. It makes W look smaller, because places that owners give up fill more often: without any rebate the old mean of W own is -0.023 instead of -0.016. That number is reported too.
 
 A cancel takes one millisecond to work.
 
@@ -101,7 +104,7 @@ A stock counts on a day if it has at least 500 orders that count, 100 that fill,
 
 > **1.** At the back, A is above -0.02. The warning is worth less than 0.02 ticks a share more than the own-queue rule.
 
-This claim is not true by construction. Where the other side of the book tells much about the next price move, A falls below the bound, and it does in some random markets in which orders arrive and leave at fixed rates.
+The claim says that something is small. A would fall below the bound if the other side of the book told much that the order's own queue does not. In the made-up markets of section 6 that have enough orders at the back, A is between -0.006 and 0.008. So "confirmed" would mean that the real market is like them in this.
 
 ## 6. Claim 2: orders that real owners withdraw
 
@@ -109,7 +112,7 @@ A **withdrawal** is a whole order that its owner takes away from the best price 
 
 Every withdrawal is used that is **quiet** (nothing had changed at the two best prices for at least ten milliseconds), of a **light** order (less than a quarter of the queue at its price), and with **somebody left behind it**.
 
-**Ordinary moments.** Four times a second from 10:00:00.137, also at a spread of one tick, a ghost takes the place of a random order at the best price on each side of each stock. It is used if that order is light too and has somebody behind it. So the two groups differ in one thing: in one the owner has just left.
+**Ordinary moments.** Four times a second from 10:00:00.137, also at a spread of one tick, a ghost takes the place of a random order at the best price on each side of each stock. It is used if that order is light too and has somebody behind it.
 
 **V** is the share of the ghost that fills times the m of those shares, so it is a profit per share standing. Every fill after the withdrawal counts, also one in the same nanosecond.
 
@@ -123,31 +126,34 @@ Every withdrawal is used that is **quiet** (nothing had changed at the two best 
 | Changes at the best prices in the last second | fifths of the stock's ordinary moments |
 | Time since the last change | under 10 ms; under 100 ms; under 1 s; more |
 
-The first three describe the book without the order that left. For an ordinary moment they describe it without the order that was picked, as if it had left as well. The last two describe it just before. A cell needs five ordinary moments. A stock counts on a day with 500 withdrawals in such cells, 100 of them with a fill, and 100 ordinary moments with a fill in the cells used.
+The first three describe the book as it stands once the ghost is there: after a withdrawal without the order that left, and at an ordinary moment with the order that was picked, because it stays. The last two describe it just before. A cell needs five ordinary moments. A stock counts on a day with 500 withdrawals in such cells, 100 of them with a fill, and 100 ordinary moments with a fill in the cells used.
 
 > **2.** W for the owner's place is below 0. The places that owners give up quietly are worse than places that look the same in this table.
 
-**What zero means.** Zero is what a market without knowledge should give, so W was tried on nine made-up ones, in which every order, trade and withdrawal is drawn without a look at what comes next (`m11/results/random_markets.tsv`, 48 days each). In five of them an order that fills earns money. In the other four, as in life, it loses. They differ in who leaves.
+**What zero means.** W compares, so it should be zero if owners leave at random. That was tried on ten made-up markets, in which every order, trade and withdrawal is drawn without a look at what comes next (`m11/results/random_markets.tsv`). Five are quick variants of M6's synthetic days (48 days each, with a W own on only 22 of them where the last of the queue leaves). In the other five the price moves when a queue is used up (12 long days each).
 
-| Who leaves | A place earns | W own, checked | W own, lock | W follow, checked | W follow, lock |
+| Who leaves, and what else | A place earns | W own, checked | W own, lock | W follow, checked | W follow, lock |
 |---|---:|---:|---:|---:|---:|
-| young orders leave most | 0.02 | -0.0008 (0.0002) | -0.0008 (0.0002) | 0.0025 (0.0002) | 0.0026 (0.0002) |
-| the same, and trades sometimes move the price | 0.02 | -0.0006 (0.0002) | -0.0007 (0.0002) | 0.0035 (0.0003) | 0.0034 (0.0003) |
-| anybody at the best price | 0.06 | -0.0019 (0.0002) | -0.0019 (0.0002) | 0.0020 (0.0002) | 0.0020 (0.0002) |
-| the last of the queue | 0.04 | 0.0045 (0.0013) | 0.0048 (0.0014) | 0.0017 (0.0002) | 0.0016 (0.0002) |
-| those on the thin side | 0.09 | -0.0018 (0.0003) | -0.0019 (0.0003) | 0.0037 (0.0003) | 0.0036 (0.0003) |
-| fills lose, anybody | -0.21 | 0.0013 (0.0034) | -0.0002 (0.0033) | 0.0012 (0.0022) | -0.0029 (0.0019) |
-| fills lose, the younger half | -0.25 | -0.0003 (0.0030) | -0.0006 (0.0035) | -0.0062 (0.0019) | -0.0087 (0.0019) |
-| fills lose, those on the side of the last trade | -0.23 | 0.0003 (0.0032) | -0.0006 (0.0027) | 0.0023 (0.0020) | 0.0005 (0.0019) |
-| fills lose, those on the thin side | -0.21 | -0.0022 (0.0051) | 0.0006 (0.0044) | -0.0066 (0.0035) | -0.0115 (0.0027) |
+| young orders leave most | 0.02 | 0.0009 (0.0002) | 0.0009 (0.0002) | -0.0007 (0.0002) | -0.0006 (0.0002) |
+| the same, and trades sometimes move the price | 0.02 | 0.0007 (0.0002) | 0.0007 (0.0002) | 0.0001 (0.0003) | 0.0000 (0.0003) |
+| anybody at the best price | 0.06 | -0.0006 (0.0002) | -0.0006 (0.0002) | -0.0011 (0.0002) | -0.0011 (0.0002) |
+| the last of the queue | 0.04 | 0.0049 (0.0013) | 0.0053 (0.0013) | -0.0014 (0.0002) | -0.0015 (0.0002) |
+| those on the thin side | 0.09 | 0.0006 (0.0003) | 0.0004 (0.0003) | -0.0017 (0.0003) | -0.0018 (0.0003) |
+| anybody; a used-up queue moves the price | 0.42 | -0.0022 (0.0004) | -0.0021 (0.0004) | -0.0005 (0.0003) | -0.0005 (0.0003) |
+| the same, and trades come in runs on one side | 0.21 | -0.0129 (0.0003) | -0.0128 (0.0003) | -0.0123 (0.0002) | -0.0123 (0.0002) |
+| anybody; large trades, fills lose | -0.03 | -0.0006 (0.0003) | -0.0006 (0.0003) | -0.0001 (0.0002) | -0.0001 (0.0002) |
+| the same, and young orders leave more | -0.07 | -0.0059 (0.0011) | -0.0059 (0.0010) | -0.0024 (0.0006) | -0.0024 (0.0007) |
+| anybody; large trades, and lively spells | -0.03 | -0.0020 (0.0005) | -0.0019 (0.0005) | -0.0016 (0.0004) | -0.0016 (0.0004) |
 
 (In ticks a share. Standard errors are in brackets. The numbers for the neighbour are explained below.)
 
-So this comparison finds nothing where there is nothing, to within about 0.005 ticks. The old result is -0.018, and -0.011 under the lock rules. But no list of made-up markets is complete, and these have far fewer orders than a real one. A confirmed W that is closer to zero than 0.005 should not be read as more than this comparison can carry.
+In eight of the ten W own is within about 0.005 of zero. In two it is not, although nobody knows anything: -0.006 where young orders leave more often, and -0.013 where trades come in runs on one side. The reviewers' own programs gave up to -0.014 for young orders and for lively spells, and -0.08 where one withdrawal sets off the next.
 
-**Where W comes from** can be read from two numbers beside it: how much more often such places fill, and how much better or worse a filled share does. On the old days most of it is the first. Places that owners give up fill more often, by 5 shares in 100, in a market where a fill loses money. The filled shares themselves do worse by 0.008 ticks under the checked rules and better by 0.009 under the lock rules. So claim 2 says that the *place* is worse, and it does not say that each fill is.
+**So claim 2 is a claim about a pattern, and not about knowledge.** The old result is -0.016, and -0.008 under the lock rules. Runs of trades on one side are common in real markets, and such a market alone can give a number of that size, without any owner looking at anything. "Confirmed" would mean one thing: on new days, too, the places that owners give up quietly are worse than places that look the same in these five facts. It would not say that owners saw it coming. No version of this comparison that was tried, also with only the lightest orders, is free of this.
 
-**The neighbour.** One more number is reported and not tested: W follow. When an owner leaves, another ghost takes the place of another order in the same queue, picked by a fixed scramble of the number of the order that left. Only its fills more than a millisecond later count, because a follower cannot act sooner. It is compared with the neighbours of ordinary orders, picked in the same way. It says what the news is worth to somebody else. A claim about it would need a fairer zero: in the made-up markets it is between -0.012 and 0.004.
+**Where W comes from** can be read from two numbers beside it: how much more often such places fill, and how much better or worse a filled share does. On the old days most of it is the first. Places that owners give up fill more often, by 5 shares in 100 under the checked rules and by 6 under the lock rules, in a market where a fill loses money. The filled shares themselves do about as badly as elsewhere under the checked rules (-0.004, and the interval includes zero), and better by 0.015 under the lock rules. So claim 2 says that the *place* is worse, and it does not say that each fill is.
+
+**The neighbour.** One more number is reported and not tested: W follow. When an owner leaves, another ghost takes the place of another order in the same queue, picked by a fixed scramble of the number of the order that left. Only its fills more than a millisecond later count, because a follower cannot act sooner. It is compared with the neighbours of ordinary orders, picked in the same way. It says what the news is worth to somebody else. A claim about it would need a fairer zero: in the made-up markets it is between -0.012 and 0.000.
 
 ## 7. The tests
 
@@ -157,7 +163,7 @@ A stock counts for a claim on a day if it meets the counts under both fill rules
 
 For each claim, t is the distance of the mean of the runs from the bound, in the claimed direction, divided by the standard error over the runs. p is the one-sided probability of a larger t with one degree of freedom less than there are runs. Each claim has a p for each fill rule. The larger of the two goes through **Holm's procedure at 5%** over the two claims.
 
-**The 5% is nominal.** It holds, whatever the claims have to do with each other, if the means of the runs are roughly normal and different runs are independent. Five runs are too few to check either. The two days of 2021 are a month apart, and so are the runs of 2026. If half of the variance is common to a year, a test at 5% is wrong about 9% of the time. If the new days are spread like the eight old values, a test at 5% is wrong 3 to 4% of the time for claim 1 and 6 to 10% for claim 2.
+**The 5% is nominal.** It holds, whatever the claims have to do with each other, if the means of the runs are roughly normal and different runs are independent. Five runs are too few to check either. The two days of 2021 are a month apart, and so are the runs of 2026. If half of the variance is common to a year, a test at 5% is wrong about 9% of the time. If the new days are spread like the eight old values, a test at 5% is wrong 3 to 4% of the time for claim 1 and 7 to 10% for claim 2.
 
 | Verdict | When |
 |---|---|
@@ -174,11 +180,11 @@ For each claim, t is the distance of the mean of the runs from the bound, in the
 
 | | Confirmed, five runs | Depends on the disputed fills | Confirmed, four runs | Confirmed, five runs, days that vary twice as much |
 |---|---:|---:|---:|---:|
-| 1. A back | over 99% | under 1% | over 99% | 81% |
-| 2. W own | 99% | under 1% | 97% | 67% |
-| Both | 99% | | 97% | 60% |
+| 1. A back | over 99% | under 1% | 99% | 78% |
+| 2. W own | 93% | 7% | 84% | 44% |
+| Both | 93% | | 84% | 40% |
 
-(Four runs: without one of the days of 2021.) So if markets have not changed much since 2020, both should come out clearly, and a claim that is not confirmed would be news.
+(Four runs: without one of the days of 2021.) So if markets have not changed much since 2020, both should come out, and a claim that is not confirmed would be news. If the new days vary twice as much, claim 2 will often stay open even if it is true.
 
 ## 8. Procedure
 
@@ -189,7 +195,7 @@ For each claim, t is the distance of the mean of the runs from the bound, in the
 5. `m11/ref/confirmref.py` recomputes all numbers, the stocks, the intervals, the p values and the verdicts from the recorders' tables. No result is shown or stored in the repository until both agree. A disagreement is a bug.
 6. The output is committed unedited. Every attempt is counted in the repository, and after one that broke off a reason is committed before the next.
 
-No script can stop somebody who deletes files, reads the working folder of a run that broke off, or uses a second copy of the repository. The pushed record of step 3 is there so that others could see it, and with the hashes in it anybody can cut the public files again and compare.
+No script can stop somebody who deletes files, swaps one of M6's cuts before the start, reads the working folder of a run that broke off, or uses a second copy of the repository. The pushed record of step 3 is there so that others could see it, and with the hashes in it anybody can cut the public files again and compare.
 
 The order in which this study, M6 and the study of volatility run does not matter: none reads the others' results, and nothing here changes after any of them is seen.
 
@@ -200,7 +206,7 @@ The order in which this study, M6 and the study of volatility run does not matte
 ## 9. What this study cannot show
 
 - **How others would have reacted.** The ghost never changes the book. An extra 100 shares could have changed what others did.
-- **That owners know something.** Claim 2 compares places that look the same in five coarse facts about one stock on one exchange. Owners may have used finer facts that everybody can see, such as the direction of the last trades, or another exchange, or a future. And if others follow a withdrawal, the place becomes worse because of it. Claim 2 says that the place is worse, and not why.
+- **That owners know something.** Claim 2 compares places that look the same in five coarse facts about one stock on one exchange. Owners may have used finer facts that everybody can see, such as the age of the order, the direction of the last trades or how lively the last minute was. They may have watched another exchange, or a future. And if others follow a withdrawal, the place becomes worse because of it. Claim 2 says that the place is worse, and not why.
 - **Anything about withdrawals with nobody behind them.** They are about half of the quiet, light ones, and they have no fair comparison here.
 - **That leaving pays.** The cost of losing a place in the queue is not counted anywhere here.
 - **Anything about other stocks, sizes or venues.** Twenty very active names, 100 shares, thirteen days in five short runs.
@@ -229,7 +235,7 @@ Twice a second program was written from a draft of this document alone, by a lan
 
 **A valid quote.** The stock is trading, and the ask is above the bid.
 
-**Places (W).** The ghost of an owner stands where the order stood, which is gone. The ghost of a neighbour or of an ordinary order stands just before the real order, which stays. In the facts of the table the order that left is taken out of the queue, and in the same way an ordinary order that is still there: its shares count neither in the queue nor ahead of its neighbour. "Light" compares the order with the queue that includes it. "Somebody behind" means shares behind it at the same price. W follow uses neighbours of light orders, whether or not somebody stands behind the light order itself. A replace to a better price leaves the ghost at the old one, and the facts are those of the old one. A change at the best prices is any message after which one of the two best prices or their shares differ, and the withdrawal itself does not count.
+**Places (W).** The ghost of an owner stands where the order stood, which is gone. The ghost of a neighbour or of an ordinary order stands just before the real order, which stays. In the facts of the table the shares of the order that left are taken out of the queue, also ahead of its neighbour. An ordinary order is still there, so its shares count, in the queue and ahead of its neighbour. "Light" compares the order with the queue that includes it. "Somebody behind" means shares behind it at the same price. W follow uses neighbours of light orders, whether or not somebody stands behind the light order itself. A replace to a better price leaves the ghost at the old one, and the facts are those of the old one. A change at the best prices is any message after which one of the two best prices or their shares differ, and the withdrawal itself does not count.
 
 **Random choices.** scramble(x) is the finalizer of splitmix64: add 0x9E3779B97F4A7C15, then x = (x ^ x>>30) * 0xBF58476D1CE4E5B9, x = (x ^ x>>27) * 0x94D049BB133111EB, x ^ x>>31, on 64 bits. The neighbour of order r is number scramble(r ^ 1) mod k of the k other orders at its price, in the order of the queue. The ordinary order at time t (nanoseconds after midnight) is number scramble(t ^ locate<<48 ^ s) mod k of the k orders at the best price, with s = 0 for buys and 1 for sells. If y is that scramble, the neighbour of the ordinary order is number scramble(y) mod k of the k others.
 
