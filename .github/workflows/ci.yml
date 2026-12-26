@@ -85,7 +85,8 @@ jobs:
       - name: Analysis tests
         run: |
           for m in m7 m8 m9 m10; do uv run --group analysis pytest -q $m/test_analysis.py; done
-          uv run --group analysis pytest -q m11/test_confirm.py m12/test_sim.py
+          uv run --group analysis pytest -q m11/test_confirm.py
+          uv run --group analysis pytest -q m12/test_sim.py
 
   lint:
     runs-on: ubuntu-24.04

@@ -123,7 +123,11 @@ def caught(bug) -> tuple[bool, str]:
         env = os.environ | {"ITCHSIM": str(lib)}
 
         def run(*cmd):
-            return subprocess.run([str(c) for c in cmd], cwd=root, capture_output=True, text=True, check=False, env=env)
+            args = {"cwd": root, "capture_output": True, "text": True, "env": env, "timeout": 300}
+            try:
+                return subprocess.run([str(c) for c in cmd], check=False, **args)
+            except subprocess.TimeoutExpired:  # a bug can make the exchange run for ever, and that is noticed too
+                return subprocess.CompletedProcess(cmd, 1, "", "never ends")
 
         cc = ("c++", "-std=c++20", "-O1", "-Iinclude", "-Im12")
         for made in (run(*cc, "-shared", "-fPIC", "m12/api.cpp", "-o", lib),

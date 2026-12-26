@@ -39,7 +39,23 @@ I looked for a study that puts a running strategy's profit under a guessed place
 1. **A slow version** (`m12/ref/exchref.py`) reads the raw messages and keeps every queue as a list with our orders in it. A random strategy joins, improves, crosses, stacks orders, takes and cancels under every guess, every rule and three delays. Every fill, every order and everything the strategy saw has to agree.
 2. **M8's orders** (`m12/ref/against_m8.py`). A strategy that joins both sides every five seconds and leaves five seconds later must get exactly the fills in M8's tables, for real days, under all three rules.
 3. **Planted bugs.** Each is one wrong line in the exchange, and the checks have to notice.
-4. **hftbacktest**, as an outside opinion, on days it can read.
+4. **hftbacktest**, as an outside opinion (`m12/ref/against_hftbacktest.py`).
+5. **The makers**, written again on the slow version (`m12/ref/makerref.py`). That one decides at the end of every single moment and works out its results fill by fill.
+
+What came out, on 26 December 2026:
+
+| Check | Result |
+|---|---|
+| Random strategy, 324 runs on synthetic days | no differences in 204,183 fills |
+| Random strategy, ten minutes of SBUX, 11 runs | no differences |
+| M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
+| hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |
+| The makers written again | 36 runs, no differences |
+| Planted bugs | PLANTED |
+
+The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
+
+**Speed.** One day of AMD, 1.5 million events, takes 0.06 seconds with a simple strategy written in Python, so a study of thousands of runs fits into an evening on a laptop.
 
 ## The study
 
@@ -114,3 +130,62 @@ On the two days the lost place costs 0.090 / 0.048 ticks and the signal gives no
 - the lost place is the larger part of it, between -0.03 and -0.10, and the signal is within 0.04 of zero;
 - the uniform guess shows less than half of what leaving costs;
 - the optimistic guess is the only one that prefers leaving.
+
+## Results
+
+The six remaining days ran once on 26 December 2026, with the code of commit `88bfd39`. Intervals are 95% over the six days. Eight one-tick stocks, checked rule. A separate script that shares no code with `analyse.py` gives the same numbers.
+
+**What a guess does to the backtest.**
+
+| Guess | Shares filled, stay | m, stay | Shares filled, leave | m, leave |
+|---|---|---|---|---|
+| Pessimistic | -4.3% | -0.028 [-0.034, -0.022] | -3.9% | -0.023 [-0.027, -0.018] |
+| Calibrated on another day | -3.4% | -0.021 [-0.025, -0.017] | -2.7% | -0.017 [-0.021, -0.013] |
+| Front3 | -2.7% | -0.018 [-0.021, -0.014] | -1.1% | -0.007 [-0.013, -0.002] |
+| Power3 | +0.2% | 0.001 [-0.001, 0.003] | +3.7% | 0.016 [0.009, 0.024] |
+| Power2 | +1.2% | 0.009 [0.005, 0.012] | +5.5% | 0.027 [0.016, 0.039] |
+| **Uniform** | +4.0% [2.7, 5.3] | **0.033 [0.020, 0.045]** | +10.4% [6.6, 14.2] | **0.063 [0.036, 0.089]** |
+| Log | +6.1% | 0.042 [0.028, 0.057] | +13.8% | 0.083 [0.050, 0.115] |
+| Optimistic | +10.4% | 0.066 [0.049, 0.082] | +23.1% | 0.126 [0.086, 0.165] |
+
+With the real place the two makers lose 0.188 and 0.243 ticks a share. The uniform guess says 0.155 and 0.180.
+
+**The error depends on the strategy.** The same guess is twice as wrong about the maker that leaves. That maker keeps coming back to the end of a queue, and that is where a guess has the most to be wrong about. Under the uniform guess 23% of the first maker's shares were filled with somebody still ahead of them, and 40% of the second's. A queue model that has been tested with one strategy has not been tested for another.
+
+**A good average can be two errors.** Power3 is right to a thousandth of a tick for the maker that stays. Yet 15% of its fills come too early. It misses about as many others, and the two cancel. For the maker that leaves they no longer do.
+
+![Left: error in the profit per share under each guess, for both makers. Right: what leaving on the signal seems to change, with the real place and under each guess. Six days, exploratory.](docs/figures/m12_guess.png)
+
+**Leaving does not pay per share.** With the real place, a maker that cancels when imbalance turns against it, and joins again when the book is back on its side, earns 0.055 ticks less on each share than one that stays [-0.074, -0.036]. It is below zero on all six days and in all eight stocks.
+
+| Part | Ticks a share |
+|---|---|
+| the signal: act on it and keep the place, against staying | -0.022 [-0.043, 0.000] |
+| the lost place: come back at the end, against coming back where it stood | -0.033 [-0.046, -0.021] |
+| together | -0.055 [-0.074, -0.036] |
+
+This is the number that M7 to M10 did not have. They found that the warning avoids good fills as often as bad ones, and left open what giving the place up costs. It costs 0.033 ticks on every share that still fills, on top of a signal that brings nothing. The maker that leaves still loses less over the day, because it trades 70% fewer shares and every share loses. Not trading at all would lose nothing.
+
+**The uniform guess hides more than half of that cost.** It shows -0.025 where the real place shows -0.055. The difference is 0.030 [0.015, 0.045]. Under the pessimistic and the calibrated guess nearly all of the cost is there: -0.050 for both. The optimistic guess finds nothing at all, 0.005 [-0.027, 0.038].
+
+**Is it large?** Not against the 0.10 ticks that I set as the size that matters. For these two makers only the optimistic guess is further off than that. But the thing to be judged, one maker against the other, is 0.055 ticks itself. An error of 0.03 to 0.06 is no detail in a comparison like that. That is the general point: the guess is wrong by about as much as the improvements people test.
+
+**Where the queue is short it does not matter.** For the other twelve stocks the uniform guess is off by 0.008 and 0.012 ticks.
+
+**The rules for fills and the limit do not change this.** Under the strict rule, under the lock rule and without a limit on the position, the uniform guess is too high by 0.030 to 0.034 for stay and by 0.063 to 0.067 for leave, and leaving costs 0.058 to 0.062. The strict rule does change the count of fills. There the guesses fill 37% too few or 21% too many shares, because no swept level puts them right.
+
+**In the made-up markets** the lost place costs between 0 and 0.035 ticks, so a cost of 0.033 is not a sign that anybody knows anything. It is what it costs to stand further back. The signal is another matter. In all ten made-up markets acting on it makes the shares that are left better, by 0.002 to 0.25 ticks, because of the way queues empty. On the real days it does not. Whatever cancels that gain in real life is not in those markets.
+
+**The predictions.**
+
+| Prediction | Result |
+|---|---|
+| 1. Uniform fills 10 to 30% more | Wrong for stay (4%), right at the edge for leave (10%) |
+| 2. It flatters m by 0.02 to 0.08 | Right |
+| 3. Pessimistic fills 5 to 20% less, m lower by 0.01 to 0.05 | The count was a little less wrong than I thought (4%). m was right |
+| 4. Calibrated within 5% and 0.02 | Right for leave, just missed for stay (-0.021) |
+| 5. No guess changes which maker is better | Right in total. Per share the optimistic one cannot tell them apart |
+| 6. Leaving is within 0.05 of staying | Wrong. It is worse, by 0.055 |
+| After the design days | All right on average. Leaving came out near the small end of what I expected |
+
+**What this does not show.** The days are old and have been used before. The truth here is the real queue together with assumed fill rules, and no order was ever sent. The makers are simple on purpose. A maker with a better reason to leave than imbalance would get a different answer for the signal, and the same bill for the place.
