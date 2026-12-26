@@ -60,6 +60,9 @@ def numbers(runs, day, symbols, rule, limited) -> dict[str, float]:
                     put("dF", x["shares"] / true["shares"] - 1)
                     put("dm", x["m"] - true["m"])
                     put("dT", x["ticks"] - true["ticks"])
+                if q != "exact" and k == "leave" and "stay" in makers:  # what the guess hides of leaving
+                    stay = r["stay", q]["m"] - r["stay", "exact"]["m"]
+                    put("hidden", x["m"] - true["m"] - stay)
             for name, a, b in STEPS:
                 if a in makers and b in makers:
                     sums[f"gain_m.{name}.{q}"].append(r[a, q]["m"] - r[b, q]["m"])

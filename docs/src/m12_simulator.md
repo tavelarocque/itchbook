@@ -28,11 +28,15 @@ I looked for a study that puts a running strategy's profit under a guessed place
 
 **Fills.** The rules are those of M6. Under all of them a print fills us if nobody is ahead of us and the order that traded stood behind us or at a worse price. *Checked*, the main rule, adds the case in which a trade takes the whole level. *Strict* leaves that out. *Lock* also counts a new order from the other side that reaches our price. A strategy can have several orders in the way of one trade. The trade then fills the one at the best price first, then the older one, and never more shares in total than it had.
 
+A swept level is the exception. It fills everything we have at that price, however small the trade was. The idea behind the rule is that whoever emptied the level would have taken a little more, and M6 tested that on real orders at one-tick spreads. But a small order can empty a level that is almost gone. If a sweep may give us no more shares than the trade had, the errors in m below change by 0.001 or 0.002, while the pessimistic guess fills 7.5% too few shares for the maker that stays instead of 4.3% (a side run on the six days, not in the tables). So the counts of shares lean on this rule and the profits per share do not.
+
+Some details matter for anybody who wants the same numbers. An order that would trade on arrival is rejected. A hidden trade beyond our price fills us. A guess is a fraction: less than half a share ahead counts as nobody, and what gets past the queue is rounded to whole shares.
+
 **Guesses.** With `queue="uniform"`, or any other of M4's eight models, the exchange decides fills from the guess and not from the count. The guess sees only what a price-level feed shows: the size at the price, and the prints. A replace at the same price shows as the difference in size. The real count is kept beside it, so every fill also records how many shares were really still ahead.
 
 **Taking.** An order can also trade at once against what is displayed. It pays each level's price and can take no more than is shown.
 
-**What it cannot do.** The replay does not react. If our order takes a trade, the order behind us still trades as it did that day, and nobody leaves because we are there. For 100 shares among thousands this is a small lie, and for large orders it would be a big one. A strategy that takes the same shares twice gets them twice. Halts cancel our orders. Auctions, odd-lot rules, fees and other exchanges are left out.
+**What it cannot do.** The replay does not react. If our order takes a trade, the order behind us still trades as it did that day, and nobody leaves because we are there. For one order of 100 shares among thousands this is a small lie, and for large orders it would be a big one. A maker that is always there is not so small. In the eight stocks of the study the one that stays trades as much as 12% of all shares that traded on NASDAQ in those hours, and 35% on one day in SBUX. In life those shares would have been missing for the orders behind. So "the real place" below means a real queue in a market that did not notice us. A strategy that takes the same shares twice gets them twice. Halts cancel our orders. Auctions, odd-lot rules, fees and other exchanges are left out.
 
 ## How it is checked
 
@@ -51,18 +55,19 @@ What came out, on 26 December 2026:
 | M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
 | hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |
 | The makers written again | 72 runs, 4,413 fills, no differences |
-| Planted bugs | 90 of 90 caught. At first four in the makers were missed, because their second version was not yet among the checks |
+| An exchange and the makers written from this document alone, by an outside review | 27 runs on 30 December 2019. At first none agreed, because this text left five things open or told them wrongly. With those settled all 27 agree in every number. They are in the text now |
+| Planted bugs | 106 of 106 caught. At first four in the makers were missed, because their second version was not yet among the checks. The outside review planted 18 more and found ten that nothing noticed, all in the scripts of the study and none in the exchange. They have tests now and are among the 106 |
 
 The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
 
-**Speed.** One day of AMD, 1.5 million events, takes 0.06 seconds with a simple strategy written in Python, so a study of thousands of runs fits into an evening on a laptop.
+**Speed.** One day of AMD, 1.5 million events, takes 0.06 seconds with a simple strategy written in Python, and one to two seconds with a strategy that looks at every change of size. A study of thousands of runs fits into an evening on a laptop.
 
 ## The study
 
-**The maker.** From 10:00 to 15:55 it keeps one order of 100 shares at the best bid and one at the best ask. When the best price moves, it cancels and joins the new best at the back. It stops adding on a side at 1,000 shares. That is all it knows. It comes in two versions:
+**The maker.** From 10:00 to 15:55 it keeps one order of 100 shares at the best bid and one at the best ask. When the best price moves, it cancels and joins the new best at the back. It stops adding on a side at 1,000 shares: an order is sent only if all 100 fit, and taken back when they no longer do. While that cancel is on its way the position can go a little past the limit. That is all it knows. It comes in two versions:
 
 - **stay** does only that.
-- **leave** also cancels when imbalance turns against an order (below -0.5, M7's signal), and joins again when the book is back on its side (above 0).
+- **leave** also cancels when imbalance turns against an order (below -0.5, M7's signal), and joins again when the book is back on its side (above 0). The signal also decides every other joining, the first one of the day and those after a fill or a move of the price: no order goes out while imbalance is not above 0.
 
 Neither is meant to make money. A maker who only follows the best price is the simplest strategy whose result depends on its place, and everybody can check it.
 
@@ -111,7 +116,7 @@ I have been wrong about signs in M6, M7 and M8, so 2 and 6 are the ones to watch
 
 **Prediction 6 is wrong.** Leaving on the signal makes a filled share worse, by about 0.1 tick. I expected no difference.
 
-**A third maker was added after these two days.** Two things happen when the maker leaves: it avoids the fills that would have come while it was away, and it comes back at the end of the queue. To tell them apart, **pause** acts on the same signal at the same moments and keeps its place. No exchange offers that. It is a what-if that only a simulator can run. Then
+**A third maker was added after these two days.** Two things happen when the maker leaves: it avoids the fills that would have come while it was away, and it comes back at the end of the queue. To tell them apart, **pause** acts on the same signal and keeps its place while it is away. No exchange offers that. It is a what-if that only a simulator can run. Then
 
 ```
 m(leave) - m(stay)  =  [m(pause) - m(stay)]  +  [m(leave) - m(pause)]
@@ -140,7 +145,7 @@ The six remaining days ran once on 26 December 2026, with the code of commit `88
 | Guess | Shares filled, stay | m, stay | Shares filled, leave | m, leave |
 |---|---|---|---|---|
 | Pessimistic | -4.3% | -0.028 [-0.034, -0.022] | -3.9% | -0.023 [-0.027, -0.018] |
-| Calibrated on another day | -3.4% | -0.021 [-0.025, -0.017] | -2.7% | -0.017 [-0.021, -0.013] |
+| Calibrated on another day | -3.4% | -0.021 [-0.025, -0.018] | -2.7% | -0.017 [-0.021, -0.013] |
 | Front3 | -2.7% | -0.018 [-0.021, -0.014] | -1.1% | -0.007 [-0.013, -0.002] |
 | Power3 | +0.2% | 0.001 [-0.001, 0.003] | +3.7% | 0.016 [0.009, 0.024] |
 | Power2 | +1.2% | 0.009 [0.005, 0.012] | +5.5% | 0.027 [0.016, 0.039] |
@@ -167,7 +172,7 @@ I had written down less than 20% too early and at most 5% too many below -0.5, a
 
 A queue model that has been tested with one strategy has not been tested for another.
 
-**A good average can be two errors.** Power3 is right to a thousandth of a tick for the maker that stays. Yet 15% of its fills come too early. It misses about as many others, and the two cancel. For the maker that leaves they no longer do.
+**A good average can be two errors.** Power3 is right to a thousandth of a tick for the maker that stays. Yet 15% of its fills come too early. It misses about as many others, and the two cancel. For the maker that leaves they do so only in part.
 
 ![Left: error in the profit per share under each guess, for both makers. Right: what leaving on the signal seems to change, with the real place and under each guess. Six days, exploratory.](docs/figures/m12_guess.png)
 
@@ -175,19 +180,38 @@ A queue model that has been tested with one strategy has not been tested for ano
 
 | Part | Ticks a share |
 |---|---|
-| the signal: act on it and keep the place, against staying | -0.022 [-0.043, 0.000] |
-| the lost place: come back at the end, against coming back where it stood | -0.033 [-0.046, -0.021] |
+| the signal: pause against stay | -0.022 [-0.043, 0.000] |
+| the lost place: leave against pause | -0.033 [-0.046, -0.021] |
 | together | -0.055 [-0.074, -0.036] |
 
-This is the number that M7 to M10 did not have. They found that the warning avoids good fills as often as bad ones, and left open what giving the place up costs. It costs 0.033 ticks on every share that still fills, on top of a signal that brings nothing. The maker that leaves still loses less over the day, because it trades 70% fewer shares and every share loses. Not trading at all would lose nothing.
+The third maker is not as clean as I first wrote, and an outside review found it. Like the one that leaves, it waits for the signal before it joins at a new price, so it joins later than the one that stays. That is a worse place, booked as signal. And a trade that would have used up its paused order passes it by, so that it stands first for the next one. No real order gets that. `m12/parts.py` measures both. The cleanest version of the signal needs no third maker at all: take the fills of the maker that stays, and keep those at moments when the other one would have had an order out. They are the same orders at the same places.
 
-**The uniform guess hides about half of what leaving costs.** It shows -0.025 where the real place shows -0.055. The difference is 0.030 [0.015, 0.045]. Most of it is in the first part. The guess makes the signal look harmless, 0.003 where it is -0.022, and gets the lost place about right, -0.028 for -0.033. Under the pessimistic and the calibrated guess nearly all of the cost is there: -0.050 for both. The optimistic guess finds nothing at all, 0.005 [-0.027, 0.038].
+| Part | Ticks a share |
+|---|---|
+| the signal alone: stay's own fills while the signal says "in" | -0.020 [-0.041, 0.000] |
+| trades pass the paused order | +0.009 [0.005, 0.013] |
+| the paused maker joins late | -0.010 [-0.012, -0.008] |
+| the lost place, as above | -0.033 [-0.046, -0.021] |
 
-**Is it large?** Not against the 0.10 ticks that I set as the size that matters. For these two makers only the optimistic guess is further off than that. But the thing to be judged, one maker against the other, is 0.055 ticks itself. An error of 0.03 to 0.06 is no detail in a comparison like that. That is the general point: the guess is wrong by about as much as the improvements people test.
+The two faults cancel, so the split survives, by luck and not by design. Without them it is 0.020 for the signal and 0.035 [0.020, 0.049] for the place.
 
-**Where the queue is short it does not matter.** For the other twelve stocks the uniform guess is off by 0.008 and 0.012 ticks.
+This is the number that M7 to M10 did not have. They found that the warning avoids good fills as often as bad ones, and left open what giving the place up costs. It costs 0.033 ticks on every share that still fills, on top of a signal that brings nothing and perhaps costs something: over the 160 stocks below it is -0.017 [-0.026, -0.007]. Which of the two parts is larger depends on how one counts. Without the limit on the position they are equal. The maker that leaves still loses less over the day, because it trades 70% fewer shares and every share loses. Not trading at all would lose nothing.
 
-**The rules for fills and the limit do not change this.** Under the strict rule, under the lock rule and without a limit on the position, the uniform guess is too high by 0.030 to 0.034 for stay and by 0.063 to 0.067 for leave, and leaving costs 0.058 to 0.062. The strict rule does change the count of fills. There the guesses fill 37% too few or 21% too many shares, because no swept level puts them right.
+**The uniform guess hides about half of what leaving costs.** It shows -0.025 where the real place shows -0.055. The difference is 0.030 [0.015, 0.045]. Most of it is in the first part. The guess makes the signal look harmless, 0.003 where it is -0.022, and gets the lost place about right, -0.028 for -0.033. Under the pessimistic and the calibrated guess nearly all of the cost is there: -0.049 and -0.050. The optimistic guess finds nothing at all, 0.005 [-0.027, 0.038].
+
+**Is it large?** Not against the 0.10 ticks that I set as the size that matters. For these two makers only the optimistic guess is further off than that. When two makers are compared, part of the error cancels, because the guess flatters both. What is left is 0.030, against a difference of 0.055. So the uniform guess gets about half of an answer like this one, and still names the right maker. The pessimistic and the calibrated guess are off by only 0.005 there. This is one comparison. Others may do better or worse.
+
+**For the other twelve stocks the answer depends on the fill rule.** I first wrote that the place does not matter where the queue is short. That is what the main rule says, and the outside review showed that the rule says it by itself:
+
+| Error of the uniform guess, twelve stocks | stay | leave |
+|---|---|---|
+| Checked, the main rule | 0.008 [0.004, 0.012] | 0.012 [0.011, 0.013] |
+| Lock | 0.014 [0.003, 0.026] | 0.038 [0.021, 0.055] |
+| Strict | 0.019 [0.012, 0.027] | 0.048 [0.022, 0.075] |
+
+Under the main rule 70% of these stocks' shares are filled because a level was swept, and then no guess is asked. In the eight stocks it is about a third. M6 tested that rule on real orders only where the spread is one tick. So for wide spreads I know that the error is smaller for the maker that stays, and not how small it is for the other one. Part of the larger numbers is AMZN. Without it leave has 0.014, 0.022 and 0.034.
+
+**In the eight stocks the rules for fills and the limit do not change much.** Under the strict rule, under the lock rule and without a limit on the position, the uniform guess is too high by 0.030 to 0.034 for stay and by 0.063 to 0.067 for leave, and leaving costs 0.058 to 0.062. The strict rule does change the count of fills. There the guesses fill 37% too few or 21% too many shares, because no swept level puts them right.
 
 **It is not an effect of the clock.** A guess that fills too early is also marked too early, so a mark one second after the fill could flatter it for that reason alone. Then the error would fade with a later mark. It does not (`m12/results/sensitivity.tsv`, run after the results above):
 
@@ -212,7 +236,7 @@ After two minutes the price has moved so much that leaving can no longer be told
 
 Leaving is worse than staying at every limit, and no limit makes the signal pay. The bill for the place is no constant. It is large for a maker that leaves often and close to nothing for one that leaves only when its queue is almost gone, because then there is no place left to lose. The guess hides between a quarter and 60% of what leaving costs.
 
-**In the made-up markets** the lost place costs between 0 and 0.035 ticks, so a cost of 0.033 is not a sign that anybody knows anything. It is what it costs to stand further back. The signal is another matter. In all ten made-up markets acting on it makes the shares that are left better, by 0.002 to 0.25 ticks, because of the way queues empty. On the real days it does not. Whatever cancels that gain in real life is not in those markets.
+**In the made-up markets** the lost place costs between 0 and 0.035 ticks, so such a cost can arise where nobody knows anything. This supports less than it seems to. In the markets where the place costs 0.03 the maker that stays earns money. In the three where it loses, as in real life, the place costs at most 0.0015. The error of the uniform guess is no copy either. For the maker that stays it is below zero in four of these markets, nothing in three, and above zero in three, by 0.016 at most. The signal is another matter. In nine of the ten, acting on it makes the shares that are left better, by 0.03 to 0.25 ticks, because of the way queues empty. In the tenth it does nothing. On the real days it does not. Whatever cancels that gain in real life is not in those markets.
 
 **The predictions.**
 
@@ -232,9 +256,9 @@ Leaving is worse than staying at every limit, and no limit makes the signal pay.
 
 *Added on 26 December 2026, after the results above and before this part was run. Exploratory like the rest.*
 
-In the eight stocks with real queues the guess mattered, and in the other twelve it did not. Two groups are not much of a rule. Somebody with price-level data for another market wants to know when to worry. So the same makers run on many more stocks, sorted by how long the queue is that they join.
+In the eight stocks with long queues the guess mattered, and in the other twelve it mattered less under the main rule. Two groups are not much of a rule. Somebody with price-level data for another market wants to know when to worry. So the same makers run on many more stocks, sorted by how long the queue is that they join.
 
-**Stocks.** All 160 that trade above 5 dollars, print at a one-tick spread at least 90% of the time and trade at least 100,000 shares on every one of the eight days (`data/universe.tsv`, picked by `m12/wide.py --symbols`). Seven of the first eight are among them, so the numbers are also given without those.
+**Stocks.** All 160 that trade above 5 dollars, print at a one-tick spread at least 90% of the time and trade at least 100,000 shares on every one of the eight days (`data/universe.tsv`, picked by `m12/wide.py --symbols`). The rule looks at all eight days, so also at the six that are measured. Seven of the first eight are among them, so the numbers are also given without those.
 
 **Length of the queue.** The shares ahead of the staying maker when it joins, averaged over its orders and over the two design days. The stocks are cut into five equal groups by it. They stay in their group for the other six days, on which everything else is measured.
 
@@ -262,11 +286,21 @@ Run once on 26 December 2026 with the code of commit `8b0457d`: the design days 
 
 ![Error of the uniform and the pessimistic guess in the profit per share, by length of the queue, for both makers. Six days, 160 stocks, exploratory.](docs/figures/m12_length.png)
 
-**The first finding holds on stocks it was not made on.** Without the seven stocks that were in the first study too, 153 are left. For them the uniform guess is off by 0.031 [0.023, 0.038] for the maker that stays and by 0.055 [0.040, 0.070] for the one that leaves. Leaving costs 0.047 [0.034, 0.059] and the lost place 0.030 [0.022, 0.038].
+**The first finding holds on stocks it was not made on.** Without the seven stocks that were in the first study too, 153 are left. For them the uniform guess is off by 0.031 [0.023, 0.038] for the maker that stays and by 0.055 [0.040, 0.070] for the one that leaves. Leaving costs 0.047 [0.034, 0.059] and the lost place 0.030 [0.022, 0.038]. Every stock counts the same here. If every share counts the same, the errors over the 160 are 0.022 and 0.036.
 
-**The error grows with the queue.** It rises in every step, for both makers. In the longest fifth, behind some eight thousand shares, the uniform guess is wrong by more than the 0.10 ticks that I call important, for the maker that leaves. There 60% of that maker's simulated shares are filled with real orders still ahead.
+**The error grows with the queue.** It rises in every step, for both makers. In the longest fifth, behind some eight thousand shares, the uniform guess is wrong by 0.120 for the maker that leaves. That is more than the 0.10 ticks that I call important, although the interval starts at 0.084. There 60% of that maker's simulated shares are filled with real orders still ahead.
 
-**The truth lies between the two simplest guesses.** This was seen after the run and not predicted. For the average of each of the 160 stocks, and for both makers, the profit with the real place lies between the pessimistic and the uniform backtest. For single stock-days it does in 97% and 95% of 955. Somebody who only has prices and sizes can use that. Run the backtest with both guesses. If the answer is the same, the place in the queue does not decide it. If it is not, only order-by-order data can settle it. That is a rule from eight old days on one exchange, and it is about the level of the profit. A difference between two strategies need not lie between the two.
+**The truth lies between the two simplest guesses, for the profit per share.** This was seen after the run and not predicted. How often the real place gives a number between the pessimistic and the uniform backtest, 160 stocks, main rule:
+
+| | Stock-days, stay | Stock-days, leave | Averages of a stock, stay | Averages of a stock, leave |
+|---|---|---|---|---|
+| m, one second after the fill | 97% | 95% | all 160 | all 160 |
+| Ticks earned on the day | 96% | 87% | all 160 | all 160 |
+| Dollars on the day | 44% | 50% | half | 46% |
+
+Half of this has to be so. An order that is never moved up by a withdrawal cannot stand nearer the front than the real one, so it fills later. That later fills are worse, and that the uniform guess is too far in front, are findings. The second one needs withdrawals to come mostly from behind.
+
+Somebody who only has prices and sizes can use it. Run the backtest with both guesses. If the answer is the same, the place in the queue hardly decides it. If it is not, only order-by-order data can settle it. The limits are as important as the rule. It is for stocks with a one-tick spread: in the twelve others m lies between in 53 and 44 of 72 stock-days. It is for the profit per share. The dollars of a day are mostly a bet on the position, and there it says nothing. Under the strict rule the ticks earned on a day never lie between, in the eight stocks. A difference between two strategies need not lie between either: for m(leave) - m(stay) it does on 43% of the stock-days.
 
 **The predictions.**
 
@@ -278,7 +312,7 @@ Run once on 26 December 2026 with the code of commit `8b0457d`: the design days 
 | 4. The lost place costs more in longer queues | Right, 0.018 to 0.047 |
 | 5. Rank correlation above 0.5 | Right, 0.61 [0.52, 0.70] |
 
-Length is not the only thing that differs between these groups. Stocks with long queues are cheaper (13 dollars against 33 for the middle stock), their price moves less (the staying maker sends 880 orders a day there against 6,500), and sweeps fill fewer of its shares (19% against 45%). The groups describe where the error is large. They do not prove that length alone makes it so.
+Length is not the only thing that differs between these groups. Stocks with long queues are cheaper (13 dollars against 33 for the middle stock), their price moves less (the staying maker sends 1,305 orders a day there against 6,100), and sweeps fill fewer of its shares (19% against 45%). The groups describe where the error is large. They do not prove that length alone makes it so.
 
 ## Can the guess be made better?
 
@@ -298,16 +332,16 @@ If it works, somebody with order data for a few days can make backtests on price
 4. In the longest fifth it is still wrong by less than 0.03 for both.
 5. It does not fix the single fills. More than 5% of the shares are still filled too early.
 
-**The design days said no.** On 30 December 2019 and 30 January 2020 the expecting guess is hardly better than the calibrated one: -0.022 against -0.026 for the maker that stays, in the eight stocks and over the 160 alike. Prediction 1 is wrong, and my explanation of the error is mostly wrong with it. The moves nobody can see are a small part of it.
+**The design days said no.** On 30 December 2019 and 30 January 2020 the expecting guess is hardly better than the calibrated one: -0.022 against -0.026 for the maker that stays in the eight stocks, and -0.023 against -0.027 over the 160. Prediction 1 is wrong, and my explanation of the error is mostly wrong with it. The moves nobody can see are a small part of it. They are smaller than I knew when I wrote this. The outside review counted them for these makers, and so did I afterwards: 0.2% of the way up for the one that stays and 0.3% for the one that leaves. The 6.6% belong to M4's orders, which stood in all sorts of places. So the new curve differs from M4's for another reason: it is fitted on the orders of these makers, who join at the best price, with every stock counting the same.
 
 **A second idea, from what those days showed.** Even in the shortest queues these guesses are too slow. They move an order up by a fraction of every withdrawal, so they are always a little behind somebody. In reality a withdrawal is all or nothing. Either it stood ahead or it did not, and quite often the last order ahead is simply gone. An average place is not the place of an average order. A fill asks whether *nobody* is ahead, and an average never says so.
 
-So the **drawn** guess throws a coin at every withdrawal: with the probability that the curve gives, all of the shares stood ahead, otherwise none did. On average it is the same guess as before. The coin depends only on the order and on how many withdrawals it has seen, so every run can be repeated. It is run with both curves.
+So the **drawn** guess throws a coin at every withdrawal: with the probability that the curve gives, all of the shares stood ahead, otherwise none did. On average it is nearly the same guess as before. The coin depends only on the order and on how many withdrawals it has seen, so every run can be repeated. It is run with both curves.
 
 | Design days, error in m, 160 stocks | stay | leave |
 |---|---|---|
 | Calibrated | -0.027 | -0.020 |
-| Expecting (moves nobody sees) | -0.023 | -0.015 |
+| Expecting (the curve of the makers' own orders) | -0.023 | -0.015 |
 | Drawn from the visible (the coin) | -0.022 | -0.015 |
 | Drawn (both) | -0.017 | -0.007 |
 
@@ -325,12 +359,18 @@ Run once on the six days with the code of commit `15ffa5c`. Error in the profit 
 | Expecting | -0.020 | -0.014 | -0.026 | -0.021 |
 | Drawn from the visible | -0.018 | -0.012 | -0.024 | -0.019 |
 | **Drawn** | **-0.016 [-0.018, -0.013]** | **-0.008 [-0.012, -0.003]** | **-0.021 [-0.025, -0.017]** | **-0.015 [-0.018, -0.011]** |
+| Front3 of hftbacktest, no fit | -0.018 [-0.021, -0.014] | -0.007 [-0.013, -0.002] | -0.024 [-0.029, -0.019] | -0.016 [-0.019, -0.012] |
+| Power3 of hftbacktest, no fit | 0.001 [-0.001, 0.003] | 0.016 [0.009, 0.024] | -0.004 [-0.006, -0.003] | 0.008 [0.006, 0.011] |
 
-**A little better, and not solved.** The drawn guess beats the calibrated one for both makers and in both sets of stocks. It removes a quarter of the error for the maker that stays and 40 to 55% for the one that leaves. What is left is still clearly below zero. The two repairs, expecting the unseen moves and throwing a coin, each do a part.
+The last two rows were left out at first. The outside review asked for them, and for the 160 stocks they were run after everything else.
 
-**What is left says something.** The curve has the right average and the coin has the right spread, and the real place still moves up faster than that when it counts. Both assume that a withdrawal says nothing about the next one and nothing about the trade that may follow. In life the front of a queue often empties just before the price goes. A guess would have to know that moment, and not only the place. I have not tested this explanation.
+**A little better, and not solved.** The drawn guess beats the calibrated one for both makers and in both sets of stocks. It removes a quarter of the error for the maker that stays and 40 to 55% for the one that leaves. What is left is still clearly below zero. The two repairs, a curve from the makers' own orders and the coin, each do a part. The curve is clean by day: it comes from one design day and is used on the six others. It is not clean by stock or by strategy, because it is fitted on the same 160 stocks and the same two makers.
 
-**In practice.** Power3 of hftbacktest is nearer for the maker that stays (0.001) and as near for the other (0.016), by the luck of two errors that cancel. Nothing says that they cancel in the next market. The bracket from the pessimistic and the uniform guess needs no fitting at all, and it says honestly how much is not known.
+**What is left says something.** I kept the guesses beside the real place of the same orders and looked at each trade at their price (a side run, eight stocks, six days). For the maker that stays, the real order is first in line at 23% of these trades. The curve without the coin says so at 10%, and with it at 14%. For the maker that leaves it is 13% against 8% and 11%. So an average place does hide being first, and the coin repairs about a third to a half of that. The average place is about right all the while: 855 shares ahead in both for the maker that stays. The coin itself moves the order 2% nearer the front, because the curve bends, and part of the gain is that.
+
+The real place still moves up faster when it counts. Curve and coin both assume that a withdrawal says nothing about the next one and nothing about the trade that may follow. In life the front of a queue often empties just before the price goes. A guess would have to know that moment, and not only the place. I have not tested this explanation.
+
+**In practice my guess is not the one to use.** Front3 is as good as the drawn guess and needs no order data. Power3 is better than both over the 160 stocks. I had called that luck, because its fills are wrong one by one: 12% of its shares for the maker that stays, and 27% for the other, come too early, and it misses about as many. But the two errors cancel in most stocks and not only on average. The mean absolute error of a stock is 0.007 and 0.011 for power3, against 0.022 and 0.019 for the drawn guess. So on these days a plain formula gave the best single number, and nothing says that it does in another market or for another strategy. The bracket from the pessimistic and the uniform guess says how much is not known. Run all three.
 
 | Prediction | Result |
 |---|---|
@@ -339,6 +379,6 @@ Run once on the six days with the code of commit `15ffa5c`. Error in the profit 
 | 3. Closer than the calibrated guess | Right, but by very little |
 | 4. Longest fifth: within 0.03 | Right, barely (-0.030 and -0.015) |
 | 5. More than 5% still filled too early | Wrong for stay (4%), right for leave (10%) |
-| After the design days: drawn is the best of the four | Right for both makers and both sets |
+| After the design days: drawn is the best of the four | Right for both makers and both sets. Power3 was not among the four, and over the 160 it is better |
 | Drawn, stay: between -0.010 and -0.020 | Right in the eight stocks, just outside over the 160 |
 | Drawn, leave: within 0.012 | Right in the eight stocks, wrong over the 160 (-0.015) |

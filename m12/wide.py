@@ -69,6 +69,29 @@ def errors(runs, day, symbol, guesses) -> dict[str, float] | None:
     return out
 
 
+def between(runs, days, symbols, what: str) -> dict[str, tuple[int, int]]:
+    """How often the real place gives a number between the pessimistic and the uniform guess: stock-days and stocks."""
+
+    def value(day, symbol, how, queue) -> float:
+        if how == "leave - stay":
+            return value(day, symbol, "leave", queue) - value(day, symbol, "stay", queue)
+        r = runs.get((day, symbol, how, queue, "checked", True))
+        return math.nan if r is None or math.isnan(r["m"]) else r[what]
+
+    out = {}
+    for how in ("stay", "leave", "leave - stay"):
+        inside, n, stocks = 0, 0, 0
+        for s in symbols:
+            rows = [[value(d, s, how, q) for q in ("pessimistic", "exact", "uniform")] for d in days]
+            rows = [r for r in rows if not any(math.isnan(v) for v in r)]
+            inside += sum(min(a, b) <= real <= max(a, b) for a, real, b in rows)
+            n += len(rows)
+            a, real, b = (sum(x) / len(rows) for x in zip(*rows, strict=True))
+            stocks += min(a, b) <= real <= max(a, b)
+        out[f"{how}, stock-days"], out[f"{how}, stocks"] = (inside, n), (stocks, len(symbols))
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("runs", nargs="*", type=Path)
@@ -87,7 +110,11 @@ def main() -> int:
         if len(x) == 2 and not any(math.isnan(v) for v in x) and not (a.without_the_first_eight and s in FIRST_EIGHT):
             length[s] = sum(x) / 2
     days = sorted({k[0] for k in runs})
-    guesses = [q for q in (*GUESSES, "expecting", "drawn", "drawn from the visible") if any(k[3] == q for k in runs)]
+    guesses = [
+        q
+        for q in (*GUESSES, "expecting", "drawn", "drawn from the visible", "front3", "power3")
+        if any(k[3] == q for k in runs)
+    ]
     got = {(d, s): errors(runs, d, s, guesses) for d in days for s in length}
     stocks = sorted((s for s in length if any(got[d, s] for d in days)), key=length.__getitem__)
     lines = ["group\tstocks\tshares ahead\tmeasure\tmean\tlow\thigh\t" + "\t".join(days)]
@@ -110,6 +137,11 @@ def main() -> int:
             per.append(correlation([x for x, _ in both], [y for _, y in both]))
         cells = "\t".join(f"{v:.6g}" for v in (*interval(per), *per))
         lines.append(f"all\t{n}\t\trank correlation of the length and {k}\t{cells}")
+    for what in ("m", "ticks", "dollars"):
+        for name, (inside, of) in between(runs, days, stocks, what).items():
+            lines.append(
+                f"all\t{of}\t\t{what} lies between the pessimistic and the uniform guess: {name}\t{inside / of:.4g}"
+            )
     text = "\n".join(lines) + "\n"
     if a.tsv:
         a.tsv.write_text(text)

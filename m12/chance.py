@@ -54,11 +54,7 @@ def one_day(job) -> dict[str, float]:
         path.unlink()
         if not r["stay", "exact"]["shares"]:  # the first stock of the queue markets is halted all day
             continue
-        now = {f"m.{k}": r[k, "exact"]["m"] for k in maker.MAKERS}
-        now |= {f"shares.{k}": r[k, "exact"]["shares"] for k in maker.MAKERS}
-        now |= {f"gain_m.{s}": r[a, "exact"]["m"] - r[b, "exact"]["m"] for s, a, b in maker.STEPS}
-        now |= {f"dm.{k}.uniform": r[k, "uniform"]["m"] - r[k, "exact"]["m"] for k in maker.MAKERS}
-        for k, v in now.items():
+        for k, v in maker.compare(r).items():
             out.setdefault(k, []).append(v)
     return {k: sum(v) / len(v) for k, v in out.items()}
 

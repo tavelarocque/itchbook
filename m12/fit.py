@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Fit a guess that also expects the moves nobody can see.
+"""Fit the curve of a guess to the orders of the two makers.
 
     fit.py --events DIR --days 20191230,20200130 --out m12/results/moves.tsv
 
 M4's calibrated guess asks: of the shares that visibly left, how many stood
-ahead? But an order that is replaced at its price goes to the back, and sizes
-do not show it. So a real place moves up faster than any count of what is
-visible. This one asks instead: when sizes fall by 100 shares without a trade,
-how far does the order really move up, the unseen moves in between included?
+ahead? This one asks: when sizes fall by 100 shares without a trade, how far
+does the order really move up, the moves that no size shows included? Those
+were the reason for writing it. For these makers they are only 0.2 to 0.3% of
+the way up, so what is new in the curve is whose orders it is fitted to.
 
 The answer, by the share of the queue ahead of the order, is measured on the
 orders of the two makers with their real places. Every stock counts the same.

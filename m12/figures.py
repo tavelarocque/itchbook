@@ -85,7 +85,9 @@ def main() -> int:
         ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
         ax.tick_params(colors=SOFT, labelsize=8.5, length=0)
     left.legend(frameon=False, fontsize=8.5, loc="lower left", bbox_to_anchor=(-0.02, -0.27))
-    fig.suptitle("A guessed place hides what it costs to give the place up", x=0.012, ha="left", fontsize=11, color=INK)
+    fig.suptitle(
+        "The uniform guess hides about half of what it costs to leave", x=0.012, ha="left", fontsize=11, color=INK
+    )
     fig.tight_layout()
     fig.savefig(a.out / "m12_guess.png")
     by_length(a.out)

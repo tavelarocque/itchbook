@@ -249,6 +249,7 @@ def test_numbers_of_a_day(tmp_path):
     assert got["gain_m.leaving.exact"] == pytest.approx(0.2)
     assert got["gain_m.leaving.uniform"] == pytest.approx((0.1 - 0.2) / 2)
     assert got["gain_F.leaving.exact"] == pytest.approx(-0.5)
+    assert got["hidden.leave.uniform"] == pytest.approx(-0.05 - 0.2)  # leaving seems this much worse than it is
     assert got["gain_T.leaving.exact"] == pytest.approx(((-100 + 600) + (600 - 400)) / 2)
     assert (got["swept.stay.exact"], got["early.stay.exact"]) == pytest.approx((0.25, 0.1))
 
@@ -293,8 +294,10 @@ def test_groups_by_length_of_queue(tmp_path, capsys, monkeypatch):
             for i in range(10):  # stock S0 has the shortest queue, and the uniform guess is wrong by i hundredths
                 for k in ("stay", "leave", "pause"):
                     for q in ("exact", "pessimistic", "calibrated", "uniform"):
-                        m = -0.2 + (i / 100 if q == "uniform" else 0) - (0.05 if k == "leave" else 0)
-                        cells = [d, f"S{i}", k, q, "checked", 1000, 9, 5000, m, 5000 * m, 0, 0, 100 * (i + 1), 1]
+                        wrong = {"uniform": i / 100, "pessimistic": -0.03}.get(q, 0) * (2 if k == "leave" else 1)
+                        m = -0.2 + wrong - (0.05 if k == "leave" else 0)
+                        ahead = 100 * (i + 1) if k == "stay" else 100 * (10 - i)  # only the staying maker's counts
+                        cells = [d, f"S{i}", k, q, "checked", 1000, 9, 5000, m, 5000 * m, 0, 0, ahead, 1]
                         lines.append("\t".join(map(str, cells)))
         path.write_text("\n".join(lines) + "\n")
         return str(path)
@@ -307,7 +310,11 @@ def test_groups_by_length_of_queue(tmp_path, capsys, monkeypatch):
     got = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
     value = {(r[0], r[3]): float(r[4]) for r in got[1:]}
     assert [value[str(g), "dm.stay.uniform"] for g in range(1, 6)] == pytest.approx([0.005, 0.025, 0.045, 0.065, 0.085])
+    assert [value[str(g), "dm.leave.uniform"] for g in (1, 5)] == pytest.approx([0.01, 0.17])
     assert value["all", "gain_m.place"] == pytest.approx(-0.05)
+    inside = "m lies between the pessimistic and the uniform guess: "
+    assert (value["all", inside + "stay, stocks"], value["all", inside + "leave, stock-days"]) == (1, 1)
+    assert value["all", inside + "leave - stay, stocks"] == 1
     assert value["all", "rank correlation of the length and dm.stay.uniform"] == pytest.approx(1)
     assert wide.correlation([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1)
     assert len(wide.pick()) == 160 and "AMZN" not in wide.pick()
@@ -337,3 +344,100 @@ def test_flow_counts_what_nobody_sees(tmp_path):
     assert o.ahead == 150
     assert seen.nonzero()[0].tolist() == [8] and seen[8] == 50  # 200 of 500 were ahead by then
     assert moved[19] == 300 and moved[8] == 50
+
+
+def test_what_the_study_was_run_with():
+    assert (maker.START / SEC, maker.END / SEC) == (10 * 3600, 15 * 3600 + 55 * 60)
+    assert (maker.SHARES, maker.LIMIT, maker.AGAINST) == (100, 1_000, -0.5)
+    assert maker.REBATE == {"nasdaq": 0.15, "other": 0.20}
+
+
+def test_the_rebate_of_the_other_exchanges(tmp_path):
+    events = [*BOOK, (0, "add", "B", 3, 0, 9_999, 900), (5, "execute", "B", 0, 0, 0, 300)]
+    events += [(5, "execute", "B", 1, 0, 0, 200)]
+    got = {}
+    for c in "QN":
+        got[c] = maker.one(write(tmp_path, events, category=c), "stay", start=T0 + SEC, end=T0 + 9 * SEC)
+    assert got["Q"]["m"] == pytest.approx(0.15) and got["N"]["m"] == pytest.approx(0.20)
+    assert got["N"]["dollars"] - got["Q"]["dollars"] == pytest.approx(100 * 0.0005)
+
+
+def test_a_curve_never_comes_from_its_own_day(tmp_path, monkeypatch):
+    """The curve of the other design day is used on a design day, and that of the first one on all six others."""
+    import study
+
+    with (study.ROOT / "results" / "m4_cancels.tsv").open() as f:
+        m4 = [line.split("\t") for line in f]
+    at = m4[0].index("phi") if "phi" in m4[0] else len(m4[0]) - 1
+    day = {d: [float(r[at]) for r in m4[1:] if r[m4[0].index("day")] == d] for d in ("12302019", "01302020")}
+    with study.MOVES.open() as f:
+        ours = [line.split() for line in f][1:]
+    moves = {d: [float(r[4]) for r in ours if r[0] == d] for d in ("20191230", "20200130")}
+    assert day["12302019"] != day["01302020"] and moves["20191230"] != moves["20200130"]
+    assert (study.curve("20191230"), study.expecting("20191230")) == (day["01302020"], moves["20200130"])
+    for d in ("20200130", "20190130", "20191030"):
+        assert (study.curve(d), study.expecting(d)) == (day["12302019"], moves["20191230"])
+
+    # And each guess is run with its own curve.
+    asked = {}
+    monkeypatch.setattr(
+        maker, "one", lambda d, how, q, rule, phi, limit: asked.setdefault(how, []).append((q, phi)) or {}
+    )
+    write(tmp_path, BOOK)
+    names = ("calibrated", "expecting", "drawn", "drawn from the visible", "uniform")
+    study.job((tmp_path / "day.ev", "20190130", [(q, "checked", 1_000) for q in names]))
+    m4, ours = day["12302019"], moves["20191230"]
+    assert asked["leave"] == [
+        ("calibrated", m4),
+        ("calibrated", ours),
+        ("drawn", ours),
+        ("drawn", m4),
+        ("uniform", None),
+    ]
+
+
+def test_the_curve_is_fitted_on_both_makers(tmp_path, monkeypatch):
+    import fit
+
+    # The ask grows, so that "leave" goes, then the bid falls by 50 shares ahead of whoever is still there.
+    events = [*BOOK, (3, "add", "S", 3, 0, 10_001, 9_000), (3, "add", "B", 4, 0, 10_000, 500)]
+    events += [(2, "cancel", "B", 0, 0, 0, 100), (5, "cancel", "B", 4, 0, 0, 300)]
+    write(tmp_path, sorted(events, key=lambda e: e[0]))
+    flows = []
+    for how in ("stay", "leave"):
+        sim = Sim(Day(tmp_path / "day.ev"))
+        maker.make(sim, how)
+        flows.append(sim.flow())
+    assert not np.array_equal(*flows)
+    both = flows[0] + flows[1]
+    assert np.allclose(fit.flow(tmp_path / "day.ev"), both / both[0].sum())  # so every stock weighs the same
+
+
+def test_numbers_of_the_made_up_markets():
+    m = {"stay": (-0.1, 0.0), "leave": (-0.4, 0.3), "pause": (-0.2, -0.1)}
+    r = {(k, q): {"m": v, "shares": 5} for k, x in m.items() for q, v in zip(("exact", "uniform"), x, strict=True)}
+    got = maker.compare(r)
+    assert [got[f"dm.{k}.uniform"] for k in m] == pytest.approx([0.1, 0.7, 0.1])
+    assert [got[f"gain_m.{s}"] for s in ("leaving", "signal", "place")] == pytest.approx([-0.3, -0.1, -0.2])
+
+
+def test_who_is_away(tmp_path):
+    """The fills of "stay" while "leave" would have had an order out."""
+    import parts
+
+    # Imbalance is 0.11 when the maker joins, -0.6 from 3 s on, and 0.2 again from 6 s on.
+    events = [*BOOK, (3, "add", "S", 3, 0, 10_001, 1_600), (4, "execute", "B", 0, 0, 0, 300)]
+    events += [(4, "execute", "B", 1, 0, 0, 200), (5, "add", "B", 4, 0, 10_000, 3_000)]
+    events += [(7, "execute", "B", 4, 0, 0, 3_000)]
+    day = write(tmp_path, events)
+    sim = Sim(day)
+    notes = parts.stay(sim, hold=False, start=T0 + SEC, end=T0 + 9 * SEC)
+    f = sim.fills()
+    again = Sim(day)
+    maker.make(again, "stay", T0 + SEC, T0 + 9 * SEC)
+    assert np.array_equal(f, again.fills())
+    assert ((f["ts"] - T0) // SEC).tolist() == [4, 7]
+    assert parts.present(f, notes).tolist() == [False, True]
+    held = Sim(day)
+    parts.stay(held, hold=True, start=T0 + SEC, end=T0 + 9 * SEC)
+    assert ((held.fills()["ts"] - T0) // SEC).tolist()[-1:] == [7] and len(held.fills()) == 1

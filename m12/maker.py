@@ -81,6 +81,15 @@ def result(day: Day, sim: Sim, end: int = END) -> dict[str, float]:
     }
 
 
+def compare(r: dict[tuple[str, str], dict[str, float]]) -> dict[str, float]:
+    """The numbers of one stock's day from its results by (maker, queue), for chance.py."""
+    out = {f"m.{k}": r[k, "exact"]["m"] for k in MAKERS}
+    out |= {f"shares.{k}": r[k, "exact"]["shares"] for k in MAKERS}
+    out |= {f"gain_m.{s}": r[a, "exact"]["m"] - r[b, "exact"]["m"] for s, a, b in STEPS}
+    out |= {f"dm.{k}.uniform": r[k, "uniform"]["m"] - r[k, "exact"]["m"] for k in MAKERS}
+    return out
+
+
 def one(day: Day, how: str, queue: str = "exact", rule: str = "checked", phi=None, delay: int = 1_000_000,
         start: int = START, end: int = END, limit: int = LIMIT) -> dict[str, float]:  # fmt: skip
     sim = Sim(day, queue=queue, rule=rule, delay=delay, phi=phi)

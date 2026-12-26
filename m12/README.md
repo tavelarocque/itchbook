@@ -29,7 +29,7 @@ print(bid.status, bid.ahead, sim.position, sim.cash)
 
 `queue="uniform"` (or any other of M4's seven simple models) replaces the real place by that model's guess, as a backtest on price-level data has to. Two need a fitted curve (`phi`, 20 numbers): `"calibrated"`, and `"drawn"`, which throws a coin at every withdrawal. `fit.py` makes the curve.
 
-If you only have price-level data: run the backtest with the pessimistic and with the uniform guess. For all 160 stocks of the study the average profit with the real place lay between the two.
+If you only have price-level data: `"power3"`, which needs no fit, came closest over the 160 stocks of the study, for the profit per share. To see how much the place matters, run the backtest with the pessimistic and with the uniform guess too. For all 160 stocks of the study, all with a one-tick spread, the average profit per share one second after the fill lay between the two. That does not hold for the dollars of a day, for wider spreads or for the difference between two strategies.
 
 | File | What it is |
 |---|---|
@@ -38,8 +38,9 @@ If you only have price-level data: run the backtest with the pessimistic and wit
 | `itchsim.py` | the same from Python |
 | `maker.py`, `study.py`, `analyse.py` | the study |
 | `wide.py` | the same makers on 160 stocks, by length of the queue |
-| `fit.py` | the curve for a better guess |
+| `fit.py` | the curve for a better guess, from the makers' own orders |
 | `sensitivity.py` | the main numbers with other marks, delays and signals |
+| `parts.py` | what is inside "the signal" and "the lost place" |
 | `when.py` | at which moments the guess is wrong |
 | `chance.py` | the makers in M11's made-up markets |
 | `ref/exchref.py` | a slow second exchange on the raw messages, under a random strategy |

@@ -4,6 +4,7 @@
 study.py --events DIR --days 20191230,20200130 --out runs.tsv [--workers 3] [--short]
 
 --expecting runs the guesses with the curve of fit.py, and the drawn ones, and nothing else.
+--queues runs the guesses named and nothing else.
 --short leaves out the other fill rules, the maker without a limit and five of the guesses.
 """
 
@@ -70,10 +71,13 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--short", action="store_true")
     ap.add_argument("--expecting", action="store_true")
+    ap.add_argument("--queues", help="only these guesses, for the main rule")
     a = ap.parse_args()
     plan = [x for x in PLAN if x[0] in SOME and x[1:] == ("checked", maker.LIMIT)] if a.short else PLAN
     if a.expecting:
         plan = [(q, "checked", maker.LIMIT) for q in ("expecting", "drawn", "drawn from the visible")]
+    if a.queues:
+        plan = [(q, "checked", maker.LIMIT) for q in a.queues.split(",")]
     jobs = [(p, day, plan) for day in a.days.split(",") for p in sorted((a.events / day).glob("*.ev"))]
     if not jobs:
         raise SystemExit("no events files")
