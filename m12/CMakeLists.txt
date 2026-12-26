@@ -1,6 +1,6 @@
 # M12 builds on its own. M6's registered run refuses to start if the main build
 # file, include/ or src/ differ from the frozen version, so none of them
-# mentions M12. It uses M8's tables and message feed (m8/feed.hpp).
+# mentions M12.
 #
 #   cmake -S m12 -B build/m12 -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build/m12
 cmake_minimum_required(VERSION 3.24)
@@ -20,3 +20,12 @@ include(Warnings)
 include(Sanitizers)
 find_package(ZLIB REQUIRED)
 
+add_executable(itch-events itch_events.cpp ${ROOT}/src/source.cpp)
+target_include_directories(itch-events PRIVATE ${ROOT}/include ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(itch-events PRIVATE ZLIB::ZLIB)
+itchbook_set_warnings(itch-events)
+
+# The exchange itself, loaded by m12/itchsim.py.
+add_library(itchsim SHARED api.cpp)
+target_include_directories(itchsim PRIVATE ${ROOT}/include ${CMAKE_CURRENT_SOURCE_DIR})
+itchbook_set_warnings(itchsim)
