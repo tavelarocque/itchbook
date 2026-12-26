@@ -154,6 +154,17 @@ With the real place the two makers lose 0.188 and 0.243 ticks a share. The unifo
 
 My first explanation was that the second maker keeps coming back to the end of a queue, where a guess has the most to be wrong about. The third maker shows that this is mostly wrong. The one that pauses never loses its place, and the uniform guess flatters it by 0.057 [0.037, 0.077], nearly as much. 37% of its shares are filled too early. So most of it is the signal. A maker that acts on it is away when its own side of the book is thin. At those moments the queue is nearly gone, and the guess and the truth agree that the order is close to the front. What is left are the fills on a side that is still full. There a real order is seldom first, and the guess often says that it is.
 
+Having believed one explanation too early, I tested the second one (`m12/when.py`). These are the fills of the maker that stays, sorted by imbalance on its own side just before each fill:
+
+| Imbalance before the fill | below -0.5 | -0.5 to 0 | 0 to 0.5 | above 0.5 |
+|---|---|---|---|---|
+| Part of the shares filled, real place | 65% | 25% | 8% | 2% |
+| Uniform guess: shares filled too early | 16% | 35% | 45% | 47% |
+| Uniform guess: shares too many | -1% | +16% | +28% | +29% |
+| Uniform guess: error in m | 0.018 [0.009, 0.026] | 0.050 [0.030, 0.071] | 0.098 [0.055, 0.142] | 0.086 [0.035, 0.136] |
+
+I had written down less than 20% too early and at most 5% too many below -0.5, and more than 40% and 20% above 0. All four hold. Two thirds of all fills come when the own side is nearly gone, and there the guess does little harm. It is five times as wrong when the side is full. A maker that avoids the first kind is left with the second.
+
 A queue model that has been tested with one strategy has not been tested for another.
 
 **A good average can be two errors.** Power3 is right to a thousandth of a tick for the maker that stays. Yet 15% of its fills come too early. It misses about as many others, and the two cancel. For the maker that leaves they no longer do.

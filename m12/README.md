@@ -39,7 +39,8 @@ If you only have price-level data: run the backtest with the pessimistic and wit
 | `maker.py`, `study.py`, `analyse.py` | the study |
 | `wide.py` | the same makers on 160 stocks, by length of the queue |
 | `fit.py` | the curve for a better guess |
-| `sensitivity.py` | the main numbers with other marks and delays |
+| `sensitivity.py` | the main numbers with other marks, delays and signals |
+| `when.py` | at which moments the guess is wrong |
 | `chance.py` | the makers in M11's made-up markets |
 | `ref/exchref.py` | a slow second exchange on the raw messages, under a random strategy |
 | `ref/makerref.py` | the study's makers and results, written again on the slow exchange |
