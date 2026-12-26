@@ -51,7 +51,7 @@ What came out, on 26 December 2026:
 | M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
 | hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |
 | The makers written again | 72 runs, 4,413 fills, no differences |
-| Planted bugs | 84 of 84 caught. At first four in the makers were missed, because their second version was not yet among the checks |
+| Planted bugs | 90 of 90 caught. At first four in the makers were missed, because their second version was not yet among the checks |
 
 The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
 
@@ -150,7 +150,11 @@ The six remaining days ran once on 26 December 2026, with the code of commit `88
 
 With the real place the two makers lose 0.188 and 0.243 ticks a share. The uniform guess says 0.155 and 0.180.
 
-**The error depends on the strategy.** The same guess is twice as wrong about the maker that leaves. That maker keeps coming back to the end of a queue, and that is where a guess has the most to be wrong about. Under the uniform guess 23% of the first maker's shares were filled with somebody still ahead of them, and 40% of the second's. A queue model that has been tested with one strategy has not been tested for another.
+**The error depends on the strategy.** The same guess is twice as wrong about the maker that leaves. Under the uniform guess 23% of the first maker's shares were filled with somebody still ahead of them, and 40% of the second's.
+
+My first explanation was that the second maker keeps coming back to the end of a queue, where a guess has the most to be wrong about. The third maker shows that this is mostly wrong. The one that pauses never loses its place, and the uniform guess flatters it by 0.057 [0.037, 0.077], nearly as much. 37% of its shares are filled too early. So most of it is the signal. A maker that acts on it is away when its own side of the book is thin. At those moments the queue is nearly gone, and the guess and the truth agree that the order is close to the front. What is left are the fills on a side that is still full. There a real order is seldom first, and the guess often says that it is.
+
+A queue model that has been tested with one strategy has not been tested for another.
 
 **A good average can be two errors.** Power3 is right to a thousandth of a tick for the maker that stays. Yet 15% of its fills come too early. It misses about as many others, and the two cancel. For the maker that leaves they no longer do.
 
@@ -166,7 +170,7 @@ With the real place the two makers lose 0.188 and 0.243 ticks a share. The unifo
 
 This is the number that M7 to M10 did not have. They found that the warning avoids good fills as often as bad ones, and left open what giving the place up costs. It costs 0.033 ticks on every share that still fills, on top of a signal that brings nothing. The maker that leaves still loses less over the day, because it trades 70% fewer shares and every share loses. Not trading at all would lose nothing.
 
-**The uniform guess hides more than half of that cost.** It shows -0.025 where the real place shows -0.055. The difference is 0.030 [0.015, 0.045]. Under the pessimistic and the calibrated guess nearly all of the cost is there: -0.050 for both. The optimistic guess finds nothing at all, 0.005 [-0.027, 0.038].
+**The uniform guess hides about half of what leaving costs.** It shows -0.025 where the real place shows -0.055. The difference is 0.030 [0.015, 0.045]. Most of it is in the first part. The guess makes the signal look harmless, 0.003 where it is -0.022, and gets the lost place about right, -0.028 for -0.033. Under the pessimistic and the calibrated guess nearly all of the cost is there: -0.050 for both. The optimistic guess finds nothing at all, 0.005 [-0.027, 0.038].
 
 **Is it large?** Not against the 0.10 ticks that I set as the size that matters. For these two makers only the optimistic guess is further off than that. But the thing to be judged, one maker against the other, is 0.055 ticks itself. An error of 0.03 to 0.06 is no detail in a comparison like that. That is the general point: the guess is wrong by about as much as the improvements people test.
 
@@ -185,6 +189,18 @@ This is the number that M7 to M10 did not have. They found that the warning avoi
 
 After two minutes the price has moved so much that leaving can no longer be told from staying. The error of the guess and the cost of the place still can. With a delay of ten microseconds, or of twenty milliseconds, instead of one, the uniform guess is off by 0.020 and 0.035 for stay and by 0.069 and 0.056 for leave, and the lost place costs 0.041 and 0.026.
 
+**Where the maker leaves** is a choice too, and -0.5 is only M7's. With other limits, run last of all:
+
+| Leaves when imbalance is below | -0.1 | -0.3 | **-0.5** | -0.7 | -0.9 |
+|---|---|---|---|---|---|
+| Uniform guess, leave | 0.053 | 0.063 | **0.063** | 0.056 | 0.044 |
+| Leaving, in all | -0.078 [-0.102, -0.054] | -0.070 | **-0.055** | -0.040 | -0.022 [-0.032, -0.012] |
+| of it the signal | -0.011 | -0.017 | **-0.022** | -0.024 | -0.018 |
+| of it the lost place | -0.067 [-0.089, -0.045] | -0.052 | **-0.033** | -0.016 | -0.003 [-0.005, -0.002] |
+| Leaving, as the uniform guess shows it | -0.057 | -0.039 | **-0.025** | -0.016 | -0.010 |
+
+Leaving is worse than staying at every limit, and no limit makes the signal pay. The bill for the place is no constant. It is large for a maker that leaves often and close to nothing for one that leaves only when its queue is almost gone, because then there is no place left to lose. The guess hides between a quarter and 60% of what leaving costs.
+
 **In the made-up markets** the lost place costs between 0 and 0.035 ticks, so a cost of 0.033 is not a sign that anybody knows anything. It is what it costs to stand further back. The signal is another matter. In all ten made-up markets acting on it makes the shares that are left better, by 0.002 to 0.25 ticks, because of the way queues empty. On the real days it does not. Whatever cancels that gain in real life is not in those markets.
 
 **The predictions.**
@@ -199,7 +215,7 @@ After two minutes the price has moved so much that leaving can no longer be told
 | 6. Leaving is within 0.05 of staying | Wrong. It is worse, by 0.055 |
 | After the design days | All right on average. Leaving came out near the small end of what I expected |
 
-**What this does not show.** The days are old and have been used before. The truth here is the real queue together with assumed fill rules, and no order was ever sent. The makers are simple on purpose. A maker with a better reason to leave than imbalance would get a different answer for the signal, and the same bill for the place.
+**What this does not show.** The days are old and have been used before. The truth here is the real queue together with assumed fill rules, and no order was ever sent. The makers are simple on purpose. A maker with a better reason to leave than imbalance would get a different answer for the signal. The bill for the place depends on how often it leaves, and from how far back.
 
 ## When does it matter?
 
