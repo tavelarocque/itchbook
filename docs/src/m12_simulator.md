@@ -50,7 +50,7 @@ What came out, on 26 December 2026:
 | Random strategy, ten minutes of SBUX, 11 runs | no differences |
 | M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
 | hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |
-| The makers written again | 36 runs, no differences |
+| The makers written again | 72 runs, 4,413 fills, no differences |
 | Planted bugs | PLANTED |
 
 The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
@@ -207,3 +207,37 @@ In the eight stocks with real queues the guess mattered, and in the other twelve
 3. The error of the pessimistic guess grows with the queue too, and stays smaller than that of the uniform guess in the longest fifth.
 4. The lost place costs more where the queue is longer.
 5. Over the stocks, the rank correlation between the length of the queue and the error of the uniform guess is above 0.5.
+
+### What came out
+
+Run once on 26 December 2026 with the code of commit `8b0457d`: the design days for the groups, the other six for the numbers (`m12/results/wide.tsv`). 32 stocks in each fifth, checked rule, ticks a share.
+
+| Fifth, by length of the queue | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Shares ahead on joining, middle stock | 461 | 847 | 1,436 | 2,291 | 8,118 |
+| Uniform guess, stay | 0.012 [0.008, 0.015] | 0.016 | 0.026 | 0.032 | **0.070 [0.053, 0.087]** |
+| Uniform guess, leave | 0.021 [0.016, 0.027] | 0.032 | 0.045 | 0.060 | **0.120 [0.084, 0.156]** |
+| Pessimistic guess, stay | -0.024 [-0.028, -0.019] | -0.029 | -0.035 | -0.042 | -0.051 [-0.066, -0.036] |
+| Pessimistic guess, leave | -0.024 [-0.028, -0.020] | -0.029 | -0.034 | -0.039 | -0.038 [-0.048, -0.028] |
+| The lost place | -0.018 [-0.022, -0.013] | -0.023 | -0.030 | -0.034 | -0.047 [-0.065, -0.030] |
+| Leaving, in all | -0.034 [-0.043, -0.025] | -0.039 | -0.052 | -0.052 | -0.059 [-0.086, -0.032] |
+
+![Error of the uniform and the pessimistic guess in the profit per share, by length of the queue, for both makers. Six days, 160 stocks, exploratory.](docs/figures/m12_length.png)
+
+**The first finding holds on stocks it was not made on.** Without the seven stocks that were in the first study too, 153 are left. For them the uniform guess is off by 0.031 [0.023, 0.038] for the maker that stays and by 0.055 [0.040, 0.070] for the one that leaves. Leaving costs 0.047 [0.034, 0.059] and the lost place 0.030 [0.022, 0.038].
+
+**The error grows with the queue.** It rises in every step, for both makers. In the longest fifth, behind some eight thousand shares, the uniform guess is wrong by more than the 0.10 ticks that I call important, for the maker that leaves. There 60% of that maker's simulated shares are filled with real orders still ahead.
+
+**The truth lies between the two simplest guesses.** This was seen after the run and not predicted. For the average of each of the 160 stocks, and for both makers, the profit with the real place lies between the pessimistic and the uniform backtest. For single stock-days it does in 97% and 95% of 955. Somebody who only has prices and sizes can use that. Run the backtest with both guesses. If the answer is the same, the place in the queue does not decide it. If it is not, only order-by-order data can settle it. That is a rule from eight old days on one exchange, and it is about the level of the profit. A difference between two strategies need not lie between the two.
+
+**The predictions.**
+
+| Prediction | Result |
+|---|---|
+| 1. Uniform, stay: below 0.01 in the shortest fifth, above 0.03 in the longest | The first is just wrong (0.012), the second right (0.070) |
+| 2. The error is larger for the maker that leaves, in every fifth | Right for the uniform guess. The pessimistic one is not worse for that maker |
+| 3. The pessimistic error grows too, and is the smaller one in the longest fifth | Right for the maker that stays. For the other it stops growing |
+| 4. The lost place costs more in longer queues | Right, 0.018 to 0.047 |
+| 5. Rank correlation above 0.5 | Right, 0.61 [0.52, 0.70] |
+
+Length is not the only thing that differs between these groups. Stocks with long queues are cheaper (13 dollars against 33 for the middle stock), their price moves less (the staying maker sends 880 orders a day there against 6,500), and sweeps fill fewer of its shares (19% against 45%). The groups describe where the error is large. They do not prove that length alone makes it so.

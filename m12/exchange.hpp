@@ -360,7 +360,7 @@ class Exchange {
       }
       const double past =
           std::max(0.0, static_cast<double>(n) - x.guess);  // the model's: shares that got past the queue
-      x.guess = std::clamp(x.guess - static_cast<double>(n), 0.0, static_cast<double>(others));
+      x.guess = std::max(0.0, x.guess - static_cast<double>(n));
       std::int64_t reach = 0;
       if (id < x.behind) {
         x.ahead -= n;

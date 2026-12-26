@@ -35,6 +35,7 @@ print(bid.status, bid.ahead, sim.position, sim.cash)
 | `exchange.hpp`, `api.cpp` | the exchange, and its C interface |
 | `itchsim.py` | the same from Python |
 | `maker.py`, `study.py`, `analyse.py` | the study |
+| `wide.py` | the same makers on 160 stocks, by length of the queue |
 | `chance.py` | the makers in M11's made-up markets |
 | `ref/exchref.py` | a slow second exchange on the raw messages, under a random strategy |
 | `ref/makerref.py` | the study's makers and results, written again on the slow exchange |

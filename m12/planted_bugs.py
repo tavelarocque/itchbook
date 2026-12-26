@@ -52,7 +52,6 @@ BUGS = [
     ("exchange.hpp", "an order behind trades past the ones ahead", "} else if (x.ahead == 0) {", "} else {"),
     ("exchange.hpp", "the guess ignores what got past", "reach = std::llround(past);", "reach = x.guess <= 0 ? n : 0;"),
     ("exchange.hpp", "the guess is cut and not rounded", "reach = std::llround(past);", "reach = static_cast<std::int64_t>(past);"),
-    ("exchange.hpp", "the guess is not bounded by the queue", "0.0, static_cast<double>(others));\n      std::int64_t reach", "0.0, 1e18);\n      std::int64_t reach"),
     ("exchange.hpp", "the swept level counts under every rule", "others == 0 && o_.rule == Rule::checked", "others == 0"),
     ("exchange.hpp", "the swept level never counts", "others == 0 && o_.rule == Rule::checked", "others < 0"),
     ("exchange.hpp", "a trade beyond our price does not fill", "taken += first(x) ? fill(k, x.price, rest(n, taken), Why::through) : 0;", ""),
@@ -82,7 +81,7 @@ BUGS = [
     ("itch_events.cpp", "a replace to nothing is ignored", "      reduce(m.timestamp(), m.stock_locate(), m.original_order_ref(), UINT32_MAX, Kind::cancel);\n      return;", "      return;"),
     ("api.cpp", "times may go back", "e.ts() < t || ", ""),
     ("api.cpp", "an order may lose more than it has", "e.shares > left[e.id] || ", ""),
-    ("api.cpp", "unknown orders are let through", "      } else if (e.kind() != Kind::hidden && e.kind() != Kind::state) {\n        if (e.id >= came || ", "      } else if (e.kind() != Kind::hidden && e.kind() != Kind::state) {\n        if (e.id < came && ("),
+    ("api.cpp", "an event may name the wrong side", " || side[e.id] != e.side()) {\n          return 1;\n        }\n        left[e.id] -=", ") {\n          return 1;\n        }\n        left[e.id] -="),
     ("itchsim.py", "the mid comes from the quote after", 'side="right") - 1', 'side="right")'),
     ("itchsim.py", "the mid at a change is the old one", 'side="right") - 1', 'side="left") - 1'),
     ("itchsim.py", "a mid without a bid or an ask", '& (r["bid"] > 0) & (r["ask"] > r["bid"])', ""),
@@ -112,7 +111,7 @@ def caught(bug) -> tuple[bool, str]:
     file, _, old, new = bug
     with tempfile.TemporaryDirectory() as d:
         root = Path(d) / "repo"
-        for part in ("include", "src", "m6/ref", "m7/ref", "m12", "tools/itchref", "results"):
+        for part in ("include", "src", "m6/ref", "m7/ref", "m12", "tools/itchref", "results", "data"):
             shutil.copytree(ROOT / part, root / part, ignore=shutil.ignore_patterns("__pycache__"))
         p = root / "m12" / file
         text = p.read_text()
@@ -137,7 +136,8 @@ def caught(bug) -> tuple[bool, str]:
         r = run(sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m12/test_sim.py")
         if r.returncode == 1:
             return True, "a test failed"
-        r = run(sys.executable, "-B", "m12/ref/exchref.py", "--build", root, "--days", 4, "--messages", 4000)
+        slow = "makerref.py" if file == "maker.py" else "exchref.py"
+        r = run(sys.executable, "-B", f"m12/ref/{slow}", "--build", root, "--days", 4, "--messages", 4000)
         return r.returncode != 0, "differs from the slow version" if r.returncode else "nothing noticed"
 
 
