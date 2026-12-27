@@ -11,6 +11,7 @@
 // digits, with spaces on the left.
 
 #include <netinet/tcp.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -151,8 +152,9 @@ class PictureServer {
 //
 // Writing out a million orders takes a while, and the picture must not change meanwhile. So a copy of the process does
 // it: fork() gives it the memory as it is now, and the system copies a page only when one of the two writes to it. The
-// copy has the calling thread alone and none of the others. It needs no file and no other socket, and it leaves with
-// _exit(), so that nothing is cleaned up twice.
+// copy has the calling thread alone and none of the others. It closes every other file and socket, so that it does not
+// keep their addresses busy after the original is gone, and it leaves with _exit(), so that nothing is cleaned up
+// twice.
 class PictureDoor {
  public:
   explicit PictureDoor(const sockaddr_in& at) : tcp_(::socket(AF_INET, SOCK_STREAM, 0)) {
@@ -174,9 +176,15 @@ class PictureDoor {
     const std::uint64_t before = now_ns();
     const pid_t child = ::fork();
     if (child == 0) {
+      for (int other = 3; other < 256; ++other) {
+        if (other != fd) {
+          ::close(other);
+        }
+      }
       fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
       const timeval patience{5, 0};
       setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &patience, sizeof patience);
+      setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &patience, sizeof patience);  // a client may stop reading, too
       std::signal(SIGPIPE, SIG_IGN);
       const bool good = PictureServer(fd, session).serve(state, next);
       ::_exit(good ? 0 : 1);
@@ -220,8 +228,9 @@ class PictureReader {
   }
   [[nodiscard]] State state() const noexcept { return state_; }
   [[nodiscard]] const std::string& why() const noexcept { return why_; }
-  // The number of the first live message that is not in the picture.
+  // The number of the first live message that is not in the picture, and the session it belongs to.
   [[nodiscard]] std::uint64_t next() const noexcept { return next_; }
+  [[nodiscard]] const Session& session() const noexcept { return session_; }
   [[nodiscard]] std::size_t messages() const noexcept { return messages_.size(); }
   [[nodiscard]] std::size_t bytes() const noexcept { return in_.size(); }
   template <class Out>
@@ -238,6 +247,9 @@ class PictureReader {
       fail("the login was refused");
     } else if (type == 'A') {
       accepted_ = size == 30;
+      if (accepted_) {
+        std::memcpy(session_.data(), content.data(), session_.size());
+      }
     } else if (type == 'Z') {
       fail("the picture has no end");
     } else if (type == 'S' && !accepted_) {
@@ -259,38 +271,37 @@ class PictureReader {
   bool accepted_ = false;
   std::string why_;
   std::uint64_t next_ = 0;
+  Session session_{};
   std::vector<std::uint8_t> in_;  // everything that came
   std::size_t at_ = 0;            // up to here it has been read
   std::vector<std::pair<std::size_t, std::size_t>> messages_;
 };
 
-// The client's side. It never waits: read() takes what is there, and in between the caller looks after the live lines.
+// The client's side. It never waits, not even for the connection: read() does what can be done now, and in between the
+// caller looks after the live lines. A server that says nothing for `patience` counts as gone.
 class PictureClient {
  public:
   using State = PictureReader::State;
 
-  explicit PictureClient(const sockaddr_in& server) : tcp_(::socket(AF_INET, SOCK_STREAM, 0)) {
-    if (::connect(tcp_.fd(), reinterpret_cast<const sockaddr*>(&server), sizeof server) != 0) {
-      reader_.fail("nobody answers");
-      return;
-    }
-    std::uint8_t login[kLogin];
-    std::memset(login, ' ', sizeof login);
-    put16(login, kLogin - 2);
-    login[2] = 'L';
-    put_number(login + 29, 1);
-    if (::write(tcp_.fd(), login, sizeof login) != static_cast<ssize_t>(sizeof login)) {
-      reader_.fail("the login could not be sent");
-    }
+  explicit PictureClient(const sockaddr_in& server, std::uint64_t patience = 2'000'000'000U)
+      : tcp_(::socket(AF_INET, SOCK_STREAM, 0)), patience_(patience), heard_(now_ns()) {
+    std::signal(SIGPIPE, SIG_IGN);  // a server that hangs up is no reason to die
     fcntl(tcp_.fd(), F_SETFL, fcntl(tcp_.fd(), F_GETFL) | O_NONBLOCK);
+    if (::connect(tcp_.fd(), reinterpret_cast<const sockaddr*>(&server), sizeof server) != 0 && errno != EINPROGRESS) {
+      reader_.fail("nobody answers");
+    }
   }
 
   State read() {
     if (reader_.state() != State::coming) {
       return reader_.state();
     }
+    if (!logged_in_) {
+      return log_in();
+    }
     const ssize_t n = ::recv(tcp_.fd(), part_.data(), part_.size(), 0);
     if (n > 0) {
+      heard_ = now_ns();
       return reader_.take({part_.data(), static_cast<std::size_t>(n)});
     }
     if (n == 0) {
@@ -299,12 +310,41 @@ class PictureClient {
     if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
       return reader_.fail("the connection broke");
     }
-    return State::coming;
+    return silent();
   }
+  // The picture is whole and still of no use. From now on it counts as failed.
+  void refuse(const char* why) { reader_.fail(why); }
   [[nodiscard]] const PictureReader& picture() const noexcept { return reader_; }
 
  private:
+  State silent() { return now_ns() - heard_ > patience_ ? reader_.fail("the server is silent") : State::coming; }
+  State log_in() {
+    pollfd p{tcp_.fd(), POLLOUT, 0};
+    if (::poll(&p, 1, 0) <= 0) {
+      return silent();
+    }
+    int error = 0;
+    socklen_t size = sizeof error;
+    if (::getsockopt(tcp_.fd(), SOL_SOCKET, SO_ERROR, &error, &size) != 0 || error != 0) {
+      return reader_.fail("nobody answers");
+    }
+    std::uint8_t login[kLogin];
+    std::memset(login, ' ', sizeof login);
+    put16(login, kLogin - 2);
+    login[2] = 'L';
+    put_number(login + 29, 1);
+    if (::write(tcp_.fd(), login, sizeof login) != static_cast<ssize_t>(sizeof login)) {
+      return reader_.fail("the login could not be sent");
+    }
+    logged_in_ = true;
+    heard_ = now_ns();
+    return State::coming;
+  }
+
   Tcp tcp_;
+  std::uint64_t patience_;
+  std::uint64_t heard_;  // when the server last did something
+  bool logged_in_ = false;
   PictureReader reader_;
   std::vector<std::uint8_t> part_ = std::vector<std::uint8_t>(1U << 18U);
 };

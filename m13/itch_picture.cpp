@@ -46,7 +46,7 @@ struct Options {
 class Pictures {
  public:
   explicit Pictures(const Options& o)
-      : o_(o), lines_(o.a, o.b, o.repeats), door_(address(o.pictures)), arbiter_(*this, {}) {}
+      : o_(o), lines_(o.a, o.b, o.repeats), door_(address(o.pictures)), arbiter_(*this, {}), company_(o.quiet) {}
 
   int run() {
     hurry();
@@ -54,8 +54,14 @@ class Pictures {
     Patience patience(o_.quiet);
     std::uint64_t ended = 0;
     for (std::uint64_t k = 0;; ++k) {
+      bool level = true;
       if (lines_.next(packet_)) {
         arbiter_.packet(packet_.line, {packet_.data.data(), packet_.size}, packet_.at);
+        if (!company_.look(arbiter_.stats())) {
+          std::fprintf(stderr, "itch-picture: the lines carry another session\n");
+          return 2;
+        }
+        level = !behind(packet_);
         patience.busy();
         if (k % 64 == 0) {
           look();
@@ -70,7 +76,7 @@ class Pictures {
           lines_.wait(1);
         }
       }
-      if (arbiter_.deadline() != Arbiter<Pictures>::kNever) {
+      if (level && arbiter_.deadline() != Arbiter<Pictures>::kNever) {
         arbiter_.poll(now_ns());
       }
       if (lost_) {
@@ -98,6 +104,9 @@ class Pictures {
 
  private:
   void look() {
+    if (arbiter_.seen() == 0) {
+      return;  // before the first packet we do not know the session. Whoever comes now has to wait
+    }
     if (const auto stood = door_.look(state_, arbiter_.next(), arbiter_.session())) {
       ++served_;
       std::fprintf(stderr, "itch-picture: %zu orders before message %llu, did not listen for %.1f ms\n",
@@ -109,6 +118,7 @@ class Pictures {
   Lines lines_;
   PictureDoor door_;
   Arbiter<Pictures> arbiter_;
+  Company company_;
   DayState state_;
   Packet packet_;
   std::uint64_t served_ = 0;

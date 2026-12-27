@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string>
 
+#include "arbiter.hpp"
 #include "mold.hpp"
 #include "udp.hpp"
 
@@ -60,6 +61,32 @@ class Lines {
   Udp b_;
   Udp r_;
   unsigned turn_ = 2;
+};
+
+// Are we working through packets that came a while ago? Then more are waiting, and the answer to a request may be among
+// them. Whoever looks at the clock in such a moment gives up on messages that he has and has not read yet. So a
+// receiver asks and gives up only when it is level with the feed.
+[[nodiscard]] inline bool behind(const Packet& p) noexcept { return now_ns() > p.at + 1'000'000U; }
+
+// Have we heard only other sessions for too long? Then ours has ended without a word, or was never the right one.
+class Company {
+ public:
+  explicit Company(double seconds) : limit_(static_cast<std::uint64_t>(seconds * 1e9)) {}
+  // Call it after every packet. False = we are alone.
+  [[nodiscard]] bool look(const ArbiterStats& s) {
+    if (s.packets - s.other_session != ours_) {
+      ours_ = s.packets - s.other_session;
+      since_ = 0;
+    } else if (since_ == 0) {
+      since_ = now_ns();
+    }
+    return since_ == 0 || now_ns() - since_ < limit_;
+  }
+
+ private:
+  std::uint64_t limit_;
+  std::uint64_t ours_ = 0;
+  std::uint64_t since_ = 0;
 };
 
 // Has nothing come for too long? And spin a while before going to sleep.

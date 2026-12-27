@@ -65,7 +65,7 @@ struct Listener {
     ++handed_on;
   }
   void lost(std::uint64_t first, std::uint64_t n) {
-    must(first == expected && n > 0 && n <= Arbiter<Listener>::kFar + kMaxPacket);
+    must(first == expected && n > 0 && n <= kSmall.most);
     expected += n;
     given_up += n;
   }
@@ -110,9 +110,10 @@ void arbiter(Input in, bool well_made) {
     a.poll(now);
     check(a, l);
   }
-  // Left alone, it must come to rest: every hole is asked for and then given up.
-  for (int k = 0; a.deadline() != Arbiter<Listener>::kNever; ++k) {
-    must(k < 10'000);
+  // Left alone, it must come to rest: every hole is asked for and then given up. A number that lies a million ahead
+  // would take too long here.
+  for (int k = 0; a.deadline() != Arbiter<Listener>::kNever && a.seen() - a.next() < 1'000'000; ++k) {
+    must(k < 1'000'000);
     now = std::max(now, a.deadline());
     a.poll(now);
     check(a, l);

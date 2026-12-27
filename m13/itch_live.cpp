@@ -13,7 +13,7 @@
 // stdout has the same lines as itch-book's for the number of messages, the checksums and what is left at the end, so
 // the two can be compared. Checksums from before the start, or from between a loss and the next picture, are left out.
 // stderr says what the network did and how long a packet took from the kernel to the book. Exit 3 means that messages
-// were lost for good and nothing could be done about it, so the book is wrong.
+// were lost for good and nothing could be done about it, so the book is wrong, or that no book could be started at all.
 
 #include <array>
 #include <atomic>
@@ -64,7 +64,7 @@ class Live {
  public:
   using Book = book::BookBuilder<book::FastBook>;
 
-  Live(const Options& o, Lines& lines) : o_(o), lines_(lines) {
+  Live(const Options& o, Lines& lines) : o_(o), lines_(lines), company_(o.quiet) {
     if (o_.pictures.empty()) {
       book_ = std::make_unique<Book>(checkpoints(0));
       arbiter_.emplace(*this, o_.arbiter);
@@ -81,10 +81,14 @@ class Live {
     if (done_.empty() || done_.back() != came) {
       done_.push_back(came);
     }
-    if (!book_) {
-      build(m.size() < 11 ? 0 : itch::load_be48(m.data() + 5));
+    if (m.size() < 11) {  // too short to have a time, so it cannot start a book either
+      ++unreadable_;
+      return;
     }
-    if (!m.empty() && itch::decode(m.data(), m.size(), *book_) == itch::DecodeStatus::ok) {
+    if (!book_) {
+      build(itch::load_be48(m.data() + 5));
+    }
+    if (itch::decode(m.data(), m.size(), *book_) == itch::DecodeStatus::ok) {
       ++messages_;
     } else {
       ++unreadable_;
@@ -92,6 +96,7 @@ class Live {
   }
   void lost(std::uint64_t first, std::uint64_t n) {
     wrong_ = true;
+    lost_to_ = first + n;
     std::fprintf(stderr, "itch-live: messages %llu to %llu are lost, the book is wrong from here on\n",
                  static_cast<ull>(first), static_cast<ull>(first + n - 1));
   }
@@ -103,6 +108,9 @@ class Live {
       return;
     }
     arbiter_->packet(p.line, {p.data.data(), p.size}, p.at);
+    if (!company_.look(arbiter_->stats())) {
+      give_up("the lines carry another session");
+    }
     if (!done_.empty()) {  // it brought something new
       const std::uint64_t now = now_ns();
       waited_.record(p.asked > p.at ? p.asked - p.at : 0);
@@ -111,12 +119,23 @@ class Live {
     }
     applied();
   }
-  void tick() {
+  // Between two packets. `level` = there is no older packet waiting for us.
+  void tick(bool level) {
     if (picture_) {
       look_at_picture();
       return;
     }
-    if (arbiter_->deadline() != Arbiter<Live>::kNever) {
+    if (image_ && !book_ && arbiter_->seen() != 0 && arbiter_->seen() < image_->picture().next() &&
+        now_ns() - image_at_ > 1'000'000'000U) {
+      // The lines have been behind the picture for a second, so its number is not one of this feed. Everything would be
+      // dropped as old, for ever, and the book would look fine.
+      picture_ = std::move(image_);
+      picture_->refuse("its number is ahead of the lines");
+      before_.add(arbiter_->stats());
+      arbiter_.reset();
+      return;
+    }
+    if (level && arbiter_->deadline() != Arbiter<Live>::kNever) {
       arbiter_->poll(now_ns());
       applied();
     }
@@ -133,11 +152,13 @@ class Live {
     }
   }
   [[nodiscard]] bool finished() const { return arbiter_ && arbiter_->finished(); }
+  // Finished, or nothing more can come of it.
+  [[nodiscard]] bool over() const { return given_up_ || finished(); }
   // Is there something to do soon, even if no packet comes?
   [[nodiscard]] bool busy() const { return picture_ || arbiter_->deadline() != Arbiter<Live>::kNever; }
 
   int report() {
-    if (!book_ && image_) {  // the session ended before anything new came
+    if (!book_ && image_ && finished()) {  // the session ended before anything new came
       build(UINT64_MAX);
     }
     if (book_) {
@@ -179,13 +200,19 @@ class Live {
     if (again_ > 0) {
       std::fprintf(stderr, "  built the book again %llu times after a loss\n", static_cast<ull>(again_));
     }
-    if (wrong_) {
+    if (wrong_ || given_up_) {
       return 3;
     }
     return unreadable_ == 0 && finished() ? 0 : 2;
   }
 
  private:
+  // The checksums from before stay and are reported.
+  void give_up(const char* why) {
+    given_up_ = true;
+    std::fprintf(stderr, "itch-live: %s, giving up\n", why);
+  }
+
   struct Aside {
     std::uint64_t at;
     std::uint32_t line;
@@ -205,22 +232,28 @@ class Live {
         if (again_at_ == 0) {
           std::fprintf(stderr, "itch-live: no picture: %s\n", picture_->picture().why().c_str());
           if (++failures_ == 5) {
-            throw std::runtime_error("five times without a picture, giving up");
+            give_up("five times without a picture");
           }
           again_at_ = now_ns() + (25'000'000U << failures_);  // 50 ms, and twice as long every time
         } else if (now_ns() >= again_at_) {
           fetch();
         }
         return;
-      case PictureClient::State::complete: break;
+      case PictureClient::State::complete:
+        if (picture_->picture().next() < lost_to_) {  // it would lead to the same hole again
+          picture_->refuse("it is older than the loss");
+          return;
+        }
+        break;
     }
     failures_ = 0;
     image_ = std::move(picture_);
     const std::size_t image_bytes = image_->picture().bytes();
     wrong_ = false;
-    const std::uint64_t came = now_ns();
+    const std::uint64_t came = image_at_ = now_ns();
     ArbiterOptions a = o_.arbiter;
     a.first = image_->picture().next();
+    a.session = image_->picture().session();
     arbiter_.emplace(*this, a);
     const std::size_t waiting = aside_.size();
     for (const Aside& p : aside_) {
@@ -290,8 +323,12 @@ class Live {
   std::uint64_t asked_at_ = 0;
   std::uint64_t again_at_ = 0;  // when to ask for a picture again, 0 = none has failed
   std::uint64_t again_ = 0;
+  std::uint64_t image_at_ = 0;  // when the last picture was complete
+  std::uint64_t lost_to_ = 0;   // the last loss ends before this number
+  Company company_;
   int failures_ = 0;
-  bool wrong_ = false;  // messages are missing in the book
+  bool wrong_ = false;     // messages are missing in the book
+  bool given_up_ = false;  // and nothing can be done about it
 };
 
 int one_thread(const Options& o) {
@@ -301,15 +338,17 @@ int one_thread(const Options& o) {
   auto p = std::make_unique<Packet>();
   std::fprintf(stderr, "itch-live: listening, receive buffer %d kB\n", lines.buffer() / 1024);
   Patience patience(o.quiet);
-  while (!live->finished()) {
+  while (!live->over()) {
+    bool level = true;
     if (lines.next(*p)) {
       live->packet(*p);
+      level = !behind(*p);
       patience.busy();
     } else if (!patience.idle(lines, !live->busy())) {
       std::fprintf(stderr, "itch-live: the feed is silent\n");
       break;
     }
-    live->tick();
+    live->tick(level);
   }
   return live->report();
 }
@@ -339,29 +378,23 @@ int two_threads(const Options& o) {
     }
   });
   io::SpscBlockRing::Block b{};
-  const auto end = [&] {
-    stop.store(true, std::memory_order_relaxed);
-    while (ring.try_read(b)) {  // the receiver may be waiting for room
+  while (!live->over()) {
+    bool level = true;
+    if (ring.try_read(b)) {
+      live->packet(*reinterpret_cast<const Packet*>(b.data));
+      level = !behind(*reinterpret_cast<const Packet*>(b.data));
       ring.release_read();
+    } else if (silent.load(std::memory_order_acquire) && !ring.try_read(b)) {
+      std::fprintf(stderr, "itch-live: the feed is silent\n");
+      break;
     }
-    receiver.join();
-  };
-  try {
-    while (!live->finished()) {
-      if (ring.try_read(b)) {
-        live->packet(*reinterpret_cast<const Packet*>(b.data));
-        ring.release_read();
-      } else if (silent.load(std::memory_order_acquire) && !ring.try_read(b)) {
-        std::fprintf(stderr, "itch-live: the feed is silent\n");
-        break;
-      }
-      live->tick();
-    }
-  } catch (...) {  // nobody serves a picture. A thread that still runs would end the program without a word
-    end();
-    throw;
+    live->tick(level);
   }
-  end();
+  stop.store(true, std::memory_order_relaxed);
+  while (ring.try_read(b)) {  // the receiver may be waiting for room
+    ring.release_read();
+  }
+  receiver.join();
   return live->report();
 }
 

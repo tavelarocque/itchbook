@@ -41,7 +41,6 @@ class Slow:
         self.highest = 0  # one more than the highest number heard of
         self.end = None
         self.hole = None  # (the number that is missing, asked how often, when to act)
-        self.asked: set[int] = set()  # what the last request named and has not come
         self.wanted: set[int] = set()  # what was missing when it was sent
         self.log: list[str] = []
         self.n = Counter()
@@ -54,7 +53,8 @@ class Slow:
     def packet(self, line, p, now):
         self.n["packets"] += 1
         messages = self.split(p)
-        if messages is None:
+        first, count = int.from_bytes(p[10:18], "big"), int.from_bytes(p[18:20], "big")
+        if messages is None or not 0 < first < 2**64 - 2**32:
             self.n["malformed"] += 1
             return
         if self.session is None:
@@ -62,7 +62,6 @@ class Slow:
         if p[:10] != self.session:
             self.n["other_session"] += 1
             return
-        first, count = int.from_bytes(p[10:18], "big"), int.from_bytes(p[18:20], "big")
         if self.next == 0:
             self.next = first
         if first > self.next + 2**32:  # no day is that long
@@ -82,7 +81,7 @@ class Slow:
                 self.n["held"] += s != self.next
                 while self.next in self.known:
                     self.give(*self.known.pop(self.next))
-        self.look(now)
+        self.look(now, line == 2)
 
     @staticmethod
     def split(p):
@@ -99,14 +98,12 @@ class Slow:
             rest = rest[2 + n :]
         return None if rest else out
 
-    def look(self, now):
+    def look(self, now, answered):
         if self.next >= self.highest:
-            self.hole, self.asked, self.wanted = None, set(), set()
+            self.hole, self.wanted = None, set()
         elif self.hole is None or self.hole[0] != self.next:
-            if self.next in self.asked:
-                self.hole = (self.next, 0, now + self.retry)
-            elif self.next in self.wanted:
-                self.hole = (self.next, 0, now)
+            if self.next in self.wanted:
+                self.hole = (self.next, 0, now if answered else now + self.retry)
             else:
                 self.n["holes"] += 1
                 self.hole = (self.next, 0, now + self.wait)
@@ -115,28 +112,27 @@ class Slow:
         """Returns a request, or nothing."""
         if self.hole is None or now < self.hole[2]:
             return None
-        until = min((s for s in self.known), default=self.highest)
+        until = min(min(self.known, default=self.highest), self.next + self.most + 1)
         missing = until - self.next
+        ask = min(missing, self.most)
         if self.hole[1] < self.tries:
             self.hole = (self.next, self.hole[1] + 1, now + self.retry)
             self.n["requests"] += 1
-            ask = min(missing, self.most)
-            self.asked = set(range(self.next, self.next + ask))
             self.wanted = set(range(self.next, until))
             self.log.append(f"R {now} {self.next} {ask}")
             return self.next, ask
-        self.log.append(f"L {self.next} {missing}")
-        self.n["lost"] += missing
-        self.next = until
-        self.hole, self.asked, self.wanted = None, set(), set()
+        self.log.append(f"L {self.next} {ask}")
+        self.n["lost"] += ask
+        self.next += ask
+        self.hole = None
         while self.next in self.known:
             self.give(*self.known.pop(self.next))
-        self.look(now)
+        self.look(now, True)
         return None
 
     def last_line(self):
         names = "packets malformed other_session delivered repeated held too_far holes requests lost a b r".split()
-        done = self.end is not None and self.next >= self.end
+        done = self.end is not None and self.next == self.end
         return " ".join(f"{k} {self.n[k]}" for k in names) + f" next {self.next} finished {int(done)}"
 
 
@@ -207,12 +203,9 @@ def one(rng: random.Random, tool: Path) -> Counter:
             ask = slow_one.poll(now)
             if ask and rng.random() >= deaf:
                 first, n = ask
-                first_answer = now + 200
-                while n > 0:  # packets of another size than the first time
-                    k = min(n, rng.randrange(1, 20))
-                    if first <= total:
-                        send(first_answer, 2, pack(session, first, sent[first - 1 : first - 1 + k]))
-                    first, n = first + k, n - k
+                k = min(n, rng.randrange(1, 20))  # a single packet, of another size than the first time
+                if first <= total:
+                    send(now + 200, 2, pack(session, first, sent[first - 1 : first - 1 + k]))
         if now > last:
             raise SystemExit("this network never ends")
 

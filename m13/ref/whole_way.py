@@ -153,7 +153,8 @@ def main() -> int:
         # What nobody repeats is missing for itch-picture too. It must not serve that, and itch-live has to give up.
         send = ["--rate", 20_000, "--both", 0.001, "--keep", 1]
         code, got, said = play(a.build, file, [], send, group=True, pictures="itch-picture")
-        ok = code == 1 and not got and "itch-picture ended with code 3" in said and "giving up" in said
+        ok = code == 3 and "itch-picture ended with code 3" in said and "giving up" in said
+        ok = ok and {x for x in got if x.startswith("snap")} <= set(want)
         wrong += not ok
         print("a loss for good in itch-picture:", "no more pictures" if ok else f"WRONG, exit {code}\n{said}")
         # Nobody answers: what is lost on both lines stays lost, and the program must not keep that to itself.

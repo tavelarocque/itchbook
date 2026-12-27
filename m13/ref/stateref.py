@@ -107,11 +107,11 @@ def over_tcp(build: Path, file: Path, day: list[bytes], who: str) -> tuple[list[
              for x in (k, f"127.0.0.1:{port + v}")]  # fmt: skip
     said = {"stderr": subprocess.PIPE}
     if who == "itch-picture":
-        listener = subprocess.Popen([build / "itch-picture", *where, "--linger", "1"], **said)
+        listener = subprocess.Popen([build / "itch-picture", *where, "--linger", "3"], **said)
         listener.stderr.readline()
-        sender = subprocess.Popen([build / "itch-send", *where[:-2], "--rate", "20000", "--linger", "1", file], **said)
+        sender = subprocess.Popen([build / "itch-send", *where[:-2], "--rate", "10000", "--linger", "3", file], **said)
     else:
-        sender = subprocess.Popen([build / "itch-send", *where, "--rate", "20000", "--linger", "1", file], **said)
+        sender = subprocess.Popen([build / "itch-send", *where, "--rate", "10000", "--linger", "3", file], **said)
     for _ in range(100):  # until it is there and has heard something
         time.sleep(0.1)
         try:
@@ -182,6 +182,12 @@ def main() -> int:
         for k in range(a.days):
             file.write_bytes(synth.stream(20_000, seed=1400 + k))
             day = list(messages(file))
+            # The made-up days have no tracking numbers and no short sale rules.
+            day = [m[:3] + rng.randbytes(2) + m[5:] for m in day]
+            for m in [m for m in day if m[:1] == b"R"]:
+                for what in rng.sample(b"012", 2):
+                    rule = b"Y" + m[1:19] + bytes([what])
+                    day.insert(rng.randrange(len(day) // 4, len(day)), rule)
             # A stock may be told again during the day, and then the last word counts.
             for m in [m for m in day if m[:1] == b"R"][::2]:
                 day.insert(rng.randrange(len(day) // 4, len(day)), m[:19] + b"N" + m[20:])

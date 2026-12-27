@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import os
 import random
+import signal
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -70,13 +72,31 @@ def test_a_repeat_may_be_cut_differently():
     assert n["r"] == 4 and n["repeated"] == 2  # 6 and 7 were there already
 
 
-def test_asks_for_a_little_at_a_time():
-    # 2 to 9 are missing and a request may name three. The next one goes out when the last is answered, without a wait,
-    # and not while the answer is still coming in.
-    events = [(0, 0, p(1, 1)), (1, 0, p(10, 10)), 101, (150, 2, p(2, 3)), 151, 1_100, (1_120, 2, p(4, 4)), 1_120]
-    out, n = feed([*events, (1_200, 2, p(5, 7)), 1_201, 2_300], most=3)
-    want = [1, ("R", 101, 2, 3), 2, 3, 4, ("R", 1_120, 5, 3), 5, 6, 7, ("R", 1_201, 8, 2), ("R", 2_300, 8, 2)]
-    assert out == want and n["holes"] == 1
+def test_asks_again_when_the_answer_was_only_a_part():
+    # 2 to 9 are missing. One packet answers one request, so the next request follows at once. A packet of a line that
+    # fills a part of the hole is no answer, and then the answer is still waited for.
+    events = [(0, 0, p(1, 1)), (1, 0, p(10, 10)), 101, (150, 2, p(2, 3)), 150, (200, 0, p(4, 4)), 201, 1_199, 1_200]
+    out, n = feed([*events, (1_250, 2, p(5, 9))], most=3)
+    assert out == [1, ("R", 101, 2, 3), 2, 3, ("R", 150, 4, 3), 4, ("R", 1_200, 5, 3), 5, 6, 7, 8, 9, 10]
+    assert n["holes"] == 1
+
+
+def test_gives_up_only_what_it_has_asked_for():
+    out, n = feed([(0, 0, p(1, 1)), (1, 0, p(10, 10)), 101, 1_101, 2_101, 2_101, (2_150, 2, p(5, 9))], most=3)
+    assert out == [1, ("R", 101, 2, 3), ("R", 1_101, 2, 3), ("L", 2, 3), ("R", 2_101, 5, 3), 5, 6, 7, 8, 9, 10]
+    assert n["lost"] == 3 and n["holes"] == 1
+
+
+def test_numbers_that_no_message_has():
+    for bad in (0, 2**64 - 1, 2**64 - 2**32):
+        for count in (None, 0, END):
+            out, n = feed([(0, 0, pack(S, bad, [m(1)] * (count is None), count)), (1, 0, p(7, 8))], first=0)
+            assert out == [7, 8] and n["malformed"] == 1
+
+
+def test_an_end_that_was_none():
+    out, n = feed([(0, 0, p(1, 3)), (1, 0, pack(S, 3, [], END)), (2, 0, p(4, 4))])
+    assert out == [1, 2, 3, 4] and n["finished"] == 0
 
 
 def test_a_heartbeat_tells_of_a_loss_at_the_end():
@@ -139,8 +159,8 @@ def add(ref: int, shares: int = 100, price: int = 10_000) -> bytes:
     )
 
 
-def delete(ref: int) -> bytes:
-    return b"D\0\1\0\0" + (36_001 * 10**9).to_bytes(6, "big") + ref.to_bytes(8, "big")
+def delete(ref: int, second: int = 36_001) -> bytes:
+    return b"D\0\1\0\0" + (second * 10**9).to_bytes(6, "big") + ref.to_bytes(8, "big")
 
 
 def soup(*packets: bytes) -> bytes:
@@ -153,8 +173,10 @@ ORDERS = [b"S" + x for x in DAY[:3]]  # the picture before message 4
 GOOD = soup(HELLO, *ORDERS, b"SG" + b"%20d" % 4)
 
 
-def late(*answers: bytes, live=(2, 5), at_a_time=1 << 20, threads=1):
-    """itch-live asks for a picture as often as there are answers. The live packets come before the last answer."""
+def late(*answers: bytes | None, live=(2, 5), at_a_time=1 << 20, threads=1, **more):
+    """itch-live asks for a picture as often as there are answers. The live packets come before the last answer. If an
+    answer is None the server says nothing at all. More: live_at= says before which answers the live packets come,
+    packets= are other live packets, after= come one by one at the end, quiet= is itch-live's patience."""
     door = socket.create_server(("127.0.0.1", 0))
     door.settimeout(20)
     udp = [socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(3)]
@@ -166,7 +188,7 @@ def late(*answers: bytes, live=(2, 5), at_a_time=1 << 20, threads=1):
     where = [x for k, n in zip(("--a", "--b", "--repeats", "--pictures"), [*ports, door.getsockname()[1]], strict=True)
              for x in (k, f"127.0.0.1:{n}")]  # fmt: skip
     p = subprocess.Popen(
-        [BUILD / "itch-live", *where, "--quiet", "3", "--threads", str(threads)],
+        [BUILD / "itch-live", *where, "--quiet", str(more.get("quiet", 3)), "--threads", str(threads)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -176,19 +198,29 @@ def late(*answers: bytes, live=(2, 5), at_a_time=1 << 20, threads=1):
             s, _ = door.accept()
             with s:
                 assert s.recv(100) == soup(b"L" + b" " * 26 + b"%20d" % 1)
-                if k == len(answers) - 1:
+                if k in more.get("live_at", {len(answers) - 1}):
                     first, last = live
-                    line.sendto(pack(S, first, DAY[first - 1 : last]), ("127.0.0.1", ports[0]))
-                    line.sendto(pack(S, last + 1, [], END), ("127.0.0.1", ports[0]))
+                    live_ones = [pack(S, first, DAY[first - 1 : last]), pack(S, last + 1, [], END)]
+                    for packet in more.get("packets", live_ones):
+                        line.sendto(packet, ("127.0.0.1", ports[0]))
                     # Give it the time to put them aside: they must not be used before the picture is there.
                     s.settimeout(0.05)
                     with pytest.raises(TimeoutError):
                         s.recv(1)
                     s.settimeout(20)
+                if answer is None:
+                    s.settimeout(20)
+                    assert s.recv(1) == b""  # until the client has had enough
+                    continue
                 for at in range(0, len(answer), at_a_time):
                     s.sendall(answer[at : at + at_a_time])
+        door.close()
+        for packet in more.get("after", []):
+            time.sleep(0.1)
+            line.sendto(packet, ("127.0.0.1", ports[0]))
         out, err = p.communicate(timeout=30)
-    return p.returncode, dict(line.split("\t") for line in out.splitlines() if line.count("\t") == 1), err
+    got = dict(line.split("\t") for line in out.splitlines() if line.count("\t") == 1)
+    return p.returncode, got, err + "".join(x + "\n" for x in out.splitlines() if x.startswith("snap"))
 
 
 def test_a_picture_and_what_comes_after():
@@ -230,10 +262,55 @@ def test_a_bad_picture_is_thrown_away_and_the_next_one_is_used(answer, why):
     assert code == 0 and got == {"messages": "2", "end_live_orders": "3", "end_levels": "1"}
 
 
+def test_a_picture_that_is_ahead_of_the_lines():
+    # Every live message would be dropped as old, and the book of the picture would look fine.
+    code, got, err = late(soup(HELLO, *ORDERS, b"SG" + b"%20d" % 4_000))
+    assert "its number is ahead of the lines" in err and "giving up" in err
+    assert code == 3 and got == {"messages": "0"}
+
+
+@pytest.mark.parametrize("threads", [1, 2])
+def test_a_picture_of_another_session(threads):
+    other = soup(b"AYESTERDAY " + HELLO[11:], *ORDERS, b"SG" + b"%20d" % 4)
+    more = [pack(S, 6 + k, [m(k)]) for k in range(15)]
+    code, got, err = late(other, after=more, quiet=1, threads=threads)
+    assert "the lines carry another session" in err and code == 3 and got == {"messages": "0"}
+
+
+def test_a_picture_that_is_older_than_the_loss():
+    # The picture ends before 2, messages 2 and 3 are not on the lines, and nobody repeats them. The same picture again
+    # would lead to the same hole.
+    old = soup(HELLO, b"S" + DAY[0], b"SG" + b"%20d" % 2)
+    code, got, err = late(old, old, GOOD, live=(4, 5), live_at={0, 2})
+    assert "messages 2 to 3 are lost" in err and "it is older than the loss" in err
+    assert code == 0 and got == {"messages": "2", "end_live_orders": "3", "end_levels": "1"}
+
+
+def test_an_empty_message_does_not_start_a_book():
+    # It has no time, so it cannot say which checksums are still to come. MoldUDP64 allows it, ITCH does not.
+    code, got, err = late(GOOD, packets=[pack(S, 4, [b"", DAY[3], DAY[4]]), pack(S, 7, [], END)])
+    assert code == 2 and got["end_live_orders"] == "3"
+    assert err.count("snap") == 21 and "snap\t10:30:00" in err  # the live messages are of ten o'clock
+
+
+def test_a_server_that_says_nothing():
+    code, got, err = late(None, GOOD)
+    assert "no picture: the server is silent" in err
+    assert code == 0 and got["end_live_orders"] == "3"
+
+
+def test_what_was_right_before_a_loss_stays():
+    # Message 6 is of 10:40, so the checksum of 10:30 is made. Then 7 and 8 are lost, and the server is gone.
+    first = pack(S, 4, [*DAY[3:], delete(2, 38_400)])
+    code, got, err = late(GOOD, packets=[first], after=[pack(S, 9, [add(9)])])
+    assert "messages 7 to 8 are lost" in err and "giving up" in err
+    assert code == 3 and got == {"messages": "3"} and err.count("snap") == 1 and "snap\t10:30:00" in err
+
+
 @pytest.mark.parametrize("threads", [1, 2])
 def test_five_times_without_a_picture(threads):
     code, got, err = late(*[soup(b"JS")] * 5, threads=threads)
-    assert code == 1 and got == {} and "giving up" in err
+    assert code == 3 and got == {"messages": "0"} and "giving up" in err
 
 
 def itch(kind: bytes, t: int, rest: int = 1) -> bytes:
@@ -279,6 +356,36 @@ def test_the_queue_against_a_plain_loop(tmp_path):
         assert int(most) == max(
             sum(a - int(width) < b <= a for b in times[max(0, k - 400) : k + 1]) for k, a in enumerate(times)
         )
+
+
+@pytest.mark.parametrize("threads", ["1", "2"])
+def test_a_slow_moment_loses_nothing(threads):
+    # The program stands still while the packets come. Afterwards line A has a hole, and what fills it lies on line B
+    # behind two hundred other packets. It is patient for a microsecond only, so it must not look at the clock before it
+    # has read what is there.
+    port = random.randrange(20_000, 60_000)
+    where = [
+        x for k, n in zip(("--a", "--b", "--repeats"), range(3), strict=True) for x in (k, f"127.0.0.1:{port + n}")
+    ]
+    p = subprocess.Popen(
+        [BUILD / "itch-live", *where, "--threads", threads, "--wait", "0", "--retry", "1", "--tries", "1"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    p.stderr.readline()  # it listens
+    p.send_signal(signal.SIGSTOP)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as line:
+        for x in (pack(S, 1, DAY[:1]), pack(S, 3, DAY[2:]), pack(S, 6, [], END)):
+            line.sendto(x, ("127.0.0.1", port))
+        for _ in range(200):
+            line.sendto(pack(S, 1, []), ("127.0.0.1", port + 1))
+        line.sendto(pack(S, 2, DAY[1:2]), ("127.0.0.1", port + 1))
+    time.sleep(0.05)
+    p.send_signal(signal.SIGCONT)
+    out, err = p.communicate(timeout=30)
+    assert p.returncode == 0 and "are lost" not in err and "requests 0" in err
+    assert "messages\t5\n" in out
 
 
 @pytest.mark.parametrize("args", [["--threads", "3"], ["--what", "1"], ["--every"]])

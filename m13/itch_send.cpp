@@ -12,7 +12,6 @@
 //     --loss P --both P --twice P --swap P --seed N     a bad network: packets lost on one line, on both, sent twice,
 //                          or sent after the next one
 //     --keep N             messages kept for repeats, a power of two (1048576)
-//     --most N             messages in the answer to one request (2000), however many it names
 //     --linger SECONDS     how long to go on answering after the end (2)
 //
 // Packets are filled the way a server does it: whatever is due when a packet leaves goes into it, up to 1,400 bytes.
@@ -59,7 +58,6 @@ struct Options {
   double swap = 0;
   std::uint64_t seed = 1;
   std::uint64_t keep = 1U << 20U;
-  std::uint64_t most = 2000;
   double linger = 2;
 };
 
@@ -208,9 +206,7 @@ class Server {
     }
     packet_.begin(session_, next_);
     last_sent_ = now_ns();
-    if (packets_ % 8 == 0) {
-      answer();
-    }
+    answer();
     if (packets_ % 64 == 0) {
       picture();
     }
@@ -260,7 +256,7 @@ class Server {
                    state_.live_orders(), static_cast<ull>(next_), static_cast<double>(*stood) / 1e6);
     }
   }
-  // Answer one request, if there is one.
+  // Answer one request, if there is one: with one packet, as MoldUDP64 says, however many messages it names.
   bool answer() {
     std::uint8_t q[64];
     std::uint64_t at = 0;
@@ -271,7 +267,7 @@ class Server {
     const Header h = read_header(q);
     ++requests_;
     std::uint64_t s = h.sequence;
-    const std::uint64_t to = std::min(s + std::min<std::uint64_t>(h.count, o_.most), next_ - packet_.count());
+    const std::uint64_t to = std::min(s + h.count, next_ - packet_.count());
     if (h.session != session_ || s == 0 || s >= to) {
       return true;
     }
@@ -283,8 +279,7 @@ class Server {
     for (; s < to; ++s) {
       const Kept& k = kept_[s & (o_.keep - 1)];
       if (!w.fits(k.size)) {
-        ears_.send(w.finish(), who);
-        w.begin(session_, s);
+        break;
       }
       w.add({k.data.data(), k.size});
       ++repeated_;
@@ -390,8 +385,6 @@ Options options(int argc, char** argv) {
       o.seed = std::stoull(v);
     } else if (k == "--keep") {
       o.keep = std::stoull(v);
-    } else if (k == "--most") {
-      o.most = std::stoull(v);
     } else if (k == "--linger") {
       o.linger = std::stod(v);
     } else {
