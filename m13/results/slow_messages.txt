@@ -1,0 +1,11 @@
+30 January 2020, the whole day
+message 11862525 type A at 33800.960 s: 258 us, levels 131072 -> 131073, orders 202316
+message 13989783 type F at 34200.137 s: 490 us, levels 262144 -> 262145, orders 424272
+message 15445904 type A at 34215.678 s: 941 us, levels 524288 -> 524289, orders 1083462
+message 422597424 type D at 64817.702 s: 4108 us, levels 43891 -> 43891, orders 60663
+
+30 December 2019, the whole day
+message 4712800 type F at 33341.495 s: 291 us, levels 131072 -> 131073, orders 191278
+message 6713692 type A at 34200.050 s: 559 us, levels 262144 -> 262145, orders 423501
+message 8018064 type A at 34215.707 s: 974 us, levels 524288 -> 524289, orders 1094281
+message 268722091 type D at 72000.072 s: 3944 us, levels 18336 -> 18335, orders 22688

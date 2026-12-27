@@ -213,8 +213,8 @@ class Live {
                  static_cast<double>(latency_.max()) / 1e3);
     const auto part = [](const char* what, const bench::Histogram& h) {
       const auto q = [&](double x) { return static_cast<double>(h.quantile(x)) / 1e3; };
-      std::fprintf(stderr, "    %-42s p50 %.2f  p90 %.2f  p99 %.2f  p99.9 %.2f\n", what, q(0.5), q(0.9), q(0.99),
-                   q(0.999));
+      std::fprintf(stderr, "    %-42s p50 %.2f  p90 %.2f  p99 %.2f  p99.9 %.2f  max %.1f\n", what, q(0.5), q(0.9),
+                   q(0.99), q(0.999), static_cast<double>(h.max()) / 1e3);
     };
     part("of that, before we asked for it", waited_);
     part("the call that fetches it", fetched_);
