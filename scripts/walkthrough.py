@@ -3,12 +3,14 @@
 
 Markup understood (deliberately small):
   # Title                 first line
-  _subtitle_              second non-blank line, optional
+  _subtitle_ or *subtitle*  second non-blank line, optional
   ## Section / ### Sub    headings
   ```                     fenced code block, rendered verbatim
   | a | b |               pipe table (first row is the header; the |---| row is skipped)
   ![caption](path)        figure, path relative to the repo root, scaled to the text width
   - item                  bullet list item (continuation lines are indented)
+  1. item                 numbered list item
+  [text](target)          link; a target inside the repo points to the file on GitHub
   **bold** *italic* `code`
   blank line              paragraph break
 
@@ -59,13 +61,15 @@ S = {
     "subtitle": ParagraphStyle("subtitle", fontName="Serif-Italic", fontSize=11, leading=15, textColor=MUTED,
                                spaceAfter=16),
     "h2": ParagraphStyle("h2", fontName="Sans-Bold", fontSize=13.5, leading=17, textColor=ACCENT, spaceBefore=14,
-                         spaceAfter=6),
+                         spaceAfter=6, keepWithNext=1),
     "h3": ParagraphStyle("h3", fontName="Sans-Bold", fontSize=11, leading=14, textColor=INK, spaceBefore=9,
-                         spaceAfter=4),
+                         spaceAfter=4, keepWithNext=1),
     "body": ParagraphStyle("body", fontName="Serif", fontSize=10.5, leading=15.4, textColor=INK,
                            alignment=TA_JUSTIFY, spaceAfter=8),
     "bullet": ParagraphStyle("bullet", fontName="Serif", fontSize=10.5, leading=15.4, textColor=INK, leftIndent=16,
                              bulletIndent=5, spaceAfter=3),
+    "number": ParagraphStyle("number", fontName="Serif", fontSize=10.5, leading=15.4, textColor=INK, leftIndent=20,
+                             bulletIndent=2, bulletFontName="Serif", bulletFontSize=10.5, spaceAfter=3),
     "code": ParagraphStyle("code", fontName="Mono", fontSize=8.2, leading=10.6, textColor=INK),
     "cell": ParagraphStyle("cell", fontName="Serif", fontSize=9, leading=11.5, textColor=INK),
     "cellh": ParagraphStyle("cellh", fontName="Sans-Bold", fontSize=8.8, leading=11.5, textColor=INK),
@@ -82,7 +86,16 @@ def figure(path: str, caption: str):
     return [KeepTogether([img, Spacer(1, 4), Paragraph(inline(caption), S["caption"])])]
 
 
+def target(where: str) -> str:
+    """Links between the documents are relative to docs/src/, and a PDF is read somewhere else."""
+    if where.startswith("http"):
+        return where
+    path = (ROOT / "docs" / "src" / where).resolve().relative_to(ROOT)
+    return f"https://github.com/tavelarocque/itchbook/blob/main/{path}"
+
+
 def inline(text: str) -> str:
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: f"\0{target(m[2])}\1{m[1]}\2", text)
     parts = re.split(r"(`[^`]+`)", text)
     out = []
     for p in parts:
@@ -93,7 +106,19 @@ def inline(text: str) -> str:
             p = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", p)
             p = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", p)
             out.append(p)
-    return "".join(out)
+    return re.sub("\0(.*?)\1(.*?)\2", rf'<link href="\1" color="{ACCENT.hexval().replace("0x", "#")}">\2</link>', "".join(out))
+
+
+def widths(cells: list[list[str]]) -> list[float]:
+    """A column gets room for its longest word, and the rest is shared by how much text there is."""
+    plain = [[re.sub(r"\]\([^)]*\)|[*`\[]", "", c) for c in row] for row in cells]
+    columns = list(zip(*plain, strict=True))
+    least = [6.0 * max(len(w) for c in col for w in (c.split() or [""])) + 13 for col in columns]
+    want = [max(sum(len(c) for c in col) / len(col), max(len(c) for c in col) / 3) ** 0.8 for col in columns]
+    room = 6.5 * inch - sum(least)
+    if room <= 0:
+        return [6.5 * inch * x / sum(least) for x in least]
+    return [x + room * w / sum(want) for x, w in zip(least, want, strict=True)]
 
 
 def code_block(lines: list[str]):
@@ -108,8 +133,7 @@ def table(rows: list[str]):
     cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows
              if not re.fullmatch(r"\|?[\s:|-]+\|?", r.strip())]
     data = [[Paragraph(inline(c), S["cellh" if i == 0 else "cell"]) for c in row] for i, row in enumerate(cells)]
-    n = max(len(r) for r in data)
-    t = Table(data, colWidths=[6.5 * inch / n] * n, repeatRows=1)
+    t = Table(data, colWidths=widths(cells), repeatRows=1)
     t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.8, INK), ("LINEBELOW", (0, 1), (-1, -1), 0.3, RULE),
                            ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
@@ -130,7 +154,7 @@ def render(src: Path) -> Path:
     i = 1
     while i < len(lines) and not lines[i].strip():
         i += 1
-    if i < len(lines) and lines[i].startswith("_") and lines[i].rstrip().endswith("_"):
+    if i < len(lines) and re.fullmatch(r"_[^_].*_|\*[^*].*\*", lines[i].strip()):
         story.append(Paragraph(inline(lines[i].strip()[1:-1]), S["subtitle"]))
         i += 1
     while i < len(lines):
@@ -157,15 +181,17 @@ def render(src: Path) -> Path:
             story += table(lines[i:j])
             i = j
             continue
-        if line.startswith("- "):
+        point = re.match(r"(-|\d+\.) ", line)
+        if point:
             flush()
-            item = [line[2:].strip()]
+            item = [line[point.end():].strip()]
             while i + 1 < len(lines) and lines[i + 1].startswith("  ") and lines[i + 1].strip():
                 i += 1
                 item.append(lines[i].strip())
-            story.append(Paragraph(inline(" ".join(item)), S["bullet"], bulletText="\u2022"))
+            story.append(Paragraph(inline(" ".join(item)), S["bullet" if point[1] == "-" else "number"],
+                                   bulletText="\u2022" if point[1] == "-" else point[1]))
             i += 1
-            if i >= len(lines) or not lines[i].startswith("- "):
+            if i >= len(lines) or not re.match(r"(-|\d+\.) ", lines[i]):
                 story.append(Spacer(1, 5))
             continue
         if line.startswith("### "):
