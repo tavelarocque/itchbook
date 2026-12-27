@@ -149,7 +149,11 @@ def table(rows: list[str]):
     t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.8, INK), ("LINEBELOW", (0, 1), (-1, -1), 0.3, RULE),
                            ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
-    return [t, Spacer(1, 10)]
+    return [KeepTogether([t]) if len(data) < 10 else t, Spacer(1, 10)]  # a short table stays on one page
+
+
+def is_heading(x) -> bool:
+    return isinstance(x, Paragraph) and x.style in (S["h2"], S["h3"])
 
 
 def render(src: Path) -> Path:
@@ -158,7 +162,8 @@ def render(src: Path) -> Path:
 
     def flush():
         if para:
-            if len(para) == 1 and len(para[0]) < 100:  # "The predictions." stays with its table
+            heading = story and is_heading(story[-1])
+            if len(para) == 1 and len(para[0]) < 100 and not heading:  # "What I expect:" stays with its list
                 story.append(CondPageBreak(1.4 * inch))
             story.append(Paragraph(inline(" ".join(para)), S["body"]))
             para.clear()
@@ -192,7 +197,13 @@ def render(src: Path) -> Path:
             j = i
             while j < len(lines) and lines[j].startswith("|"):
                 j += 1
-            story += table(lines[i:j])
+            made = table(lines[i:j])
+            if isinstance(made[0], KeepTogether) and isinstance(story[-1], Paragraph):  # with the line that names it
+                together = [story.pop(), *made[0]._content]
+                while is_heading(story[-1]):
+                    together.insert(0, story.pop())
+                made[0] = KeepTogether(together)
+            story += made
             i = j
             continue
         point = re.match(r"(-|\d+\.) ", line)
