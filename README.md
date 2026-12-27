@@ -9,12 +9,17 @@ It is then used as ground truth for three microstructure studies:
 2. Do deep order-book models beat a simple order-flow-imbalance baseline after costs?
 3. Does the order-driven volatility framework of Maitrier and Bouchaud (2026) hold out of sample on NASDAQ data? This one is pre-registered.
 
+Later milestones ask when a resting order should be cancelled (M7 to M10), what it costs a backtest to guess the place in the queue (M12), and whether the book stays right when it is built from a live feed that loses packets (M13).
+
 **At a glance**
 
 - **Engine.** It replays a full NASDAQ day of 423 million messages at 92 ns per message on one core. That is 3.3× faster than CppTrader's equivalent order-by-order book, measured on the same file and machine. Its output is byte-identical to an independent Python implementation, checked at 35 times of day.
 - **Queue study.** Across 7.5 million tracked orders, 85% of cancelled volume came from *behind* the order, not ahead of it. The pro-rata assumption behind common L2 backtest models is far too optimistic. Behind 10–24 orders, one in six of its simulated fills never happened.
 - **Forecasting study.** Seven trading days, 20 symbols, strictly out-of-time test days. DeepLOB beats a ridge regression on multi-level order-flow imbalance (OFI) on macro-F1, 0.47–0.53 against 0.43–0.45. But at a one-tick spread, where most decisions fall, both models' edge is only 0.08 to 0.19 ticks per trade, and a round trip costs 1.6 ticks: one tick of spread plus 0.6 ticks of taker fees. So neither model finds a single profitable trade after costs.
 - **Pre-registered volatility study.** An out-of-sample test of Maitrier and Bouchaud (2026) on 8 NASDAQ days, registered on [OSF](https://osf.io/z4t7x) with the code frozen at a tag before the held-out confirmation stocks were used. Of 8 pre-registered tests, Holm rejects one prediction (P-F) in both tick-size bins where it was tested; the other three are not rejected. The confirmatory run is reproduced bit for bit.
+- **Resting orders, exploratory.** Cancelling when the queue imbalance turns avoids 74% of the losing fills of an order at the back of the queue, and 75% of its other fills. At the front it is 70% and 61%. In both places it does no better than a rule that watches only its own queue. These are old days, and nothing here is confirmed on new ones yet.
+- **Backtester, exploratory.** It knows the real place of every simulated order in the queue. The usual guess, that cancellations are spread evenly over the queue, makes a simple market maker look 0.033 ticks a share better than it is, and one that leaves on a signal 0.063 better. Both are below the 0.10 ticks set beforehand as the size that matters.
+- **Live feed.** The same book from MoldUDP64 packets over real sockets on one machine. A whole day at two million messages a second, with 220,464 packets lost on both lines, ends in the same book as the file at all 35 checksums. A receiver that starts late or loses a message for good gets a picture of the day over TCP and builds its book from that.
 
 Each milestone has a walkthrough that explains the method and every design choice:
 
