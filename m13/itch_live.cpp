@@ -9,6 +9,7 @@
 //     --wait US --retry US --tries N     how long the other line gets, and how often to ask
 //     --every MINUTES      a checksum of the whole market this often (30)
 //     --quiet SECONDS      stop when nothing has come for this long (10)
+//     --measure-from HH:MM:SS   how long a packet takes counts from this time of the day on (the start)
 //
 // stdout has the same lines as itch-book's for the number of messages, the checksums and what is left at the end, so
 // the two can be compared. Checksums from before the start, or from between a loss and the next picture, are left out.
@@ -53,6 +54,7 @@ struct Options {
   unsigned threads = 1;
   double quiet = 10;
   std::uint64_t every_min = 30;
+  std::uint64_t measure_from = 0;
   ArbiterOptions arbiter;
 };
 
@@ -79,7 +81,10 @@ class Live {
       keep(sequence, m, came);  // a picture will replace this book, and may end just before this message
       return;
     }
-    if (done_.empty() || done_.back() != came) {
+    if (!measuring_ && m.size() >= 11) {
+      measuring_ = itch::load_be48(m.data() + 5) >= o_.measure_from;
+    }
+    if (measuring_ && (done_.empty() || done_.back() != came)) {
       done_.push_back(came);
     }
     if (m.size() < 11) {  // too short to have a time, so it cannot start a book either
@@ -203,8 +208,9 @@ class Live {
                  static_cast<ull>(s.first_by[1]), static_cast<ull>(s.first_by[2]), static_cast<ull>(s.holes),
                  static_cast<ull>(s.requests), static_cast<ull>(s.held), static_cast<ull>(s.lost),
                  static_cast<ull>(s.malformed));
-    std::fprintf(stderr, "  kernel to book, us a packet: p50 %.1f  p90 %.1f  p99 %.1f  p99.9 %.1f  max %.1f\n", us(0.5),
-                 us(0.9), us(0.99), us(0.999), static_cast<double>(latency_.max()) / 1e3);
+    std::fprintf(stderr, "  kernel to book, us, %llu packets: p50 %.1f  p90 %.1f  p99 %.1f  p99.9 %.1f  max %.1f\n",
+                 static_cast<ull>(latency_.count()), us(0.5), us(0.9), us(0.99), us(0.999),
+                 static_cast<double>(latency_.max()) / 1e3);
     const auto part = [](const char* what, const bench::Histogram& h) {
       const auto q = [&](double x) { return static_cast<double>(h.quantile(x)) / 1e3; };
       std::fprintf(stderr, "    %-42s p50 %.2f  p90 %.2f  p99 %.2f  p99.9 %.2f\n", what, q(0.5), q(0.9), q(0.99),
@@ -355,6 +361,7 @@ class Live {
   std::vector<Aside> aside_;
   std::vector<book::Snapshot> checkpoints_;
   ArbiterStats before_;
+  bool measuring_ = false;
   bench::Histogram latency_;
   bench::Histogram waited_;
   bench::Histogram fetched_;
@@ -464,6 +471,8 @@ Options options(int argc, char** argv) {
       o.threads = static_cast<unsigned>(std::stoul(v));
     } else if (k == "--quiet") {
       o.quiet = std::stod(v);
+    } else if (k == "--measure-from") {
+      o.measure_from = clock_time(v);
     } else if (k == "--every") {
       o.every_min = std::stoull(v);
     } else if (k == "--wait") {

@@ -1,0 +1,217 @@
+== two million a second, no checksums, threads 1, exit 0, load averages: 4.88 4.94 4.91
+itch-send: 60000000 messages in 3128430 packets a line, 30.0 s, 2.00 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 6256861 packets, 60000000 messages. First by line A 59899894, by B 100106, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 3128430 packets: p50 3.8  p90 5.3  p99 14.2  p99.9 41.0  max 976.8
+    of that, before we asked for it            p50 0.04  p90 1.04  p99 8.06  p99.9 34.05
+    the call that fetches it                   p50 1.74  p90 2.08  p99 2.99  p99.9 7.62
+    arbiter and book                           p50 1.83  p90 2.99  p99 5.66  p99.9 12.74
+== open at real speed, no checksums, threads 1, exit 0, load averages: 4.62 4.81 4.85
+itch-send: 18815448 messages in 3622332 packets a line, 127.0 s, 0.15 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 7244665 packets, 18815448 messages. First by line A 18786807, by B 28641, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2906713 packets: p50 2.3  p90 3.0  p99 6.8  p99.9 15.0  max 869.9
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 2.70  p99.9 9.28
+    the call that fetches it                   p50 1.78  p90 2.11  p99 3.04  p99.9 7.36
+    arbiter and book                           p50 0.37  p90 0.83  p99 2.50  p99.9 6.91
+== two million a second, no checksums, threads 2, exit 0, load averages: 5.20 4.92 4.89
+itch-send: 60000000 messages in 3021211 packets a line, 30.0 s, 2.00 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 6042423 packets, 60000000 messages. First by line A 59887934, by B 112066, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 3021211 packets: p50 3.8  p90 5.4  p99 14.1  p99.9 38.9  max 1064.7
+    of that, before we asked for it            p50 0.00  p90 0.42  p99 3.62  p99.9 19.97
+    the call that fetches it                   p50 1.58  p90 1.79  p99 2.66  p99.9 8.26
+    the ring, arbiter and book                 p50 2.04  p90 3.33  p99 8.90  p99.9 30.46
+== open at real speed, no checksums, threads 2, exit 0, load averages: 5.04 4.99 4.92
+itch-send: 18815448 messages in 3618854 packets a line, 127.0 s, 0.15 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 7237709 packets, 18815448 messages. First by line A 18777385, by B 38063, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2918682 packets: p50 2.2  p90 2.9  p99 7.6  p99.9 24.1  max 978.4
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 2.58  p99.9 11.46
+    the call that fetches it                   p50 1.54  p90 1.78  p99 2.50  p99.9 7.23
+    the ring, arbiter and book                 p50 0.50  p90 1.00  p99 3.90  p99.9 13.06
+== two million a second, no checksums, threads 1, exit 0, load averages: 4.92 4.96 4.91
+itch-send: 60000000 messages in 3078130 packets a line, 30.0 s, 2.00 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 6156261 packets, 60000000 messages. First by line A 59900885, by B 99115, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 3078130 packets: p50 3.5  p90 5.0  p99 13.1  p99.9 39.7  max 965.8
+    of that, before we asked for it            p50 0.08  p90 0.42  p99 6.91  p99.9 32.77
+    the call that fetches it                   p50 1.54  p90 1.70  p99 2.50  p99.9 7.04
+    arbiter and book                           p50 1.79  p90 2.99  p99 5.66  p99.9 12.61
+== open at real speed, no checksums, threads 1, exit 0, load averages: 4.29 4.76 4.84
+itch-send: 18815448 messages in 3642290 packets a line, 127.0 s, 0.15 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 7284581 packets, 18815448 messages. First by line A 18787545, by B 27903, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2926207 packets: p50 2.2  p90 2.8  p99 6.4  p99.9 13.7  max 829.8
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 2.53  p99.9 8.26
+    the call that fetches it                   p50 1.66  p90 1.91  p99 2.62  p99.9 6.82
+    arbiter and book                           p50 0.37  p90 0.83  p99 2.42  p99.9 6.37
+== two million a second, no checksums, threads 2, exit 0, load averages: 5.04 4.89 4.89
+itch-send: 60000000 messages in 2996059 packets a line, 30.0 s, 2.00 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 5992119 packets, 60000000 messages. First by line A 59872489, by B 127511, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2996059 packets: p50 3.8  p90 5.4  p99 14.0  p99.9 39.2  max 943.5
+    of that, before we asked for it            p50 0.12  p90 0.37  p99 3.54  p99.9 21.12
+    the call that fetches it                   p50 1.58  p90 1.78  p99 2.58  p99.9 8.06
+    the ring, arbiter and book                 p50 2.04  p90 3.33  p99 8.77  p99.9 30.21
+== open at real speed, no checksums, threads 2, exit 0, load averages: 5.27 5.03 4.94
+itch-send: 18815448 messages in 3609844 packets a line, 127.0 s, 0.15 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 7219689 packets, 18815448 messages. First by line A 18778341, by B 37107, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2915267 packets: p50 2.2  p90 2.9  p99 7.6  p99.9 24.7  max 904.5
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 2.58  p99.9 11.97
+    the call that fetches it                   p50 1.54  p90 1.78  p99 2.50  p99.9 7.36
+    the ring, arbiter and book                 p50 0.50  p90 0.96  p99 3.87  p99.9 12.99
+== two million a second, no checksums, threads 1, exit 0, load averages: 5.31 5.06 4.95
+itch-send: 60000000 messages in 3076487 packets a line, 30.0 s, 2.00 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 6152975 packets, 60000000 messages. First by line A 59902297, by B 97703, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 3076487 packets: p50 3.5  p90 5.0  p99 13.4  p99.9 43.8  max 952.0
+    of that, before we asked for it            p50 0.08  p90 0.42  p99 7.10  p99.9 36.61
+    the call that fetches it                   p50 1.54  p90 1.70  p99 2.53  p99.9 7.07
+    arbiter and book                           p50 1.79  p90 2.99  p99 5.73  p99.9 12.86
+== open at real speed, no checksums, threads 1, exit 0, load averages: 4.52 4.85 4.88
+itch-send: 18815448 messages in 3624348 packets a line, 127.0 s, 0.15 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 7248697 packets, 18815448 messages. First by line A 18790150, by B 25298, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2916489 packets: p50 2.2  p90 2.9  p99 6.6  p99.9 14.3  max 826.7
+    of that, before we asked for it            p50 0.04  p90 0.42  p99 2.62  p99.9 8.83
+    the call that fetches it                   p50 1.66  p90 1.91  p99 2.66  p99.9 6.94
+    arbiter and book                           p50 0.37  p90 0.83  p99 2.45  p99.9 6.62
+== two million a second, no checksums, threads 2, exit 0, load averages: 5.13 4.98 4.93
+itch-send: 60000000 messages in 2984570 packets a line, 30.0 s, 2.00 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 5969141 packets, 60000000 messages. First by line A 59870711, by B 129289, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2984570 packets: p50 3.8  p90 5.4  p99 14.1  p99.9 39.9  max 940.0
+    of that, before we asked for it            p50 0.08  p90 0.37  p99 3.57  p99.9 20.74
+    the call that fetches it                   p50 1.58  p90 1.79  p99 2.62  p99.9 8.10
+    the ring, arbiter and book                 p50 2.04  p90 3.36  p99 8.90  p99.9 30.85
+== open at real speed, no checksums, threads 2, exit 0, load averages: 5.22 5.10 4.98
+itch-send: 18815448 messages in 3613388 packets a line, 127.0 s, 0.15 million a second
+  lost on purpose: 0 packets on one line, 0 on both. Requests 0, messages repeated 0, too old to repeat 0
+itch-live: 7226777 packets, 18815448 messages. First by line A 18778670, by B 36778, by a repeat 0
+  holes 0, requests 0, messages held behind a hole 0, lost 0, malformed packets 0
+  kernel to book, us, 2916479 packets: p50 2.2  p90 2.9  p99 7.7  p99.9 25.9  max 951.8
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 2.62  p99.9 12.99
+    the call that fetches it                   p50 1.54  p90 1.78  p99 2.45  p99.9 7.46
+    the ring, arbiter and book                 p50 0.50  p90 1.00  p99 3.90  p99.9 13.44
+== wait 0 us, threads 1, exit 0, load averages: 4.72 4.99 4.94
+itch-send: 40000000 messages in 4183352 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 83134 packets on one line, 2491 on both. Requests 3115, messages repeated 29845, too old to repeat 0
+itch-live: 8281704 packets, 40000000 messages. First by line A 39507953, by B 468246, by a repeat 23801
+  holes 3115, requests 3115, messages held behind a hole 50239, lost 0, malformed packets 0
+  kernel to book, us, 4183351 packets: p50 2.6  p90 3.7  p99 9.8  p99.9 37.9  max 1027.1
+    of that, before we asked for it            p50 0.12  p90 0.42  p99 4.42  p99.9 26.50
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.45  p99.9 7.07
+    arbiter and book                           p50 0.87  p90 1.74  p99 3.07  p99.9 8.16
+== wait 20 us, threads 1, exit 0, load averages: 4.42 4.88 4.90
+itch-send: 40000000 messages in 4181414 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 83089 packets on one line, 2491 on both. Requests 2572, messages repeated 24639, too old to repeat 0
+itch-live: 8277330 packets, 40000000 messages. First by line A 39521400, by B 454707, by a repeat 23893
+  holes 3204, requests 2572, messages held behind a hole 84245, lost 0, malformed packets 0
+  kernel to book, us, 4181413 packets: p50 2.6  p90 3.7  p99 10.0  p99.9 45.8  max 960.1
+    of that, before we asked for it            p50 0.00  p90 0.42  p99 4.29  p99.9 23.42
+    the call that fetches it                   p50 1.54  p90 1.70  p99 2.50  p99.9 7.07
+    arbiter and book                           p50 0.87  p90 1.74  p99 3.04  p99.9 8.06
+== wait 100 us, threads 1, exit 0, load averages: 4.50 4.83 4.88
+itch-send: 40000000 messages in 4189227 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 83241 packets on one line, 2495 on both. Requests 2495, messages repeated 23863, too old to repeat 0
+itch-live: 8292719 packets, 40000000 messages. First by line A 39517161, by B 458987, by a repeat 23852
+  holes 3226, requests 2495, messages held behind a hole 288237, lost 0, malformed packets 0
+  kernel to book, us, 4189226 packets: p50 2.6  p90 3.8  p99 19.1  p99.9 130.6  max 1074.8
+    of that, before we asked for it            p50 0.00  p90 0.42  p99 4.70  p99.9 24.58
+    the call that fetches it                   p50 1.54  p90 1.74  p99 2.53  p99.9 7.14
+    arbiter and book                           p50 0.87  p90 1.74  p99 3.07  p99.9 9.73
+== wait 500 us, threads 1, exit 0, load averages: 4.79 4.88 4.90
+itch-send: 40000000 messages in 4171838 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 82871 packets on one line, 2482 on both. Requests 2481, messages repeated 23680, too old to repeat 0
+itch-live: 8258323 packets, 40000000 messages. First by line A 39503724, by B 472596, by a repeat 23680
+  holes 3308, requests 2481, messages held behind a hole 1278414, lost 0, malformed packets 0
+  kernel to book, us, 4171837 packets: p50 2.7  p90 4.1  p99 430.1  p99.9 585.7  max 1169.1
+    of that, before we asked for it            p50 0.12  p90 0.37  p99 7.55  p99.9 62.98
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.50  p99.9 6.98
+    arbiter and book                           p50 0.92  p90 1.78  p99 3.12  p99.9 11.58
+== wait 0 us, threads 1, exit 0, load averages: 4.81 4.86 4.89
+itch-send: 40000000 messages in 4178433 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 83009 packets on one line, 2490 on both. Requests 3080, messages repeated 29616, too old to repeat 0
+itch-live: 8271958 packets, 40000000 messages. First by line A 39515814, by B 460316, by a repeat 23870
+  holes 3080, requests 3080, messages held behind a hole 49756, lost 0, malformed packets 0
+  kernel to book, us, 4178432 packets: p50 2.6  p90 3.7  p99 9.4  p99.9 35.6  max 963.5
+    of that, before we asked for it            p50 0.08  p90 0.37  p99 4.19  p99.9 22.78
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.45  p99.9 6.94
+    arbiter and book                           p50 0.87  p90 1.74  p99 3.04  p99.9 8.06
+== wait 20 us, threads 1, exit 0, load averages: 4.53 4.78 4.86
+itch-send: 40000000 messages in 4229740 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 84021 packets on one line, 2520 on both. Requests 2614, messages repeated 24938, too old to repeat 0
+itch-live: 8373034 packets, 40000000 messages. First by line A 39501550, by B 474521, by a repeat 23929
+  holes 3090, requests 2614, messages held behind a hole 86289, lost 0, malformed packets 0
+  kernel to book, us, 4229739 packets: p50 2.7  p90 3.7  p99 10.2  p99.9 47.1  max 914.6
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 4.45  p99.9 26.11
+    the call that fetches it                   p50 1.54  p90 1.91  p99 2.50  p99.9 6.91
+    arbiter and book                           p50 0.92  p90 1.74  p99 3.04  p99.9 8.10
+== wait 100 us, threads 1, exit 0, load averages: 4.73 4.80 4.86
+itch-send: 40000000 messages in 4179534 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 83041 packets on one line, 2490 on both. Requests 2497, messages repeated 23870, too old to repeat 0
+itch-live: 8273545 packets, 40000000 messages. First by line A 39508484, by B 467712, by a repeat 23804
+  holes 3144, requests 2497, messages held behind a hole 288289, lost 0, malformed packets 0
+  kernel to book, us, 4179533 packets: p50 2.7  p90 3.8  p99 21.2  p99.9 133.1  max 1042.8
+    of that, before we asked for it            p50 0.08  p90 0.37  p99 5.02  p99.9 27.78
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.53  p99.9 7.10
+    arbiter and book                           p50 0.92  p90 1.78  p99 3.20  p99.9 10.24
+== wait 500 us, threads 1, exit 0, load averages: 4.54 4.74 4.83
+itch-send: 40000000 messages in 4171642 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 82870 packets on one line, 2482 on both. Requests 2484, messages repeated 23763, too old to repeat 0
+itch-live: 8257935 packets, 40000000 messages. First by line A 39502905, by B 473365, by a repeat 23730
+  holes 3301, requests 2484, messages held behind a hole 1279014, lost 0, malformed packets 0
+  kernel to book, us, 4171641 packets: p50 2.7  p90 4.1  p99 430.1  p99.9 585.7  max 1245.2
+    of that, before we asked for it            p50 0.12  p90 0.37  p99 7.39  p99.9 62.72
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.50  p99.9 6.98
+    arbiter and book                           p50 0.87  p90 1.74  p99 3.07  p99.9 11.52
+== wait 0 us, threads 1, exit 0, load averages: 5.03 4.83 4.86
+itch-send: 40000000 messages in 4169923 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 82829 packets on one line, 2481 on both. Requests 3095, messages repeated 29731, too old to repeat 0
+itch-live: 8255151 packets, 40000000 messages. First by line A 39521036, by B 455208, by a repeat 23756
+  holes 3095, requests 3095, messages held behind a hole 49296, lost 0, malformed packets 0
+  kernel to book, us, 4169922 packets: p50 2.6  p90 3.7  p99 9.5  p99.9 35.3  max 1007.3
+    of that, before we asked for it            p50 0.00  p90 0.37  p99 4.29  p99.9 23.04
+    the call that fetches it                   p50 1.50  p90 1.70  p99 2.50  p99.9 7.07
+    arbiter and book                           p50 0.92  p90 1.74  p99 3.04  p99.9 8.03
+== wait 20 us, threads 1, exit 0, load averages: 5.10 4.87 4.87
+itch-send: 40000000 messages in 4159043 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 82632 packets on one line, 2471 on both. Requests 2533, messages repeated 24428, too old to repeat 0
+itch-live: 8233046 packets, 40000000 messages. First by line A 39515503, by B 460723, by a repeat 23774
+  holes 3010, requests 2533, messages held behind a hole 82976, lost 0, malformed packets 0
+  kernel to book, us, 4159042 packets: p50 2.6  p90 3.7  p99 9.7  p99.9 45.1  max 965.2
+    of that, before we asked for it            p50 0.08  p90 0.37  p99 4.10  p99.9 21.50
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.45  p99.9 6.98
+    arbiter and book                           p50 0.92  p90 1.74  p99 3.07  p99.9 8.06
+== wait 100 us, threads 1, exit 0, load averages: 4.71 4.79 4.84
+itch-send: 40000000 messages in 4158399 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 82613 packets on one line, 2468 on both. Requests 2470, messages repeated 23763, too old to repeat 0
+itch-live: 8231720 packets, 40000000 messages. First by line A 39514741, by B 461524, by a repeat 23735
+  holes 3031, requests 2470, messages held behind a hole 284681, lost 0, malformed packets 0
+  kernel to book, us, 4158398 packets: p50 2.6  p90 3.7  p99 17.7  p99.9 130.6  max 905.5
+    of that, before we asked for it            p50 0.08  p90 0.37  p99 4.42  p99.9 22.02
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.50  p99.9 6.94
+    arbiter and book                           p50 0.92  p90 1.78  p99 3.12  p99.9 9.54
+== wait 500 us, threads 1, exit 0, load averages: 4.59 4.75 4.82
+itch-send: 40000000 messages in 4176614 packets a line, 40.0 s, 1.00 million a second
+  lost on purpose: 82974 packets on one line, 2486 on both. Requests 2487, messages repeated 23832, too old to repeat 0
+itch-live: 8267770 packets, 40000000 messages. First by line A 39501327, by B 474861, by a repeat 23812
+  holes 3333, requests 2487, messages held behind a hole 1281946, lost 0, malformed packets 0
+  kernel to book, us, 4176613 packets: p50 2.7  p90 4.1  p99 432.1  p99.9 589.8  max 1155.4
+    of that, before we asked for it            p50 0.08  p90 0.42  p99 7.52  p99.9 63.23
+    the call that fetches it                   p50 1.50  p90 1.66  p99 2.53  p99.9 7.04
+    arbiter and book                           p50 0.87  p90 1.74  p99 3.12  p99.9 11.71
+done

@@ -16,6 +16,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <span>
@@ -52,6 +53,17 @@ inline void hurry() noexcept {
 
 [[nodiscard]] inline std::runtime_error failed(const std::string& what) {
   return std::runtime_error(what + ": " + std::strerror(errno));
+}
+
+// 09:30:00 in nanoseconds since midnight, as the messages have it.
+[[nodiscard]] inline std::uint64_t clock_time(const std::string& s) {
+  unsigned h = 0;
+  unsigned m = 0;
+  unsigned x = 0;
+  if (std::sscanf(s.c_str(), "%u:%u:%u", &h, &m, &x) != 3) {
+    throw std::runtime_error("not a time: " + s);
+  }
+  return (std::uint64_t{h} * 3600 + std::uint64_t{m} * 60 + x) * 1'000'000'000U;
 }
 
 [[nodiscard]] inline sockaddr_in address(const std::string& text) {

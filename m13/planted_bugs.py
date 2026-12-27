@@ -117,6 +117,7 @@ BUGS = [
     ("lines.hpp", "nobody minds that all packets are of another session", "return since_ == 0 || now_ns() - since_ < limit_;", "return true;"),
     ("lines.hpp", "it looks at the clock before it has read what is there", "return now_ns() > p.at + 1'000'000U;", "return p.at == 1;"),
     ("itch_live.cpp", "without a picture it says that all is well", "    if (wrong_ || given_up_ || misfits_ > 0) {", "    if (wrong_ || misfits_ > 0) {"),
+    ("itch_live.cpp", "how long a packet takes counts from the start", ">= o_.measure_from;", ">= 0;"),
     ("itch_live.cpp", "a picture without news after it is lost", "if (!book_ && image_ && finished()) {", "if (false) {"),
     ("itch_picture.cpp", "a picture after a loss for good", "      if (lost_) {\n        return 3;\n      }\n", ""),
     ("itch_picture.cpp", "it never asks for repeats", "        arbiter_.poll(now_ns());", "        static_cast<void>(now_ns());"),

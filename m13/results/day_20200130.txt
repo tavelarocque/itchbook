@@ -1,0 +1,11 @@
+itch-send: 423285709 messages in 21331390 packets a line, 211.6 s, 2.00 million a second
+  lost on purpose: 2006194 packets on one line, 265879 on both. Requests 270276, messages repeated 5452789, too old to repeat 0
+itch-live: listening on a thread of its own, receive buffer 8192 kB
+itch-live: 42307306 packets, 423285709 messages. First by line A 379363905, by B 38641018, by a repeat 5280786
+  holes 428255, requests 270276, messages held behind a hole 20838982, lost 0, malformed packets 0
+  kernel to book, us a packet: p50 4.4  p90 11.3  p99 68.6  p99.9 70254.6  max 86801.8
+    of that, before we asked for it            p50 0.04  p90 1.33  p99 4.74  p99.9 24.45
+    the call that fetches it                   p50 1.62  p90 1.91  p99 3.54  p99.9 9.79
+    the ring, arbiter and book                 p50 2.37  p90 4.70  p99 15.49  p99.9 37.89
+38 lines MATCH
+01:51:03

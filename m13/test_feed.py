@@ -23,6 +23,25 @@ S = b"SESSION001"
 END = 0xFFFF
 
 
+STARTED: list[subprocess.Popen] = []
+
+
+def start(cmd: list, **kw) -> subprocess.Popen:
+    STARTED.append(subprocess.Popen(cmd, **kw))
+    return STARTED[-1]
+
+
+@pytest.fixture(autouse=True)
+def nothing_stays_behind():
+    """A test that fails in the middle must not leave its receiver running for ever."""
+    yield
+    for q in STARTED:
+        if q.poll() is None:
+            q.kill()
+            q.wait()
+    STARTED.clear()
+
+
 def m(k: int) -> bytes:
     return b"message %d" % k
 
@@ -177,7 +196,7 @@ GOOD = soup(HELLO, *ORDERS, b"SG" + b"%20d" % 4)
 def late(*answers: bytes | None, live=(2, 5), at_a_time=1 << 20, threads=1, **more):
     """itch-live asks for a picture as often as there are answers. The live packets come before the last answer. If an
     answer is None the server says nothing at all. More: at= says before which answer which packets come instead, then=
-    after which one, after= come one by one at the end, quiet= is itch-live's patience."""
+    after which one, after= come one by one at the end, quiet= is itch-live's patience, options= its other options."""
     first, last = live
     ends = pack(S, last + 1, [], END)
     at = more.get("at", {len(answers) - 1: [pack(S, first, DAY[first - 1 : last]), ends]})
@@ -191,8 +210,16 @@ def late(*answers: bytes | None, live=(2, 5), at_a_time=1 << 20, threads=1, **mo
         u.close()
     where = [x for k, n in zip(("--a", "--b", "--repeats", "--pictures"), [*ports, door.getsockname()[1]], strict=True)
              for x in (k, f"127.0.0.1:{n}")]  # fmt: skip
-    p = subprocess.Popen(
-        [BUILD / "itch-live", *where, "--quiet", str(more.get("quiet", 3)), "--threads", str(threads)],
+    p = start(
+        [
+            BUILD / "itch-live",
+            *where,
+            "--quiet",
+            str(more.get("quiet", 3)),
+            "--threads",
+            str(threads),
+            *more.get("options", []),
+        ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -321,6 +348,15 @@ def test_a_server_that_says_nothing():
     assert code == 0 and got["end_live_orders"] == "3"
 
 
+def test_how_long_a_packet_takes_counts_from_a_time_on():
+    # Message 5 is of 10:01 at the latest, and message 6 of 10:40.
+    after = [pack(S, 6, [delete(2, 38_400)]), pack(S, 7, [], END)]
+    first = pack(S, 4, DAY[3:])
+    for since, packets in (("00:00:00", 1), ("10:39:00", 1), ("10:41:00", 0)):
+        code, _, err = late(GOOD, at={0: [first]}, after=after, options=["--measure-from", since])
+        assert code == 0 and f"us, {packets} packets" in err
+
+
 def test_what_was_right_before_a_loss_stays():
     # Message 6 is of 10:40, so the checksum of 10:30 is made. Then 7 and 8 are lost, and the server is gone.
     first = pack(S, 4, [*DAY[3:], delete(2, 38_400)])
@@ -421,7 +457,7 @@ def test_a_slow_moment_loses_nothing(threads):
     where = [
         x for k, n in zip(("--a", "--b", "--repeats"), range(3), strict=True) for x in (k, f"127.0.0.1:{port + n}")
     ]
-    p = subprocess.Popen(
+    p = start(
         [BUILD / "itch-live", *where, "--threads", threads, "--wait", "0", "--retry", "1", "--tries", "1"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

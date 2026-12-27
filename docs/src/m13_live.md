@@ -91,9 +91,9 @@ The packets, the login, the end of the picture and all message lengths are those
 
 ## What came out
 
-*26 December 2026. All times are from one laptop (Apple M5 Pro, macOS) that somebody was using, over its loopback interface.*
+*26 and 27 December 2026. All times are from one laptop (Apple M5 Pro, macOS) that somebody was using, over its loopback interface.*
 
-**The book is the same.** The whole of 30 January 2020, 423,285,709 messages, went through real sockets at two million a second. On the way 1,066,375 packets were lost on one line and 107,927 on both, 5% were sent twice and 5% in the wrong order. The receiver asked 166,851 times for repeats, one packet for each, and got 6.6 million messages again. At times it was a quarter of a second behind, on a laptop with other work to do. In the end all 35 checksums of the whole market equal those from the file, and so does what is left at the close. 30 December 2019, with one thread, 268,744,780 messages and 69,145 packets lost on both lines, gave the same. These are the runs with the final code, on 27 December. The first version had done the same with a sender that answered in its own way.
+**The book is the same.** The whole of 30 January 2020, 423,285,709 messages, went through real sockets at two million a second. On the way 2,006,194 packets were lost on one line and 265,879 on both, 5% were sent twice and 5% in the wrong order. The receiver asked 270,276 times for repeats, one packet for each, and got 5.5 million messages again. At times it was almost a tenth of a second behind, on a laptop with other work to do. In the end all 35 checksums of the whole market equal those from the file, and so does what is left at the close. 30 December 2019, with one thread, 268,744,780 messages and 173,361 packets lost on both lines, gave the same. These are the runs with the final code, on 27 December. The first version had done the same with a sender that answered in its own way.
 
 That they fall behind is no accident of these two runs. With one packet for each request a hole fills more slowly than two million messages a second come in, so what comes meanwhile has to be kept. The receiver had room for 65,536 messages at first, and on 30 January that was not enough: it lost its place at message 59,579,140, fell out of what the sender remembers, and said so. Now there is room for a million, which is half a second at this rate and about a minute at the average rate of the trading hours.
 
@@ -106,31 +106,45 @@ That they fall behind is no accident of these two runs. With one packet for each
 | The same made-up days and the pictures with the address, undefined-behaviour and thread sanitizers | nothing reported. The thread sanitizer has to be told not to look for threads that never ended, because the copy of the sender has no reading thread and the tool takes that for one |
 | The picture against the slow one | 48 pictures from six made-up days and 8 over TCP while the feed ran, byte for byte. Also the one after 20 million messages of 30 December 2019, with 1,681,261 orders |
 | Receivers that start late with a picture, and receivers that lose messages for good some 17 times in a day | the book at the end and every checksum they give are the file's |
-| Pictures that are refused, cut off, without an end or without a number | thrown away, and the next one is used. After five in a row the program gives up and says so. With two threads it first died there without a word, because the receiving thread was still running. A slow run under the thread sanitizer showed it, and now there is a test for it |
-| Everything that reads bytes from the network, fuzzed with the address and undefined-behaviour sanitizers | it found one fault, a copy of nothing from nowhere in an empty message, which is harmless in practice and undefined by the language. The absurd number was found while its rules were written. Six of seven bugs planted for it were found within 40 seconds each, and the last after a seed was added |
-| Planted bugs | 67 of 67 caught, 27 of them in the picture. In the first version, without the picture, two in the sender were missed at first, and the late start and the packets out of order were added for them. In the picture it was a stock that is told twice, which the made-up days now have |
+| Pictures that are refused, cut off, without an end or number, from another session, older than the loss, or ahead of the lines, and servers that say nothing | thrown away, and the next one is used. After five failures in a row the program gives up and says so. With two threads it first died there without a word, because the receiving thread was still running. A slow run under the thread sanitizer showed it, and now there is a test for it |
+| Everything that reads bytes from the network, fuzzed with the address and undefined-behaviour sanitizers | it found one fault, a copy of nothing from nowhere in an empty message, which is harmless in practice and undefined by the language. Six of seven bugs planted for it were found within 40 seconds each, and the last after a seed was added |
+| Planted bugs | PLANTED |
 
-**How long a packet takes** from the kernel to the book:
+**The first count of planted bugs was partly wrong.** It said 67 of 67. The checks ran two at a time, and the outside review showed that two of them side by side can fail without any bug, because a busy machine made the receiver lose patience. A bug that was "caught" that way was not caught. Of ten bugs that the review planted itself, six went unnoticed: the made-up days had no short sale rules and no tracking numbers, nobody sent a message that cannot be read, and nothing looked at the kernel's stamp. The days have these things now, there are tests for the rest, and the patience grows.
 
-| | p50 | p99 | p99.9 |
+**How long a packet takes** from the kernel to the book, three runs of each, middle values, no losses:
+
+| | p50 | p99 | p99.9 | The longest |
+|---|---|---|---|---|
+| The open of 30 January 2020 at its real speed, one thread | 2.2 us | 6.6 us | 14.3 us | 0.8 ms |
+| The same, two threads | 2.2 us | 7.6 us | 24.7 us | 1.0 ms |
+| Two million messages a second, one thread | 3.5 us | 13.4 us | 41.0 us | 1.0 ms |
+| The same, two threads | 3.8 us | 14.1 us | 39.2 us | 0.9 ms |
+
+Packets that brought nothing new, which is every second one, are not counted. A second thread does not help. It costs the usual packet nothing or a third of a microsecond, and at the real speed the tail is longer with it in every run. It is there for the day on which the book has to do something slow, and one such thing was hidden here.
+
+**I had blamed the operating system for my own checksum.** The first version of this table had 2 to 5 milliseconds in the column of p99.9, and I wrote that the system takes the thread off its core now and then. Tonight it was 46 to 60 milliseconds, in every run nearly the same, and an accident is not that regular. The reason is the checksum of the whole market that `itch-live` works out every half hour to be compared with the file. It goes through more than a million orders, and meanwhile the feed waits. Without it (`--every 2000`) the 60 milliseconds are 41 microseconds. The checksum is there to prove that the book is right, and it would not run in the thread that trades. The same goes for the tenth of a second by which the whole days were behind at times.
+
+**Where the 2.2 microseconds go.** The program notes when it asks for a packet, when it has it, and when the book is done:
+
+| One thread, at the real speed of the open | p50 | p99 | p99.9 |
 |---|---|---|---|
-| The open of 30 January 2020 at its real speed, one thread | 2.2 us | 6.1 us | 17.5 us |
-| The same, two threads | 2.4 us | 6.2 us | 12.5 us |
-| Two million messages a second, one thread | 3.0 us | 5.7 us | 5.2 ms |
-| The same, two threads | 3.2 us | 6.0 us | 2.1 ms |
+| The packet lies there before the program asks | 0.0 us | 2.6 us | 8.8 us |
+| The call that fetches it | 1.7 us | 2.7 us | 6.9 us |
+| The arbiter and the book | 0.4 us | 2.5 us | 6.6 us |
 
-The milliseconds in the last column are the operating system, which takes the thread off its core now and then. A second thread does not help the usual packet. It costs a fifth of a microsecond. In these runs the tail was shorter with it, by a third to a half, and one run of each is not enough to call that a finding. On a machine with cores set aside for this the tail would look different, and I have not measured that.
+So three quarters of the time is the one call with which a program gets a packet from the operating system. The arbiter and the book together need 0.4 microseconds for a packet, which holds one or two messages at this speed. This is why trading firms let the network card write into the memory of the program and leave the system out. It would save more than any further work on the book. How much, I have not measured, because this laptop has no such card.
 
-**How long to wait for the other line** is a choice between asking too often and standing still. With 1% of the packets lost on each line and 0.05% on both, a million messages a second:
+**How long to wait for the other line** is a choice between asking too often and standing still. With 1% of the packets lost on each line and 0.05% on both, a million messages a second, three runs of each, middle values:
 
 | Wait before asking | Requests | p99 | p99.9 |
 |---|---|---|---|
-| none | 1,432 | 4.9 us | 0.2 ms |
-| 20 us | 1,325 | 5.4 us | 0.7 ms |
-| 100 us | 1,325 | 49 us | 3.0 ms |
-| 500 us | 1,324 | 475 us | 0.9 ms |
+| none | 3,095 | 9.5 us | 36 us |
+| 20 us | 2,572 | 10.0 us | 46 us |
+| 100 us | 2,495 | 19.1 us | 131 us |
+| 500 us | 2,484 | 430 us | 586 us |
 
-I had set half a millisecond by feeling. It makes one packet in a hundred a hundred times slower and saves nothing. The default is now 20 microseconds. On this machine the lines are a few microseconds apart. In a data centre the right number is a little more than the usual distance between them, and that has to be measured there.
+I had set half a millisecond by feeling. It makes one packet in a hundred forty times slower and saves three requests in a hundred. The default is now 20 microseconds. Not waiting at all is even a little faster, and it costs a fifth more requests, for packets that were already on their way on the other line. On this machine the two lines are a few microseconds apart. In a data centre the right number is a little more than the usual distance between them, and that has to be measured there.
 
 **Coming late on a real day.** 30 January 2020 at its real speed, over a good network. The receiver starts in the middle, gets a picture, and gives a checksum of the whole market every minute. All of them are the file's.
 

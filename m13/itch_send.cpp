@@ -335,16 +335,6 @@ class Server {
   std::uint64_t too_old_ = 0;
 };
 
-std::uint64_t clock_time(const std::string& s) {
-  unsigned h = 0;
-  unsigned m = 0;
-  unsigned x = 0;
-  if (std::sscanf(s.c_str(), "%u:%u:%u", &h, &m, &x) != 3) {
-    throw std::runtime_error("not a time: " + s);
-  }
-  return (std::uint64_t{h} * 3600 + std::uint64_t{m} * 60 + x) * 1'000'000'000U;
-}
-
 Options options(int argc, char** argv) {
   Options o;
   for (int i = 1; i < argc; ++i) {
