@@ -1,11 +1,15 @@
 // itch-burst: how fast does a book have to be? The queue in front of it, at the times of a real day.
 //
-//   itch-burst [--costs 20,50,92,200,315,400,500,700,1000] [--max-messages N] FILE|-
+//   itch-burst [--costs 20,50,92,200,315,400,500,700,1000] [--delay NS] [--max-messages N] FILE|-
 //
 // NASDAQ stamps every message in nanoseconds. Suppose each arrives at its stamp and takes the same time C to handle,
 // one after the other. A message that comes while the one before is still being handled has to wait:
 //
 //   wait(n) = max(0, wait(n-1) + C - (time(n) - time(n-1)))
+//
+// Messages do not come alone, though, but in packets, and all of a packet come together. With --delay the sender
+// collects: a packet leaves when the next message does not fit into it any more (1,400 bytes), or NS nanoseconds after
+// its first message. The wait is counted from there. How long the exchange really collects is in no public document.
 //
 // Regular hours only (09:30 to 16:00), the whole market. stdout: for each C the part of messages that wait at all, how
 // long, and the part of the time the book is busy. Then the time between two messages: how many have the stamp of the
@@ -49,6 +53,35 @@ struct Queue {
     free_at = t + w + cost;
   }
 };
+// What the sender has collected.
+struct Collected {
+  std::uint64_t delay = 0;
+  std::uint64_t first = 0;  // stamp of the first message
+  std::uint64_t count = 0;
+  std::size_t bytes = 0;
+  std::uint64_t packets = 0;
+  // Calls out(time, messages) if a packet leaves before a message of this time and size can be added, then adds it.
+  template <class Out>
+  void add(std::uint64_t t, std::size_t size, Out&& out) {
+    if (count != 0 && (t > first + delay || bytes + 2 + size > kMaxPacket)) {
+      leave(std::min(t, first + delay), out);
+    }
+    if (count == 0) {
+      first = t;
+      bytes = kHeader;
+    }
+    ++count;
+    bytes += 2 + size;
+  }
+  template <class Out>
+  void leave(std::uint64_t t, Out&& out) {
+    if (count != 0) {
+      out(t, count);
+      ++packets;
+      count = 0;
+    }
+  }
+};
 // The most messages in any window of this length: those with t - width < time <= t.
 struct Window {
   explicit Window(std::uint64_t w) : width(w) {}
@@ -68,12 +101,21 @@ struct Window {
   }
 };
 
-int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::uint64_t max_messages) {
+int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::uint64_t delay,
+        std::uint64_t max_messages) {
   io::PrefetchSource src(io::open_source(path));
   std::vector<std::unique_ptr<Queue>> queues;
   for (const std::uint64_t c : costs) {
     queues.push_back(std::make_unique<Queue>(c));
   }
+  Collected packet{.delay = delay};
+  const auto arrive = [&](std::uint64_t t, std::uint64_t messages) {
+    for (auto& q : queues) {
+      for (std::uint64_t k = 0; k < messages; ++k) {
+        q->arrive(t);
+      }
+    }
+  };
   std::vector<Window> windows;
   for (const std::uint64_t w : {1'000U, 10'000U, 100'000U, 1'000'000U, 10'000'000U, 1'000'000'000U}) {
     windows.emplace_back(w);
@@ -110,9 +152,7 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
           gaps->record(t - before);
         }
         before = t;
-        for (auto& q : queues) {
-          q->arrive(t);
-        }
+        packet.add(t, size, arrive);
         for (Window& w : windows) {
           w.arrive(t);
         }
@@ -122,7 +162,12 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
               buf.begin());
     end -= at;
   }
+  packet.leave(packet.first + delay, arrive);
   std::printf("messages\t%llu\t%llu\n", static_cast<ull>(n), static_cast<ull>(regular));
+  if (delay != 0) {
+    std::printf("delay_ns\t%llu\tmessages_per_packet\t%.2f\n", static_cast<ull>(delay),
+                static_cast<double>(regular) / static_cast<double>(std::max<std::uint64_t>(packet.packets, 1)));
+  }
   std::printf("cost_ns\tbusy\twait\tp50\tp90\tp99\tp99.9\tp99.99\tmax\n");
   for (const auto& q : queues) {
     std::printf("%llu\t%.4f\t%.4f", static_cast<ull>(q->cost),
@@ -150,6 +195,7 @@ int run(const std::string& path, const std::vector<std::uint64_t>& costs, std::u
 
 int main(int argc, char** argv) {
   std::vector<std::uint64_t> costs = {20, 50, 92, 200, 315, 400, 500, 700, 1000};
+  std::uint64_t delay = 0;
   std::uint64_t max_messages = UINT64_MAX;
   std::string path;
   try {
@@ -163,6 +209,8 @@ int main(int argc, char** argv) {
           costs.push_back(std::stoull(v.substr(at), &used));
           at += used + 1;
         }
+      } else if (k == "--delay" && i + 1 < argc) {
+        delay = std::stoull(argv[++i]);
       } else if (k == "--max-messages" && i + 1 < argc) {
         max_messages = std::stoull(argv[++i]);
       } else {
@@ -170,10 +218,10 @@ int main(int argc, char** argv) {
       }
     }
     if (path.empty()) {
-      std::fprintf(stderr, "usage: itch-burst [--costs A,B] [--max-messages N] FILE|-\n");
+      std::fprintf(stderr, "usage: itch-burst [--costs A,B] [--delay NS] [--max-messages N] FILE|-\n");
       return 1;
     }
-    return run(path, costs, max_messages);
+    return run(path, costs, delay, max_messages);
   } catch (const std::exception& e) {
     std::fprintf(stderr, "itch-burst: %s\n", e.what());
     return 1;

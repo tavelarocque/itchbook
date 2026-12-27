@@ -3,6 +3,11 @@
 """Plant bugs in M13's code, one at a time, and check that a test notices each.
 
 planted_bugs.py [--only WORD] [--jobs N]
+
+Building goes in parallel. The checks with real sockets run one at a time, because
+two of them side by side can fail without any bug: the first version of this
+program did not know that and counted such failures as catches. So a failure of
+the whole way has to happen twice, and the healthy code has to pass three times.
 """
 
 from __future__ import annotations
@@ -13,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -41,7 +47,8 @@ BUGS = [
     ("arbiter.hpp", "it never gives up", "if (asked_ == o_.tries) {", "if (asked_ == o_.tries + 1000) {"),
     ("arbiter.hpp", "after a loss it hands on nothing", "      next_ += n;\n      release();", "      next_ += n;"),
     ("arbiter.hpp", "after a loss the next hole is not seen", "      release();\n      watch(now, true);", "      release();\n      deadline_ = kNever;"),
-    ("arbiter.hpp", "it asks again at once", "deadline_ = now + o_.retry;\n    want_to_", "deadline_ = now;\n    want_to_"),
+    ("arbiter.hpp", "it asks again at once", "deadline_ = now + (o_.retry << asked_);", "deadline_ = now;"),
+    ("arbiter.hpp", "its patience does not grow", "(o_.retry << asked_)", "o_.retry"),
     ("arbiter.hpp", "it does not wait for the other line", "deadline_ = now + o_.wait;", "deadline_ = now;"),
     ("arbiter.hpp", "a new hole inherits the requests of the last", "    asked_ = 0;\n    if", "    if"),
     ("arbiter.hpp", "it asks for one message only", "std::min<std::uint64_t>(to - next_, o_.most)", "std::min<std::uint64_t>(to - next_, 1)"),
@@ -56,9 +63,11 @@ BUGS = [
     ("arbiter.hpp", "a hole that is gone is still open", "      deadline_ = kNever;\n      hole_ = want_to_", "      hole_ = want_to_"),
     ("itch_send.cpp", "repeats start one too late", "Writer w(session_, s);", "Writer w(session_, s + 1);"),
     ("itch_send.cpp", "a repeat leaves out its last message", "for (; s < to; ++s) {", "for (; s + 1 < to; ++s) {"),
-    ("itch_send.cpp", "a swapped packet is never sent", "      out_.send(late_[line], to);\n      late_[line].clear();\n    }\n  }", "      late_[line].clear();\n    }\n  }"),
+    ("itch_send.cpp", "a swapped packet is never sent", "      out_.send(late_[line], to);\n      late_[line].clear();", "      late_[line].clear();"),
+    ("itch_send.cpp", "a heartbeat names one message too many", "write_header(h, {session_, next_, what});", "write_header(h, {session_, next_ + 1, what});"),
+    ("itch_send.cpp", "a repeat may hold what was written over", "if (next_ - s > o_.keep) {", "if (next_ - s > 4 * o_.keep) {"),
     ("itch_send.cpp", "what is due goes out without the last packet", "    flush();\n    const double seconds", "    const double seconds"),
-    ("itch_live.cpp", "a loss is not reported in the exit code", "    if (wrong_ || given_up_) {", "    if (given_up_) {"),
+    ("itch_live.cpp", "a loss is not reported in the exit code", "    if (wrong_ || given_up_ || misfits_ > 0) {", "    if (given_up_ || misfits_ > 0) {"),
     ("itch_live.cpp", "nobody looks at the clock", "      arbiter_->poll(now_ns());", "      static_cast<void>(now_ns());"),
     ("itch_live.cpp", "the last snapshots are missing", "      book_->finish();\n", ""),
     ("itch_live.cpp", "the ring gives a packet back before it is used", "      live->packet(*reinterpret_cast<const Packet*>(b.data));\n      level", "      ring.release_read();\n      std::this_thread::sleep_for(std::chrono::microseconds(20));\n      live->packet(*reinterpret_cast<const Packet*>(b.data));\n      level"),
@@ -73,6 +82,7 @@ BUGS = [
     ("day_state.hpp", "the owner is forgotten", "const bool named = o.owner[0] != 0;", "const bool named = false;"),
     ("day_state.hpp", "the trading state is missing", "out(Bytes{stocks_[l].action});", ""),
     ("day_state.hpp", "the short sale rule is missing", "out(Bytes{stocks_[l].short_sale});", ""),
+    ("day_state.hpp", "a halt of one market takes the place of another", "market == 'Q' ? 0 : market == 'B' ? 1 : 2", "0"),
     ("day_state.hpp", "a replaced order keeps its tracking number", "    o.tracking = m.tracking_number();\n    insert(o);\n  }\n  template <class M>\n  void on(", "    insert(o);\n  }\n  template <class M>\n  void on("),
     ("day_state.hpp", "a stock is told twice", "    if (s.directory[0] == 0) {\n", "    {\n"),
     ("soup.hpp", "the number is one too small", "put_number(end + 1, next);", "put_number(end + 1, next - 1);"),
@@ -85,21 +95,28 @@ BUGS = [
     ("soup.hpp", "it waits for ever for a silent server", "now_ns() - heard_ > patience_ ?", "false ?"),
     ("soup.hpp", "the first live message may be number 0", "if (!n || *n == 0) {", "if (!n) {"),
     ("soup.hpp", "a cut picture is a picture", 'fail("the connection ended too early");', "state_ = State::complete;"),
+    ("udp.hpp", "the stamp of the kernel is not used", "    if (at == 0) {\n      at = now_ns();", "    if (at != 1) {\n      at = now_ns();"),
     ("itch_send.cpp", "a message is neither in the picture nor after it", "door_->look(state_, next_, session_)", "door_->look(state_, next_ + 1, session_)"),
     ("itch_send.cpp", "the picture is a message behind", "    if (door_) {\n      state_.on(m);\n    }\n    ++next_;", "    static Bytes last;\n    static std::array<std::uint8_t, 64> copy;\n    if (door_ && !last.empty()) {\n      state_.on(last);\n    }\n    std::memcpy(copy.data(), m.data(), m.size());\n    last = Bytes{copy.data(), m.size()};\n    ++next_;"),
     ("itch_live.cpp", "what comes with the picture is thrown away", "      aside_.push_back({p.at, p.line, {p.data.begin(), p.data.begin() + p.size}});\n", ""),
     ("itch_live.cpp", "the arbiter starts one too late", "a.first = image_->picture().next();", "a.first = image_->picture().next() + 1;"),
     ("itch_live.cpp", "the picture is not put into the book", "      image_->picture().each([&](Bytes m) {", "      image_->picture().each([&](Bytes m) {\n        return;"),
     ("itch_live.cpp", "checksums from before the picture are given", "      if (t >= from) {", "      if (t >= from || true) {"),
-    ("itch_live.cpp", "the checksums from before a loss are gone", "checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());\n      }", "}"),
+    ("itch_live.cpp", "the checksums from before a loss are gone", "        checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());\n        count_misfits();", "        count_misfits();"),
     ("itch_live.cpp", "after a loss the wrong book goes on", "if (wrong_ && !o_.pictures.empty()) {\n      // Every", "if (false) {\n      // Every"),
+    ("itch_live.cpp", "after a loss it forgets what has come already", "      keep(sequence, m, came);  //", "      //"),
+    ("itch_live.cpp", "what waited behind a second hole is forgotten", "      arbiter_->each_waiting([this](std::uint64_t s, Bytes m, std::uint64_t came) { keep(s, m, came); });\n", ""),
+    ("itch_live.cpp", "five failures in a day are enough", "    failures_ = 0;\n", ""),
+    ("itch_live.cpp", "nobody minds that messages do not fit the book", "misfits_ > 0) {\n      return 3;", "false) {\n      return 3;"),
+    ("itch_live.cpp", "unreadable messages do not matter", "return unreadable_ == 0 && finished() ? 0 : 2;", "return finished() ? 0 : 2;"),
+    ("itch_live.cpp", "checksums of a wrong book are printed", "wrong_ ? right_ : all.size()", "all.size()"),
     ("itch_live.cpp", "a picture from before the loss is used", "if (picture_->picture().next() < lost_to_) {", "if (false) {"),
     ("itch_live.cpp", "a picture of any numbering is believed", "now_ns() - image_at_ > 1'000'000'000U) {", "false) {"),
     ("itch_live.cpp", "a picture of any session is believed", "    a.session = image_->picture().session();\n", ""),
     ("itch_live.cpp", "an empty message starts a book", "    if (m.size() < 11) {", "    if (!book_) {\n      build(0);\n    }\n    if (m.size() < 11) {"),
     ("lines.hpp", "nobody minds that all packets are of another session", "return since_ == 0 || now_ns() - since_ < limit_;", "return true;"),
     ("lines.hpp", "it looks at the clock before it has read what is there", "return now_ns() > p.at + 1'000'000U;", "return p.at == 1;"),
-    ("itch_live.cpp", "without a picture it says that all is well", "    if (wrong_ || given_up_) {", "    if (wrong_) {"),
+    ("itch_live.cpp", "without a picture it says that all is well", "    if (wrong_ || given_up_ || misfits_ > 0) {", "    if (wrong_ || misfits_ > 0) {"),
     ("itch_live.cpp", "a picture without news after it is lost", "if (!book_ && image_ && finished()) {", "if (false) {"),
     ("itch_picture.cpp", "a picture after a loss for good", "      if (lost_) {\n        return 3;\n      }\n", ""),
     ("itch_picture.cpp", "it never asks for repeats", "        arbiter_.poll(now_ns());", "        static_cast<void>(now_ns());"),
@@ -109,7 +126,13 @@ BUGS = [
     ("itch_burst.cpp", "everybody waits for the last arrival only", "free_at = t + w + cost;", "free_at = t + cost;"),
     ("itch_burst.cpp", "the time before the open counts", "if (t >= kOpen && t < kClose) {", "if (t < kClose) {"),
     ("itch_burst.cpp", "a window is closed at both ends", "while (in.front() + width <= t) {", "while (in.front() + width < t) {"),
+    ("itch_burst.cpp", "the time after the close counts", "if (t >= kOpen && t < kClose) {", "if (t >= kOpen) {"),
+    ("itch_burst.cpp", "a packet waits for the next message", "leave(std::min(t, first + delay), out);", "leave(t, out);"),
+    ("itch_burst.cpp", "a packet has room without end", "|| bytes + 2 + size > kMaxPacket)", "|| false)"),
 ]  # fmt: skip
+
+
+ONE_AT_A_TIME = threading.Lock()
 
 
 def caught(bug) -> tuple[bool, str]:
@@ -141,15 +164,24 @@ def caught(bug) -> tuple[bool, str]:
                        for x in ("itch-send", "itch-live", "itch-picture", "itch-burst", "itch-state"))):  # fmt: skip
             if made.returncode:
                 return False, "does not compile: " + made.stderr[-300:]
-        r = run(sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m13/test_feed.py")
-        if r.returncode == 1:
-            return True, "a test failed"
         if run(sys.executable, "-B", "m13/ref/moldref.py", "--build", build, "--runs", 300).returncode:
             return True, "differs from the slow version"
-        if run(sys.executable, "-B", "m13/ref/stateref.py", "--build", build).returncode:
-            return True, "another picture than the slow one"
-        r = run(sys.executable, "-B", "m13/ref/whole_way.py", "--build", build)
-        return r.returncode != 0, "the whole way fails" if r.returncode else "nothing noticed"
+        with ONE_AT_A_TIME:
+            r = run(sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m13/test_feed.py")
+            if r.returncode == 1:
+                failed = [x for x in r.stdout.splitlines() if x.startswith("FAILED")]
+                return True, failed[0].split("::")[-1].split(" ")[0] if failed else "a test failed"
+            if run(sys.executable, "-B", "m13/ref/stateref.py", "--build", build).returncode:
+                return True, "another picture than the slow one"
+            healthy = old == new
+            for k in range(3 if healthy else 2):
+                r = run(sys.executable, "-B", "m13/ref/whole_way.py", "--build", build)
+                if healthy and r.returncode:
+                    return True, "the whole way fails"
+                if not healthy and not r.returncode:
+                    return False, "it failed once and passed once" if k else "nothing noticed"
+            what = [x for x in r.stdout.splitlines() if "DIFF" in x or "WRONG" in x]
+            return not healthy, "the whole way: " + (what[0][:90] if what else "never ends")
 
 
 def main() -> int:

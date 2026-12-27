@@ -116,7 +116,7 @@ class Slow:
         missing = until - self.next
         ask = min(missing, self.most)
         if self.hole[1] < self.tries:
-            self.hole = (self.next, self.hole[1] + 1, now + self.retry)
+            self.hole = (self.next, self.hole[1] + 1, now + self.retry * 2 ** self.hole[1])
             self.n["requests"] += 1
             self.wanted = set(range(self.next, until))
             self.log.append(f"R {now} {self.next} {ask}")

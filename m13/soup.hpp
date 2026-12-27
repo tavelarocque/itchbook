@@ -65,9 +65,11 @@ class Tcp {
       throw failed("socket");
     }
   }
-  ~Tcp() {
+  ~Tcp() { close(); }
+  void close() {
     if (fd_ >= 0) {
       ::close(fd_);
+      fd_ = -1;
     }
   }
   Tcp(Tcp&& o) noexcept : fd_(o.fd_) { o.fd_ = -1; }
@@ -114,6 +116,11 @@ class PictureServer {
     packet('S', end);
     packet('Z', {});
     flush();
+    // Wait until the client has hung up. If we did it first, with a heartbeat of the client still unread, the system
+    // would reset the connection and throw away what is on its way.
+    ::shutdown(fd_, SHUT_WR);
+    while (::read(fd_, login, sizeof login) > 0) {
+    }
     return good_;
   }
 
@@ -299,10 +306,19 @@ class PictureClient {
     if (!logged_in_) {
       return log_in();
     }
+    if (now_ns() - said_ > 1'000'000'000U) {  // SoupBinTCP wants to hear from us once a second
+      const std::uint8_t heartbeat[3] = {0, 1, 'R'};
+      static_cast<void>(!::write(tcp_.fd(), heartbeat, sizeof heartbeat));
+      said_ = now_ns();
+    }
     const ssize_t n = ::recv(tcp_.fd(), part_.data(), part_.size(), 0);
     if (n > 0) {
       heard_ = now_ns();
-      return reader_.take({part_.data(), static_cast<std::size_t>(n)});
+      const State now = reader_.take({part_.data(), static_cast<std::size_t>(n)});
+      if (now != State::coming) {
+        tcp_.close();
+      }
+      return now;
     }
     if (n == 0) {
       return reader_.fail("the connection ended too early");
@@ -337,13 +353,14 @@ class PictureClient {
       return reader_.fail("the login could not be sent");
     }
     logged_in_ = true;
-    heard_ = now_ns();
+    heard_ = said_ = now_ns();
     return State::coming;
   }
 
   Tcp tcp_;
   std::uint64_t patience_;
-  std::uint64_t heard_;  // when the server last did something
+  std::uint64_t heard_;     // when the server last did something
+  std::uint64_t said_ = 0;  // when we did
   bool logged_in_ = false;
   PictureReader reader_;
   std::vector<std::uint8_t> part_ = std::vector<std::uint8_t>(1U << 18U);

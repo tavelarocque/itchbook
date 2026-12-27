@@ -162,7 +162,7 @@ def main() -> int:
             a.build, file, ["--retry", 200, "--tries", 2], ["--rate", 200_000, "--both", 0.02, "--keep", 1]
         )
         lost = int(re.search(r"lost (\d+)", said[said.index("holes") :])[1])
-        ok = code == 3 and lost > 0 and "the book is wrong" in said and got != want
+        ok = code == 3 and lost > 0 and "the book is wrong" in said and {x for x in got if "snap" in x} <= set(want)
         wrong += not ok
         print("no repeats:", f"{lost} messages lost, exit {code}", "as it should be" if ok else "WRONG")
     print("MATCH" if not wrong else f"{wrong} WRONG")

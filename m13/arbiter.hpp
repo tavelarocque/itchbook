@@ -42,7 +42,7 @@ namespace itchbook::m13 {
 struct ArbiterOptions {
   std::uint64_t first = 1;           // number of the first message; 0 = wherever the first packet starts
   std::uint64_t wait = 20'000;       // ns: how long the other line gets before we ask
-  std::uint64_t retry = 5'000'000;   // ns without anything new before we ask again
+  std::uint64_t retry = 5'000'000;   // ns without anything new before we ask again, and twice as long every time
   std::uint32_t tries = 5;           // requests without any answer before giving up
   std::uint16_t most = 1'000;        // messages that a request names. More than fit into a packet
   std::uint32_t window = 1U << 20U;  // messages kept behind a hole, a power of two
@@ -171,13 +171,25 @@ class Arbiter {
       watch(now, true);
       return;
     }
+    deadline_ = now + (o_.retry << asked_);
     ++asked_;
     ++st_.requests;
-    deadline_ = now + o_.retry;
     want_to_ = to;
     h_.request(next_, static_cast<std::uint16_t>(n));
   }
 
+  // What waits behind the hole. Whoever starts again elsewhere can take it along.
+  template <class Out>
+  void each_waiting(Out&& out) const {
+    std::uint32_t left = waiting_;
+    for (std::uint64_t s = next_; left != 0; ++s) {
+      const Slot& x = slots_[s & (o_.window - 1)];
+      if (x.full != 0) {
+        out(s, Bytes{x.data.data(), x.size}, came_[s & (o_.window - 1)]);
+        --left;
+      }
+    }
+  }
   [[nodiscard]] std::uint64_t deadline() const noexcept { return deadline_; }
   [[nodiscard]] std::uint64_t next() const noexcept { return next_; }
   // One more than the highest number heard of, 0 = nothing heard yet.

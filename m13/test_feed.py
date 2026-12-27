@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 import signal
 import socket
 import subprocess
@@ -82,8 +83,8 @@ def test_asks_again_when_the_answer_was_only_a_part():
 
 
 def test_gives_up_only_what_it_has_asked_for():
-    out, n = feed([(0, 0, p(1, 1)), (1, 0, p(10, 10)), 101, 1_101, 2_101, 2_101, (2_150, 2, p(5, 9))], most=3)
-    assert out == [1, ("R", 101, 2, 3), ("R", 1_101, 2, 3), ("L", 2, 3), ("R", 2_101, 5, 3), 5, 6, 7, 8, 9, 10]
+    out, n = feed([(0, 0, p(1, 1)), (1, 0, p(10, 10)), 101, 1_101, 3_101, 3_101, (3_150, 2, p(5, 9))], most=3)
+    assert out == [1, ("R", 101, 2, 3), ("R", 1_101, 2, 3), ("L", 2, 3), ("R", 3_101, 5, 3), 5, 6, 7, 8, 9, 10]
     assert n["lost"] == 3 and n["holes"] == 1
 
 
@@ -175,8 +176,11 @@ GOOD = soup(HELLO, *ORDERS, b"SG" + b"%20d" % 4)
 
 def late(*answers: bytes | None, live=(2, 5), at_a_time=1 << 20, threads=1, **more):
     """itch-live asks for a picture as often as there are answers. The live packets come before the last answer. If an
-    answer is None the server says nothing at all. More: live_at= says before which answers the live packets come,
-    packets= are other live packets, after= come one by one at the end, quiet= is itch-live's patience."""
+    answer is None the server says nothing at all. More: at= says before which answer which packets come instead, then=
+    after which one, after= come one by one at the end, quiet= is itch-live's patience."""
+    first, last = live
+    ends = pack(S, last + 1, [], END)
+    at = more.get("at", {len(answers) - 1: [pack(S, first, DAY[first - 1 : last]), ends]})
     door = socket.create_server(("127.0.0.1", 0))
     door.settimeout(20)
     udp = [socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(3)]
@@ -198,10 +202,8 @@ def late(*answers: bytes | None, live=(2, 5), at_a_time=1 << 20, threads=1, **mo
             s, _ = door.accept()
             with s:
                 assert s.recv(100) == soup(b"L" + b" " * 26 + b"%20d" % 1)
-                if k in more.get("live_at", {len(answers) - 1}):
-                    first, last = live
-                    live_ones = [pack(S, first, DAY[first - 1 : last]), pack(S, last + 1, [], END)]
-                    for packet in more.get("packets", live_ones):
+                if k in at:
+                    for packet in at[k]:
                         line.sendto(packet, ("127.0.0.1", ports[0]))
                     # Give it the time to put them aside: they must not be used before the picture is there.
                     s.settimeout(0.05)
@@ -210,10 +212,14 @@ def late(*answers: bytes | None, live=(2, 5), at_a_time=1 << 20, threads=1, **mo
                     s.settimeout(20)
                 if answer is None:
                     s.settimeout(20)
-                    assert s.recv(1) == b""  # until the client has had enough
+                    while heard := s.recv(3):  # until the client has had enough
+                        assert heard == soup(b"R")
                     continue
-                for at in range(0, len(answer), at_a_time):
-                    s.sendall(answer[at : at + at_a_time])
+                for n in range(0, len(answer), at_a_time):
+                    s.sendall(answer[n : n + at_a_time])
+                time.sleep(0.05 if k in more.get("then", {}) else 0)
+                for packet in more.get("then", {}).get(k, []):
+                    line.sendto(packet, ("127.0.0.1", ports[0]))
         door.close()
         for packet in more.get("after", []):
             time.sleep(0.1)
@@ -279,18 +285,34 @@ def test_a_picture_of_another_session(threads):
 
 def test_a_picture_that_is_older_than_the_loss():
     # The picture ends before 2, messages 2 and 3 are not on the lines, and nobody repeats them. The same picture again
-    # would lead to the same hole.
+    # would lead to the same hole. Messages 4 and 5 come only once, before the loss, and must not be forgotten.
     old = soup(HELLO, b"S" + DAY[0], b"SG" + b"%20d" % 2)
-    code, got, err = late(old, old, GOOD, live=(4, 5), live_at={0, 2})
+    ends = pack(S, 6, [], END)
+    code, got, err = late(old, old, GOOD, at={0: [pack(S, 4, DAY[3:])], 2: [ends]})
     assert "messages 2 to 3 are lost" in err and "it is older than the loss" in err
     assert code == 0 and got == {"messages": "2", "end_live_orders": "3", "end_levels": "1"}
 
 
 def test_an_empty_message_does_not_start_a_book():
     # It has no time, so it cannot say which checksums are still to come. MoldUDP64 allows it, ITCH does not.
-    code, got, err = late(GOOD, packets=[pack(S, 4, [b"", DAY[3], DAY[4]]), pack(S, 7, [], END)])
+    code, got, err = late(GOOD, at={0: [pack(S, 4, [b"", DAY[3], DAY[4]]), pack(S, 7, [], END)]})
     assert code == 2 and got["end_live_orders"] == "3"
+    assert "1 messages are none that ITCH knows, the first is number 4" in err
     assert err.count("snap") == 21 and "snap\t10:30:00" in err  # the live messages are of ten o'clock
+
+
+def test_a_picture_that_does_not_fit_the_lines():
+    # The number is right and order 1 is missing. Then message 4 withdraws an order that is not there.
+    code, got, err = late(soup(HELLO, *ORDERS[1:], b"SG" + b"%20d" % 4))
+    assert code == 3 and "1 messages do not fit the book" in err
+
+
+def test_five_failures_have_to_be_in_a_row():
+    # Four, then a good picture, then a loss and four again. Messages 6 and 7 are lost, and the last picture has them.
+    no, newer = soup(b"JS"), soup(HELLO, *ORDERS[1:], b"S" + DAY[4], b"SG" + b"%20d" % 8)
+    lines = {4: [pack(S, 4, DAY[3:])], 9: [pack(S, 8, [add(8)]), pack(S, 9, [], END)]}
+    code, got, _ = late(*[no] * 4, GOOD, *[no] * 4, newer, at=lines, then={4: [pack(S, 8, [add(8)])]}, quiet=5)
+    assert code == 0 and got == {"messages": "3", "end_live_orders": "4", "end_levels": "1"}
 
 
 def test_a_server_that_says_nothing():
@@ -302,7 +324,7 @@ def test_a_server_that_says_nothing():
 def test_what_was_right_before_a_loss_stays():
     # Message 6 is of 10:40, so the checksum of 10:30 is made. Then 7 and 8 are lost, and the server is gone.
     first = pack(S, 4, [*DAY[3:], delete(2, 38_400)])
-    code, got, err = late(GOOD, packets=[first], after=[pack(S, 9, [add(9)])])
+    code, got, err = late(GOOD, at={0: [first]}, after=[pack(S, 9, [add(9)])])
     assert "messages 7 to 8 are lost" in err and "giving up" in err
     assert code == 3 and got == {"messages": "3"} and err.count("snap") == 1 and "snap\t10:30:00" in err
 
@@ -336,6 +358,38 @@ def test_the_queue_on_paper(tmp_path):
     most = {int(r[0]): (int(r[1]), int(r[2])) for r in rows[6:]}
     assert most[1_000] == (4, t + 400)  # a window is open at its far end: the one 1,000 ns later is not in it
     assert most[10_000] == (5, t + 1_000)
+
+
+def test_the_queue_after_the_close(tmp_path):
+    t = 16 * 3600 * 10**9
+    rows = burst(tmp_path, [t - 200, t - 100, t, t], "--costs", "150")
+    assert rows[0] == ["messages", "4", "2"] and rows[2][-1] == "50"
+
+
+@pytest.mark.parametrize("delay", [1, 700, 6_000])
+def test_messages_in_packets(tmp_path, delay):
+    rng = random.Random(delay)
+    t, times = 10 * 3600 * 10**9, []
+    for _ in range(3_000):
+        t += rng.choice([0, 0, 1, 20, 90, 400, 5_000])
+        times.append(t)
+    rows = burst(tmp_path, times, "--costs", "130", "--delay", str(delay))
+    packets, now = [], []
+    for t in times:  # each message has 12 bytes and 2 for its length, and a packet 20 for its header
+        full = 20 + 14 * (len(now) + 1) > 1_400
+        if now and (t > now[0] + delay or full):
+            packets.append((min(t, now[0] + delay), len(now)))
+            now = []
+        now.append(t)
+    packets.append((now[0] + delay, len(now)))
+    free, waits = 0, []
+    for t, n in packets:
+        for _ in range(n):
+            waits.append(max(0, free - t))
+            free = max(free, t) + 130
+    assert float(rows[1][3]) == pytest.approx(3_000 / len(packets), abs=5e-3)
+    assert float(rows[3][2]) == pytest.approx(sum(w > 0 for w in waits) / 3_000, abs=5e-5)
+    assert int(rows[3][-1]) == max(waits)
 
 
 def test_the_queue_against_a_plain_loop(tmp_path):
@@ -385,6 +439,7 @@ def test_a_slow_moment_loses_nothing(threads):
     p.send_signal(signal.SIGCONT)
     out, err = p.communicate(timeout=30)
     assert p.returncode == 0 and "are lost" not in err and "requests 0" in err
+    assert float(re.search(r"kernel to book.*max ([\d.]+)", err)[1]) > 45_000  # it counts from the kernel's stamp
     assert "messages\t5\n" in out
 
 

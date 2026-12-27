@@ -74,15 +74,16 @@ class Live {
   }
 
   // What the arbiter calls.
-  void message(std::uint64_t /*sequence*/, Bytes m, std::uint64_t came) {
+  void message(std::uint64_t sequence, Bytes m, std::uint64_t came) {
     if (wrong_ && !o_.pictures.empty()) {
-      return;  // the rest of what the old arbiter had. A picture will replace this book
+      keep(sequence, m, came);  // a picture will replace this book, and may end just before this message
+      return;
     }
     if (done_.empty() || done_.back() != came) {
       done_.push_back(came);
     }
     if (m.size() < 11) {  // too short to have a time, so it cannot start a book either
-      ++unreadable_;
+      unreadable(sequence);
       return;
     }
     if (!book_) {
@@ -91,10 +92,13 @@ class Live {
     if (itch::decode(m.data(), m.size(), *book_) == itch::DecodeStatus::ok) {
       ++messages_;
     } else {
-      ++unreadable_;
+      unreadable(sequence);
     }
   }
   void lost(std::uint64_t first, std::uint64_t n) {
+    if (!wrong_ && o_.pictures.empty()) {
+      right_ = book_->snapshots().size();  // the checksums after these are of a wrong book
+    }
     wrong_ = true;
     lost_to_ = first + n;
     std::fprintf(stderr, "itch-live: messages %llu to %llu are lost, the book is wrong from here on\n",
@@ -103,6 +107,11 @@ class Live {
   void request(std::uint64_t first, std::uint16_t n) { lines_.ask(arbiter_->session(), first, n); }
 
   void packet(const Packet& p) {
+    ++heard_[p.line];
+    if (p.line < 2 && heard_[p.line] == 10'000 && heard_[1 - p.line] == 0) {
+      std::fprintf(stderr, "itch-live: line %c is silent. Every packet that the other one loses is a hole now\n",
+                   p.line == 0 ? 'B' : 'A');
+    }
     if (picture_) {
       aside_.push_back({p.at, p.line, {p.data.begin(), p.data.begin() + p.size}});
       return;
@@ -143,8 +152,10 @@ class Live {
       // Everything up to the loss was right, so its checksums stay.
       if (book_) {
         checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());
+        count_misfits();
       }
       book_.reset();
+      arbiter_->each_waiting([this](std::uint64_t s, Bytes m, std::uint64_t came) { keep(s, m, came); });
       before_.add(arbiter_->stats());
       arbiter_.reset();
       ++again_;
@@ -163,7 +174,12 @@ class Live {
     }
     if (book_) {
       book_->finish();
-      checkpoints_.insert(checkpoints_.end(), book_->snapshots().begin(), book_->snapshots().end());
+      const auto& all = book_->snapshots();
+      const std::size_t good = wrong_ ? right_ : all.size();
+      checkpoints_.insert(checkpoints_.end(), all.begin(), all.begin() + static_cast<std::ptrdiff_t>(good));
+      if (!wrong_) {
+        count_misfits();
+      }
     }
     std::printf("messages\t%llu\n", static_cast<ull>(messages_));
     if (book_) {
@@ -200,7 +216,16 @@ class Live {
     if (again_ > 0) {
       std::fprintf(stderr, "  built the book again %llu times after a loss\n", static_cast<ull>(again_));
     }
-    if (wrong_ || given_up_) {
+    if (unreadable_ > 0) {
+      std::fprintf(stderr, "  %llu messages are none that ITCH knows, the first is number %llu\n",
+                   static_cast<ull>(unreadable_), static_cast<ull>(first_unreadable_));
+    }
+    if (misfits_ > 0) {
+      std::fprintf(stderr,
+                   "  %llu messages do not fit the book, like the end of an order that never came. The book is wrong\n",
+                   static_cast<ull>(misfits_));
+    }
+    if (wrong_ || given_up_ || misfits_ > 0) {
       return 3;
     }
     return unreadable_ == 0 && finished() ? 0 : 2;
@@ -213,11 +238,28 @@ class Live {
     std::fprintf(stderr, "itch-live: %s, giving up\n", why);
   }
 
+  void unreadable(std::uint64_t sequence) { first_unreadable_ = unreadable_++ == 0 ? sequence : first_unreadable_; }
+  // On a right day every message fits: nothing is executed, withdrawn or replaced that is not there. NASDAQ's days have
+  // none of these. If a picture and the lines do not belong together, there are many at once.
+  void count_misfits() {
+    const book::BookStats& s = book_->book().stats();
+    misfits_ += s.orphans() + s.duplicate_add + s.duplicate_replace + s.bad_side + s.over_execute + s.over_cancel +
+                s.locate_mismatch;
+  }
+
   struct Aside {
     std::uint64_t at;
     std::uint32_t line;
     std::vector<std::uint8_t> data;
   };
+
+  // One message that has come already, as a packet of its own.
+  void keep(std::uint64_t sequence, Bytes m, std::uint64_t came) {
+    Writer w(arbiter_->session(), sequence);
+    w.add(m);
+    const Bytes p = w.finish();
+    aside_.push_back({came, 0, {p.begin(), p.end()}});
+  }
 
   // ---- a picture of the day ----------------------------------------------------------------
   void fetch() {
@@ -320,6 +362,10 @@ class Live {
   std::vector<std::uint64_t> done_;  // when the packets came whose messages are in the book now
   std::uint64_t messages_ = 0;
   std::uint64_t unreadable_ = 0;
+  std::uint64_t first_unreadable_ = 0;
+  std::uint64_t misfits_ = 0;
+  std::uint64_t heard_[3]{};  // packets by line
+  std::size_t right_ = 0;     // checksums before the first loss, if there are no pictures
   std::uint64_t asked_at_ = 0;
   std::uint64_t again_at_ = 0;  // when to ask for a picture again, 0 = none has failed
   std::uint64_t again_ = 0;

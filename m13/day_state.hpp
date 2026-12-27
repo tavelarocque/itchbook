@@ -48,6 +48,13 @@ class DayState {
         out(Bytes{stocks_[l].short_sale});
       }
     }
+    for (const std::uint16_t l : seen_) {
+      for (const auto& halt : stocks_[l].halts) {
+        if (halt[0] != 0) {
+          out(Bytes{halt});
+        }
+      }
+    }
     std::vector<std::uint32_t> order;
     order.reserve(live_);
     for (std::uint32_t k = 0; k < orders_.size(); ++k) {
@@ -88,6 +95,11 @@ class DayState {
   }
   void on(const itch::StockTradingAction& m) { keep(stocks_[m.stock_locate()].action, m.data()); }
   void on(const itch::RegShoRestriction& m) { keep(stocks_[m.stock_locate()].short_sale, m.data()); }
+  // A halt of one of NASDAQ's three markets. Each has a state of its own.
+  void on(const itch::OperationalHalt& m) {
+    const char market = m.market_code();
+    keep(stocks_[m.stock_locate()].halts[market == 'Q' ? 0 : market == 'B' ? 1 : 2], m.data());
+  }
   void on(const itch::AddOrder& m) { add(m, {}); }
   void on(const itch::AddOrderMpid& m) {
     std::array<std::uint8_t, 4> owner{};
@@ -123,6 +135,7 @@ class DayState {
     std::array<std::uint8_t, 39> directory{};
     std::array<std::uint8_t, 25> action{};
     std::array<std::uint8_t, 20> short_sale{};
+    std::array<std::array<std::uint8_t, 21>, 3> halts{};
   };
   struct Order {
     std::uint64_t ref = 0;

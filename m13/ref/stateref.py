@@ -44,6 +44,7 @@ class Picture:
         self.stocks: dict[bytes, bytes] = {}
         self.actions: dict[bytes, bytes] = {}
         self.short: dict[bytes, bytes] = {}
+        self.halts: dict[bytes, dict[bytes, bytes]] = {}  # by stock, then by market
         self.orders: dict[bytes, bytes] = {}  # by order number: the add message as it would be sent now
 
     def on(self, m: bytes) -> None:
@@ -52,6 +53,8 @@ class Picture:
             self.events.append(m)
         elif kind in b"RHY":
             {b"R": self.stocks, b"H": self.actions, b"Y": self.short}[kind][who] = m
+        elif kind == b"h":
+            self.halts.setdefault(who, {})[m[19:20]] = m
         elif kind in b"AF":
             self.orders.setdefault(m[11:19], m)
         elif kind in b"ECXD" and m[11:19] in self.orders:
@@ -70,7 +73,10 @@ class Picture:
 
     def out(self) -> list[bytes]:
         by_stock = [d[s] for d in (self.stocks, self.actions, self.short) for s in self.stocks if s in d]
-        return self.events + by_stock + list(self.orders.values())
+        halts = [
+            self.halts[s][k] for s in self.stocks if s in self.halts for k in (b"Q", b"B", b"X") if k in self.halts[s]
+        ]
+        return self.events + by_stock + halts + list(self.orders.values())
 
 
 def number(n: int) -> bytes:
@@ -182,12 +188,13 @@ def main() -> int:
         for k in range(a.days):
             file.write_bytes(synth.stream(20_000, seed=1400 + k))
             day = list(messages(file))
-            # The made-up days have no tracking numbers and no short sale rules.
+            # The made-up days have no tracking numbers, no short sale rules and no halts of a single market.
             day = [m[:3] + rng.randbytes(2) + m[5:] for m in day]
             for m in [m for m in day if m[:1] == b"R"]:
-                for what in rng.sample(b"012", 2):
-                    rule = b"Y" + m[1:19] + bytes([what])
-                    day.insert(rng.randrange(len(day) // 4, len(day)), rule)
+                more = [b"Y" + m[1:19] + bytes([what]) for what in rng.sample(b"012", 2)]
+                more += [b"h" + m[1:19] + rng.choice([b"Q", b"B", b"X"]) + what for what in (b"H", b"T", b"H")]
+                for x in more:
+                    day.insert(rng.randrange(len(day) // 4, len(day)), x)
             # A stock may be told again during the day, and then the last word counts.
             for m in [m for m in day if m[:1] == b"R"][::2]:
                 day.insert(rng.randrange(len(day) // 4, len(day)), m[:19] + b"N" + m[20:])

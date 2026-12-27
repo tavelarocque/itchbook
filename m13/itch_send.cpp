@@ -201,8 +201,10 @@ class Server {
     if (o_.both > 0 && chance(o_.both)) {
       ++lost_both_;
     } else {
-      put(p, a_, 0);
-      put(p, b_, 1);
+      const bool a = put(p, a_, 0);
+      const bool b = put(p, b_, 1);
+      lost_both_ += !a && !b ? 1U : 0U;
+      lost_one_ += a != b ? 1U : 0U;
     }
     packet_.begin(session_, next_);
     last_sent_ = now_ns();
@@ -212,15 +214,14 @@ class Server {
     }
   }
   bool chance(double p) { return std::uniform_real_distribution<>(0, 1)(random_) < p; }
-  // One line of a network that may be bad.
-  void put(Bytes p, const sockaddr_in& to, std::size_t line) {
+  // One line of a network that may be bad. Returns false if the packet is lost.
+  bool put(Bytes p, const sockaddr_in& to, std::size_t line) {
     if (o_.loss > 0 && chance(o_.loss)) {
-      ++lost_one_;
-      return;
+      return false;
     }
     if (o_.swap > 0 && late_[line].empty() && chance(o_.swap)) {
       late_[line].assign(p.begin(), p.end());
-      return;
+      return true;
     }
     out_.send(p, to);
     if (o_.twice > 0 && chance(o_.twice)) {
@@ -230,6 +231,7 @@ class Server {
       out_.send(late_[line], to);
       late_[line].clear();
     }
+    return true;
   }
   void say(std::uint16_t what) {  // a heartbeat or the end of the session
     std::uint8_t h[kHeader];
