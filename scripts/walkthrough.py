@@ -31,7 +31,17 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Image, KeepTogether, Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    CondPageBreak,
+    Image,
+    KeepTogether,
+    Paragraph,
+    Preformatted,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 FONT_DIRS = [Path("/usr/share/fonts/truetype/dejavu"), Path("/Library/Fonts"), Path.home() / "Library/Fonts"]
@@ -76,6 +86,8 @@ S = {
     "caption": ParagraphStyle("caption", fontName="Serif-Italic", fontSize=9, leading=12, textColor=MUTED,
                               alignment=TA_JUSTIFY, spaceAfter=12),
 }
+for name in ("body", "bullet", "number"):  # no single line of a paragraph alone on a page
+    S[name].allowWidows = S[name].allowOrphans = 0
 
 
 def figure(path: str, caption: str):
@@ -146,6 +158,8 @@ def render(src: Path) -> Path:
 
     def flush():
         if para:
+            if len(para) == 1 and len(para[0]) < 100:  # "The predictions." stays with its table
+                story.append(CondPageBreak(1.4 * inch))
             story.append(Paragraph(inline(" ".join(para)), S["body"]))
             para.clear()
 
