@@ -320,6 +320,38 @@ def test_a_picture_that_is_older_than_the_loss():
     assert code == 0 and got == {"messages": "2", "end_live_orders": "3", "end_levels": "1"}
 
 
+def test_what_waits_behind_a_second_hole_is_not_forgotten():
+    # Messages 2 and 3 are missing, and 5 too. When 2 and 3 are given up, 4 is handed on and 6 still waits for 5. The
+    # next picture ends with 5, and 6 comes only once, before the loss.
+    old = soup(HELLO, b"S" + DAY[0], b"SG" + b"%20d" % 2)
+    newer = soup(HELLO, *ORDERS[1:], b"S" + DAY[4], b"SG" + b"%20d" % 6)
+    lines = {0: [pack(S, 4, DAY[3:4]), pack(S, 6, [add(6)])], 1: [pack(S, 7, [], END)]}
+    code, got, err = late(old, newer, at=lines)
+    assert "messages 2 to 3 are lost" in err
+    assert code == 0 and got == {"messages": "1", "end_live_orders": "4", "end_levels": "1"}
+
+
+def test_the_picture_after_the_end_of_the_day():
+    # Whoever comes a moment after the last message still gets a picture.
+    ports = random.sample(range(20_000, 60_000), 4)
+    where = zip(("--a", "--b", "--repeats", "--pictures"), ports, strict=True)
+    q = start([BUILD / "itch-picture", *(x for k, n in where for x in (k, f"127.0.0.1:{n}"))], stderr=subprocess.PIPE)
+    q.stderr.readline()  # it listens
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as line:
+        for x in (pack(S, 1, DAY), pack(S, 6, [], END)):
+            line.sendto(x, ("127.0.0.1", ports[0]))
+    time.sleep(0.3)
+    with socket.create_connection(("127.0.0.1", ports[3]), timeout=10) as c:
+        c.sendall(soup(b"L" + b" " * 26 + b"%20d" % 1))
+        got = b""
+        while part := c.recv(4096):
+            got += part
+            if b"SG" in got:
+                break
+    assert b"SG" + b"%20d" % 6 in got
+    assert q.wait(timeout=10) == 0
+
+
 def test_an_empty_message_does_not_start_a_book():
     # It has no time, so it cannot say which checksums are still to come. MoldUDP64 allows it, ITCH does not.
     code, got, err = late(GOOD, at={0: [pack(S, 4, [b"", DAY[3], DAY[4]]), pack(S, 7, [], END)]})
@@ -402,7 +434,7 @@ def test_the_queue_after_the_close(tmp_path):
     assert rows[0] == ["messages", "4", "2"] and rows[2][-1] == "50"
 
 
-@pytest.mark.parametrize("delay", [1, 700, 6_000])
+@pytest.mark.parametrize("delay", [1, 700, 6_000, 1_000_000])  # with the last one packets get full
 def test_messages_in_packets(tmp_path, delay):
     rng = random.Random(delay)
     t, times = 10 * 3600 * 10**9, []

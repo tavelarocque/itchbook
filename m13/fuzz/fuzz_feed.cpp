@@ -162,6 +162,7 @@ void server(Input in) {
     where = what;
   }
   must(::write(ends[1], login, sizeof login) == static_cast<ssize_t>(sizeof login));
+  ::shutdown(ends[1], SHUT_WR);  // the server waits until its client has hung up
   static const DayState day;
   const bool served = PictureServer(ends[0], kOurs).serve(day, 7);
   ::close(ends[0]);

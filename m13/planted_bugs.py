@@ -94,7 +94,7 @@ BUGS = [
     ("soup.hpp", "a number of twenty digits runs over", "if (v > (UINT64_MAX - (c - '0')) / 10) {", "if (false) {"),
     ("soup.hpp", "it waits for ever for a silent server", "now_ns() - heard_ > patience_ ?", "false ?"),
     ("soup.hpp", "the first live message may be number 0", "if (!n || *n == 0) {", "if (!n) {"),
-    ("soup.hpp", "a cut picture is a picture", 'fail("the connection ended too early");', "state_ = State::complete;"),
+    ("soup.hpp", "a cut picture is a picture", 'return reader_.fail("the connection ended too early");', "return State::complete;"),
     ("udp.hpp", "the stamp of the kernel is not used", "    if (at == 0) {\n      at = now_ns();", "    if (at != 1) {\n      at = now_ns();"),
     ("itch_send.cpp", "a message is neither in the picture nor after it", "door_->look(state_, next_, session_)", "door_->look(state_, next_ + 1, session_)"),
     ("itch_send.cpp", "the picture is a message behind", "    if (door_) {\n      state_.on(m);\n    }\n    ++next_;", "    static Bytes last;\n    static std::array<std::uint8_t, 64> copy;\n    if (door_ && !last.empty()) {\n      state_.on(last);\n    }\n    std::memcpy(copy.data(), m.data(), m.size());\n    last = Bytes{copy.data(), m.size()};\n    ++next_;"),
