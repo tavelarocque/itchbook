@@ -26,7 +26,7 @@ The heart of it is a small class, `m13/arbiter.hpp`. It gets packets from both l
 - **A message we have had** is dropped. Half of all messages are of this kind, because of the second line.
 - **A message that comes too early** means that something is missing. It is kept in a ring of 1,048,576 places, at the place that its number gives. Nothing is handed on past the hole, because a book is only right if every message is applied in order.
 
-When there is a hole the arbiter first waits a moment, because the other line is probably about to fill it. Then it asks for a repeat, and asks again if nothing new comes for five milliseconds. After five times without any answer it gives up on the messages that it asked for, says which ones are lost and goes on. From that moment the book is wrong, and the program says so in its last line and in its exit code. A book that is wrong and does not know it is worse than no book.
+When there is a hole the arbiter first waits a moment, because the other line is probably about to fill it. Then it asks for a repeat. If nothing comes it asks again after 5 milliseconds, then after 10, 20 and 40, and after another 80 it gives up on the messages that it asked for, says which ones are lost and goes on. At first the patience did not grow and ended after 25 milliseconds. That was enough on a quiet machine. With two feeds at once a request needed 14 milliseconds to reach the server, all five answers came, and the first of them was 6 milliseconds too late. Delay grows with load, so a fixed limit fails just when much is going on. After a loss the book is wrong, and the program says so on its error output and in its exit code, and prints no more checksums. A book that is wrong and does not know it is worse than no book.
 
 **One request, one packet.** A request may name a thousand messages, but MoldUDP64 answers it with a single packet that holds as many as fit, some 36. So when an answer has come and the hole is not closed, the next request goes out at once, without another wait. A large hole is filled one packet at a time, and that is slow on purpose. My first version had this wrong twice. It asked for everything that was missing, and `itch-send` answered with as many packets as that took. The first whole day never ended: the receiver had fallen behind once, the answer came in more than a thousand packets at once, part of it was lost because a socket was full, and it asked again while the rest was still on its way. After five minutes the sender did nothing but repeat. That is an old trap: whoever asks because he is overloaded gets more load. I then let a request name fewer messages, which cured the day, but the sender still did not do what the document of MoldUDP64 says. An outside review found that. With a server that follows the document, a receiver that had stood still for three seconds needed three minutes to get level again, because it waited its five milliseconds after every single packet.
 
@@ -54,14 +54,29 @@ Making the copy still takes some milliseconds, and more late in the day. So ther
 
 **After a loss for good** the receiver throws its book away and asks for a picture, instead of going on with a book that is wrong. The checksums from before the loss were right and stay. In the time between, there is no book. That is on purpose, because somebody who trades on it has to know.
 
-**Which pictures are refused.** A picture is as good as its number. If it belongs to another session, or its number is ahead of what the lines have sent for a whole second, then every live message would be dropped as old, and the book would look fine for ever. If it is older than the loss, it leads straight to the same hole again. In these cases, and if the server refuses, says nothing for two seconds or hangs up, the receiver asks again after 50 milliseconds, then after 100 and so on. After five times in a row it gives up and says so.
+What had come already behind the hole is kept, because the next picture may end just before it.
+
+**Which pictures are refused.** A picture is as good as its number. If it belongs to another session, or its number is ahead of what the lines have sent for a whole second, then every live message would be dropped as old, and the book would look fine for ever. If it is older than the loss, it leads straight to the same hole again. In these cases, and if the server refuses, says nothing for two seconds or hangs up, the receiver asks again after 50 milliseconds, then after 100 and so on. After five times in a row it gives up, says so, and still reports the checksums from before.
+
+**The last guard is the book itself.** On a right day every message fits: nothing is executed, withdrawn or replaced that is not there. The book counts such misfits, and NASDAQ's days have none. If a picture and the lines do not belong together in a way that no rule above has thought of, there are many at once. One of them is enough for exit code 3.
 
 ## How it is checked
 
 1. **The arbiter twice.** `m13/ref/moldref.py` has a second one, written with dictionaries and sets. It runs in closed loop with a made-up sender, a network that loses, repeats, delays and damages packets, and a repeat server that is sometimes late or deaf. The fast one then gets the same packets at the same times and has to write the same log, line for line. What the log says is also compared with what was sent.
 2. **The whole way.** A real day goes through `itch-send`, real sockets and `itch-live`, with a bad network in between. The checksums of the whole market have to equal those of `itch-book`, which reads the file and was compared with an independent Python book in M2.
 3. **The picture twice.** `m13/ref/stateref.py` works it out a second time from Python's dictionaries, which remember the order in which things were put in, and the two have to be the same byte for byte. Then it logs in over TCP while the feed is running, and the picture has to be the one that belongs to its number. After that a receiver starts late with it, and another one loses messages for good and starts again. No checksum may differ from the file's.
-4. **Planted bugs**, as always.
+4. **Planted bugs**, as always. The checks with real sockets run one at a time here, and a failure has to happen twice. Before a run counts, the program without a bug has to pass all checks three times. This is here because the first count was partly worthless: several checks ran side by side, and on a busy machine some of them fail without any bug.
+5. **An outside review** by another language model, which read the first version with the task to break it.
+
+## Where this differs from NASDAQ's documents
+
+The packets, the login, the end of the picture and all message lengths are those of the documents ([MoldUDP64](https://m.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/moldudp64.pdf), SoupBinTCP 3.00, GLIMPSE 5.0). These things are not:
+
+- **The login has no name and no password.** `itch-live` sends blanks, and there is no option for them.
+- **The session is that of the first packet**, or of the picture. MoldUDP64 lets a receiver expect a certain session and stop if another one comes. Here packets of other sessions are dropped, and the program ends if nothing else comes for ten seconds.
+- **The number at the end of the picture** is the first live message to use. GLIMPSE's document says so in the description of the message, and in its overview it speaks of the most recent order number instead. If it were the last message *in* the picture, a partial execution would count twice. This has to be asked before anybody connects to the real service, like the order of the orders.
+- **All system events of the day** come first in the picture, then stocks, trading states, short sale rules, halts of single markets and orders. GLIMPSE does not say where some of these stand.
+- **A message may have 62 bytes.** MoldUDP64 allows any length. The longest message of ITCH 5.0 has 50.
 
 ## How fast does it have to be?
 
@@ -134,7 +149,7 @@ The first version had only the sender's own pictures, and `fork()` stopped the f
 
 What is left is that half a second without a book is long, and nearly all of it goes into a million orders of stocks where nothing was lost.
 
-**How fast does it have to be?** Three of my four statements were wrong.
+**How fast does it have to be?** Three of my four statements were wrong for messages that come alone, each at its stamp.
 
 | 30 January 2020, regular hours | 92 ns | 200 ns | 315 ns | 400 ns | 500 ns | 700 ns | 1,000 ns |
 |---|---|---|---|---|---|---|---|
@@ -151,10 +166,27 @@ The other seven days look the same (`m13/results/`).
 - **3. The 99.9th percentile above 10 and 100 microseconds:** wrong. It is 1.4 to 2.1 and 4.7 to 7.6. It grows by the factor of 3.4 between the two costs, or a little more, and not by much more.
 - **4. The longest wait above a millisecond at 92:** wrong. It is 0.02 to 0.07 milliseconds.
 
-I had thought of a feed as a crowd that all arrives at once. The stamps say something else. About 1% of the messages have the very stamp of the one before. For all others there is hardly ever less than 170 nanoseconds between two of them, and in the busiest millisecond of a day some 2,000 messages come, one every 500 nanoseconds. The exchange's own machine writes one message after the other, and it is the bottleneck. Whoever is faster than it finds almost no queue.
+I had thought of a feed as a crowd that all arrives at once. The stamps say something else. About 1% of the messages have the very stamp of the one before. For all others there is hardly ever less than 170 nanoseconds between two of them, and in the busiest millisecond of a day some 2,000 messages come, one every 500 nanoseconds. So if every message came alone and at its stamp, a book faster than 170 nanoseconds would hardly ever have a queue.
 
-So the speed of M3 has a point of return. From 315 to 92 nanoseconds the wait at the 99th percentile falls from a third of a microsecond to a tenth. Below 92 the number of messages that wait does not fall any more, because the only ones left are those with the same stamp. Above some 500 nanoseconds it turns into a cliff: at 1,000 one message in a hundred waits for more than a tenth of a millisecond, and the longest wait is 9 to 32 milliseconds, although the book is busy for only 1 to 2% of the day. The lesson is that the average load says nothing here. What counts is the rate in the worst few milliseconds, and a book has to be faster than that.
+From that I first concluded that being faster than this buys nothing, and that was wrong. An outside review took it apart, and it is right on every point.
 
-**What this leaves out.** Every message costs the same here. In life a few cost ten times as much, because the memory they need is far away (M3: 54 nanoseconds in the median, 517 at the 99th percentile). The stamps are the exchange's. Messages travel in packets, and all messages of a packet arrive together, so the real queue behind a socket is made of packets and not of single messages. The file does not say where the packets were cut.
+**Much of the table is only multiplication.** On 30 January 804 messages carry stamps within one microsecond. The longest wait at 92 nanoseconds is 803 times 92, at 200 it is 803 times 200, and so on up to 400. The factor of 3.4 between two rows is the factor that I put in.
 
-**What is still missing for a real feed.** The session on the socket is not checked against anything but itself. After a loss for good the whole market is built again, although the message that is missing belonged to a single stock. One could go on with all others, but nobody knows which stock it was. The client of the picture sends no heartbeats, which a server may ask for if the picture takes longer than some seconds. And everything here ran on one machine, so nothing is known about a real network card.
+**Messages do not come alone.** They travel in packets, and all messages of a packet are there at the same moment. A second version of the experiment does that: the sender collects messages, and a packet leaves when the next one does not fit, or some microseconds after its first. How long NASDAQ really collects is in no public document, so three guesses stand side by side (30 January 2020, `itch-burst --delay`):
+
+| The sender collects for | Messages in a packet | Messages that wait, at 92 ns | p99 of the wait at 20 ns | at 92 ns | at 315 ns | at 1,000 ns |
+|---|---|---|---|---|---|---|
+| nothing, the table above | 1.0 | 1.1% | 20 ns | 92 ns | 0.3 us | 0.65 ms |
+| 5 us | 1.4 | 28.7% | 140 ns | 0.7 us | 2.5 us | 0.66 ms |
+| 20 us | 2.0 | 49.8% | 460 ns | 2.1 us | 7.2 us | 0.66 ms |
+| 50 us | 2.9 | 65.7% | 700 ns | 3.2 us | 11.0 us | 0.66 ms |
+
+Now between a quarter and two thirds of all messages wait, as I had expected at first, and for another reason. And every nanosecond counts, also far below 92: the last message of a packet waits for all others in it. The other days look the same. At 5 microseconds 23 to 31% wait, at 50 it is 59 to 67%.
+
+**Waiting is not what one pays for.** If two firms react to the same message, the faster one gets the trade, also when neither of them had a queue. A book that needs 223 nanoseconds less is earlier by 223 nanoseconds every time. The queue is what comes on top.
+
+**What stands** is the cliff. A book that needs a microsecond for each message is busy for only 1 to 2% of the day, and still one message in a hundred waits for a tenth of a millisecond or more, on some days for more than a millisecond, whatever the packets look like. The average load says nothing. What counts is the rate in the worst few milliseconds, and a book has to be faster than that.
+
+**What this leaves out.** Every message costs the same here. In life a few cost ten times as much, because the memory they need is far away (M3: 54 nanoseconds in the median, 517 at the 99th percentile), and 92 was measured on a book that never rests. One that is idle for most of the day finds less of its memory close by. NASDAQ also sells this feed in two versions, and the one for the fastest customers is not smoothed, so its bursts are sharper.
+
+**What is still missing for a real feed.** After a loss for good the whole market is built again, although the message that is missing belonged to a single stock. One could go on with all others, but nobody knows which stock it was. And everything here ran on one machine, so nothing is known about a real network card.

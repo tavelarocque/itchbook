@@ -51,7 +51,7 @@ def play(build: Path, file, live=(), send=(), group=False, late=False, pictures=
         p.stderr.readline()
     if late:
         s = sender()
-        time.sleep(0.5 if pictures else 0.1)
+        time.sleep(1.2 if pictures else 0.3)
     receiver = subprocess.Popen([build / "itch-live", *where, *door, *map(str, live)], **pipes)
     said = receiver.stderr.readline()  # it says when it listens
     if not late:
@@ -115,15 +115,16 @@ def main() -> int:
         ok = code == 0 and got == want and packets[1] >= 2 * packets[0]
         wrong += not ok
         print("out of order:", f"{packets[0]} packets a line, {packets[1]} came", "MATCH" if ok else "DIFFERENT")
-        # The receiver starts a tenth of a second late, and gets the start of the day as one long repeat.
-        code, got, said = play(a.build, file, [], ["--rate", 200_000], late=True)
+        # The receiver starts 0.3 seconds late, and gets the start of the day as one long repeat.
+        code, got, said = play(a.build, file, [], ["--rate", 100_000], late=True)
         repeats = int(re.search(r"by a repeat (\d+)", said)[1])
         ok = code == 0 and got == want and repeats > 5_000
         wrong += not ok
         print("a late start:", f"{repeats} messages by repeats", "MATCH" if ok else f"DIFFERENT, exit {code}")
-        # The same with a picture of the day. The sender keeps too little to repeat the start.
+        # The same with a picture of the day. The sender keeps 0.8 seconds, too little to repeat the start.
+        # With 0.2 seconds a machine with two processors and four busy programs lost messages for good.
         for live, who in (([], "itch-send"), (["--threads", 2], "itch-send"), ([], "itch-picture")):
-            send = ["--rate", 20_000, "--keep", 4096, *bad]
+            send = ["--rate", 20_000, "--keep", 1 << 14, *bad]
             code, got, said = play(a.build, file, live, send, group=who == "itch-picture", late=True, pictures=who)
             applied, snaps = int(got[0].split("\t")[1]), [x for x in got if x.startswith("snap")]
             ok = (
