@@ -44,7 +44,7 @@ struct ArbiterOptions {
 
 struct ArbiterStats {
   std::uint64_t packets = 0;
-  std::uint64_t malformed = 0;      // too short, or blocks that do not fill the packet
+  std::uint64_t malformed = 0;      // too short, blocks that do not fill the packet, or an absurd number
   std::uint64_t other_session = 0;  // packets of a session we do not follow
   std::uint64_t delivered = 0;
   std::uint64_t repeated = 0;  // messages that had come before, mostly the slower line
@@ -77,6 +77,9 @@ template <class Handler>
 class Arbiter {
  public:
   static constexpr std::uint64_t kNever = UINT64_MAX;
+  // No day has so many messages. A single packet with such a number would otherwise make us give up everything up to
+  // it.
+  static constexpr std::uint64_t kFar = std::uint64_t{1} << 32U;
 
   Arbiter(Handler& h, ArbiterOptions o) : h_(h), o_(o), slots_(o.window), came_(o.window), next_(o.first) {}
 
@@ -102,6 +105,10 @@ class Arbiter {
     }
     if (next_ == 0) {
       next_ = x.sequence;
+    }
+    if (x.sequence > next_ && x.sequence - next_ > kFar) {
+      ++st_.malformed;
+      return;
     }
     seen_ = std::max(seen_, x.sequence + n);
     if (x.count == kEnd) {

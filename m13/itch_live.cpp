@@ -35,6 +35,7 @@
 #include "itchbook/io/spsc_ring.hpp"
 #include "itchbook/itch/dispatch.hpp"
 #include "itchbook/itch/endian.hpp"
+#include "lines.hpp"
 #include "soup.hpp"
 #include "udp.hpp"
 
@@ -53,52 +54,6 @@ struct Options {
   double quiet = 10;
   std::uint64_t every_min = 30;
   ArbiterOptions arbiter;
-};
-
-struct Packet {
-  std::uint64_t at = 0;  // when the kernel got it
-  std::uint32_t line = 0;
-  std::uint32_t size = 0;
-  std::array<std::uint8_t, 2048> data;
-};
-
-// The three sockets, and the next packet from any of them.
-class Lines {
- public:
-  explicit Lines(const Options& o)
-      : a_at_(address(o.a)), b_at_(address(o.b)), server_(address(o.repeats)), a_(&a_at_), b_(&b_at_), r_(nullptr) {}
-  bool next(Packet& p) {
-    const Udp* const all[3] = {&a_, &b_, &r_};
-    for (unsigned k = 0; k < 3; ++k) {
-      turn_ = turn_ == 2 ? 0 : turn_ + 1;
-      if (const std::size_t n = all[turn_]->receive(p.data, p.at); n != 0) {
-        p.line = turn_;
-        p.size = static_cast<std::uint32_t>(n);
-        return true;
-      }
-    }
-    return false;
-  }
-  // Sleep until something comes, but not for longer than `ms`.
-  void wait(int ms) const {
-    pollfd f[3] = {{a_.fd(), POLLIN, 0}, {b_.fd(), POLLIN, 0}, {r_.fd(), POLLIN, 0}};
-    ::poll(f, 3, ms);
-  }
-  void ask(const Session& s, std::uint64_t first, std::uint16_t n) const {
-    std::uint8_t h[kHeader];
-    write_header(h, {s, first, n});
-    r_.send(h, server_);
-  }
-  [[nodiscard]] int buffer() const { return a_.receive_buffer(); }
-
- private:
-  sockaddr_in a_at_;
-  sockaddr_in b_at_;
-  sockaddr_in server_;
-  Udp a_;
-  Udp b_;
-  Udp r_;
-  unsigned turn_ = 2;
 };
 
 // The receiver behind the sockets. It is always in one of two states. Live, it has an arbiter, and what the arbiter
@@ -148,6 +103,12 @@ class Live {
       return;
     }
     arbiter_->packet(p.line, {p.data.data(), p.size}, p.at);
+    if (!done_.empty()) {  // it brought something new
+      const std::uint64_t now = now_ns();
+      waited_.record(p.asked > p.at ? p.asked - p.at : 0);
+      fetched_.record(p.got - std::max(p.asked, std::min(p.at, p.got)));
+      worked_.record(now - p.got);
+    }
     applied();
   }
   void tick() {
@@ -207,6 +168,14 @@ class Live {
                  static_cast<ull>(s.malformed));
     std::fprintf(stderr, "  kernel to book, us a packet: p50 %.1f  p90 %.1f  p99 %.1f  p99.9 %.1f  max %.1f\n", us(0.5),
                  us(0.9), us(0.99), us(0.999), static_cast<double>(latency_.max()) / 1e3);
+    const auto part = [](const char* what, const bench::Histogram& h) {
+      const auto q = [&](double x) { return static_cast<double>(h.quantile(x)) / 1e3; };
+      std::fprintf(stderr, "    %-42s p50 %.2f  p90 %.2f  p99 %.2f  p99.9 %.2f\n", what, q(0.5), q(0.9), q(0.99),
+                   q(0.999));
+    };
+    part("of that, before we asked for it", waited_);
+    part("the call that fetches it", fetched_);
+    part(o_.threads == 1 ? "arbiter and book" : "the ring, arbiter and book", worked_);
     if (again_ > 0) {
       std::fprintf(stderr, "  built the book again %llu times after a loss\n", static_cast<ull>(again_));
     }
@@ -234,7 +203,7 @@ class Live {
       case PictureClient::State::coming: return;
       case PictureClient::State::failed:
         if (again_at_ == 0) {
-          std::fprintf(stderr, "itch-live: no picture: %s\n", picture_->why().c_str());
+          std::fprintf(stderr, "itch-live: no picture: %s\n", picture_->picture().why().c_str());
           if (++failures_ == 5) {
             throw std::runtime_error("five times without a picture, giving up");
           }
@@ -247,11 +216,11 @@ class Live {
     }
     failures_ = 0;
     image_ = std::move(picture_);
-    const std::size_t image_bytes = image_->bytes();
+    const std::size_t image_bytes = image_->picture().bytes();
     wrong_ = false;
     const std::uint64_t came = now_ns();
     ArbiterOptions a = o_.arbiter;
-    a.first = image_->next();
+    a.first = image_->picture().next();
     arbiter_.emplace(*this, a);
     const std::size_t waiting = aside_.size();
     for (const Aside& p : aside_) {
@@ -271,7 +240,7 @@ class Live {
   void build(std::uint64_t first_time) {
     book_ = std::make_unique<Book>(checkpoints(first_time));
     if (image_) {
-      image_->each([&](Bytes m) {
+      image_->picture().each([&](Bytes m) {
         if (itch::decode(m.data(), m.size(), *book_) != itch::DecodeStatus::ok) {
           ++unreadable_;
         }
@@ -312,6 +281,9 @@ class Live {
   std::vector<book::Snapshot> checkpoints_;
   ArbiterStats before_;
   bench::Histogram latency_;
+  bench::Histogram waited_;
+  bench::Histogram fetched_;
+  bench::Histogram worked_;
   std::vector<std::uint64_t> done_;  // when the packets came whose messages are in the book now
   std::uint64_t messages_ = 0;
   std::uint64_t unreadable_ = 0;
@@ -322,34 +294,9 @@ class Live {
   bool wrong_ = false;  // messages are missing in the book
 };
 
-// Has nothing come for too long? And spin a while before going to sleep.
-class Patience {
- public:
-  explicit Patience(double seconds) : limit_(static_cast<std::uint64_t>(seconds * 1e9)) {}
-  void busy() { idle_ = 0; }
-  // Returns false when it is time to give up.
-  bool idle(const Lines& lines, bool may_sleep) {
-    if (++idle_ < 20'000) {
-      return true;
-    }
-    if (idle_ == 20'000) {
-      since_ = now_ns();
-    }
-    if (may_sleep) {
-      lines.wait(1);
-    }
-    return now_ns() - since_ < limit_;
-  }
-
- private:
-  std::uint64_t limit_;
-  std::uint64_t idle_ = 0;
-  std::uint64_t since_ = 0;
-};
-
 int one_thread(const Options& o) {
   hurry();
-  Lines lines(o);
+  Lines lines(o.a, o.b, o.repeats);
   auto live = std::make_unique<Live>(o, lines);
   auto p = std::make_unique<Packet>();
   std::fprintf(stderr, "itch-live: listening, receive buffer %d kB\n", lines.buffer() / 1024);
@@ -371,7 +318,7 @@ int one_thread(const Options& o) {
 // room in the ring and no packets.
 int two_threads(const Options& o) {
   hurry();
-  Lines lines(o);
+  Lines lines(o.a, o.b, o.repeats);
   auto live = std::make_unique<Live>(o, lines);
   io::SpscBlockRing ring(1U << 15U, sizeof(Packet));
   std::atomic<bool> stop{false};

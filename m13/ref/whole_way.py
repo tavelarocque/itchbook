@@ -31,26 +31,35 @@ def shape(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith(("messages\t", "end_", "snap\t"))]
 
 
-def play(build: Path, file, live=(), send=(), group=False, late=False, pictures=False) -> tuple[int, list[str], str]:
-    """Returns the receiver's exit code, its lines and what both said on the way."""
+def play(build: Path, file, live=(), send=(), group=False, late=False, pictures="") -> tuple[int, list[str], str]:
+    """Returns the receiver's exit code, its lines and what everybody said on the way. `pictures` names who serves them:
+    "itch-send" itself, or "itch-picture", which listens to the same lines and therefore needs multicast."""
     port = random.randrange(20_000, 60_000)
     host = "239.13.13.13" if group else "127.0.0.1"
     where = ["--a", f"{host}:{port}", "--b", f"{host}:{port + 1}", "--repeats", f"127.0.0.1:{port + 2}"]
-    where += ["--pictures", f"127.0.0.1:{port + 3}"] if pictures else []
+    door = ["--pictures", f"127.0.0.1:{port + 3}"] if pictures else []
+    from_sender = door if pictures == "itch-send" else []
     pipes = {"text": True, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE}
 
     def sender():
-        return subprocess.Popen([build / "itch-send", *where, "--linger", "1", *map(str, send), str(file)], **pipes)
+        return subprocess.Popen(
+            [build / "itch-send", *where, *from_sender, "--linger", "1", *map(str, send), str(file)], **pipes
+        )
 
+    if pictures == "itch-picture":
+        p = subprocess.Popen([build / "itch-picture", *where, *door], **pipes)
+        p.stderr.readline()
     if late:
         s = sender()
         time.sleep(0.5 if pictures else 0.1)
-    receiver = subprocess.Popen([build / "itch-live", *where, *map(str, live)], **pipes)
+    receiver = subprocess.Popen([build / "itch-live", *where, *door, *map(str, live)], **pipes)
     said = receiver.stderr.readline()  # it says when it listens
     if not late:
         s = sender()
     s_err = s.communicate()[1]
     out, err = receiver.communicate()
+    if pictures == "itch-picture":
+        err += p.communicate()[1] + f"itch-picture ended with code {p.returncode}\n"
     if s.returncode:
         raise SystemExit(s_err)
     return receiver.returncode, shape(out), s_err + said + err
@@ -113,16 +122,17 @@ def main() -> int:
         wrong += not ok
         print("a late start:", f"{repeats} messages by repeats", "MATCH" if ok else f"DIFFERENT, exit {code}")
         # The same with a picture of the day. The sender keeps too little to repeat the start.
-        for live in ([], ["--threads", 2]):
+        for live, who in (([], "itch-send"), (["--threads", 2], "itch-send"), ([], "itch-picture")):
             send = ["--rate", 20_000, "--keep", 4096, *bad]
-            code, got, said = play(a.build, file, live, send, late=True, pictures=True)
+            code, got, said = play(a.build, file, live, send, group=who == "itch-picture", late=True, pictures=who)
             applied, snaps = int(got[0].split("\t")[1]), [x for x in got if x.startswith("snap")]
             ok = (
                 code == 0 and got[1:3] == want[1:3] and snaps == want[len(want) - len(snaps) :] and 0 < applied < 45_000
             )
+            ok = ok and (who == "itch-send" or "itch-picture ended with code 0" in said)
             wrong += not ok
             how = "MATCH" if ok else f"DIFFERENT, exit {code}"
-            print("a late start with a picture:", f"{applied} live messages", how)
+            print(f"a late start with a picture from {who}:", f"{applied} live messages", how)
             if not ok:
                 print(said)
         # Lost for good, and a picture to start again from. The checksums before and after the losses are right.
@@ -131,7 +141,7 @@ def main() -> int:
         for live in ([], ["--threads", 2]):
             live = [*live, "--retry", 200, "--tries", 2, "--every", 1]
             send = ["--rate", 20_000, "--both", 0.0003, "--keep", 1]
-            code, got, said = play(a.build, file, live, send, pictures=True)
+            code, got, said = play(a.build, file, live, send, pictures="itch-send")
             again = re.search(r"built the book again (\d+) times", said)
             snaps = [x for x in got if x.startswith("snap")]
             ok = code == 0 and again and got[1:3] == want[1:3] and set(snaps) <= set(by_minute) and len(snaps) >= 625
@@ -140,6 +150,12 @@ def main() -> int:
             print("lost for good:", again and again[0], f"{len(snaps)} checksums", how)
             if not ok:
                 print(said)
+        # What nobody repeats is missing for itch-picture too. It must not serve that, and itch-live has to give up.
+        send = ["--rate", 20_000, "--both", 0.001, "--keep", 1]
+        code, got, said = play(a.build, file, [], send, group=True, pictures="itch-picture")
+        ok = code == 1 and not got and "itch-picture ended with code 3" in said and "giving up" in said
+        wrong += not ok
+        print("a loss for good in itch-picture:", "no more pictures" if ok else f"WRONG, exit {code}\n{said}")
         # Nobody answers: what is lost on both lines stays lost, and the program must not keep that to itself.
         code, got, said = play(
             a.build, file, ["--retry", 200, "--tries", 2], ["--rate", 200_000, "--both", 0.02, "--keep", 1]

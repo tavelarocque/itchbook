@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -46,6 +47,9 @@ inline void put_number(std::uint8_t* p, std::uint64_t v) {
     }
     if (c < '0' || c > '9') {
       return std::nullopt;
+    }
+    if (v > (UINT64_MAX - (c - '0')) / 10) {
+      return std::nullopt;  // twenty digits can say more than fits
     }
     v = v * 10 + (c - '0');
     any = true;
@@ -142,50 +146,79 @@ class PictureServer {
   bool good_ = true;
 };
 
-// The client's side. It never waits: read() takes what is there, and in between the caller looks after the live lines.
-class PictureClient {
+// Where clients of the picture come in. The caller asks now and then whether somebody is there, and says how the day
+// stands.
+//
+// Writing out a million orders takes a while, and the picture must not change meanwhile. So a copy of the process does
+// it: fork() gives it the memory as it is now, and the system copies a page only when one of the two writes to it. The
+// copy has the calling thread alone and none of the others. It needs no file and no other socket, and it leaves with
+// _exit(), so that nothing is cleaned up twice.
+class PictureDoor {
+ public:
+  explicit PictureDoor(const sockaddr_in& at) : tcp_(::socket(AF_INET, SOCK_STREAM, 0)) {
+    const int on = 1;
+    setsockopt(tcp_.fd(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
+    if (::bind(tcp_.fd(), reinterpret_cast<const sockaddr*>(&at), sizeof at) != 0 || ::listen(tcp_.fd(), 8) != 0) {
+      throw failed("the address for pictures");
+    }
+    fcntl(tcp_.fd(), F_SETFL, fcntl(tcp_.fd(), F_GETFL) | O_NONBLOCK);
+    std::signal(SIGCHLD, SIG_IGN);  // nobody has to wait for the processes that serve pictures
+  }
+
+  // Serves one client, if there is one, and returns for how many nanoseconds the caller stood still.
+  std::optional<std::uint64_t> look(const DayState& state, std::uint64_t next, const Session& session) {
+    const int fd = ::accept(tcp_.fd(), nullptr, nullptr);
+    if (fd < 0) {
+      return std::nullopt;
+    }
+    const std::uint64_t before = now_ns();
+    const pid_t child = ::fork();
+    if (child == 0) {
+      fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+      const timeval patience{5, 0};
+      setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &patience, sizeof patience);
+      std::signal(SIGPIPE, SIG_IGN);
+      const bool good = PictureServer(fd, session).serve(state, next);
+      ::_exit(good ? 0 : 1);
+    }
+    ::close(fd);
+    if (child < 0) {
+      throw failed("fork");
+    }
+    return now_ns() - before;
+  }
+
+ private:
+  Tcp tcp_;
+};
+
+// Reads what a server sends, in whatever pieces it comes. It has no socket, so a test or a fuzzer can feed it anything.
+class PictureReader {
  public:
   enum class State : std::uint8_t { coming, complete, failed };
 
-  explicit PictureClient(const sockaddr_in& server) : tcp_(::socket(AF_INET, SOCK_STREAM, 0)) {
-    if (::connect(tcp_.fd(), reinterpret_cast<const sockaddr*>(&server), sizeof server) != 0) {
-      fail("nobody answers");
-      return;
-    }
-    std::uint8_t login[kLogin];
-    std::memset(login, ' ', sizeof login);
-    put16(login, kLogin - 2);
-    login[2] = 'L';
-    put_number(login + 29, 1);
-    if (::write(tcp_.fd(), login, sizeof login) != static_cast<ssize_t>(sizeof login)) {
-      fail("the login could not be sent");
-    }
-    fcntl(tcp_.fd(), F_SETFL, fcntl(tcp_.fd(), F_GETFL) | O_NONBLOCK);
-  }
-
-  State read() {
+  State take(Bytes part) {
     if (state_ != State::coming) {
       return state_;
     }
-    const ssize_t n = ::recv(tcp_.fd(), part_.data(), part_.size(), 0);
-    in_.insert(in_.end(), part_.begin(), part_.begin() + std::max<ssize_t>(n, 0));
-    if (n == 0) {
-      fail("the connection ended too early");
-    } else if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
-      fail("the connection broke");
-    }
+    in_.insert(in_.end(), part.begin(), part.end());
     // Every complete packet that has come.
     while (state_ == State::coming && in_.size() - at_ >= 3 && in_.size() - at_ >= 2U + get16(in_.data() + at_)) {
       const std::size_t size = get16(in_.data() + at_);
       if (size == 0) {
-        fail("a packet without a type");
-        break;
+        return fail("a packet without a type");
       }
-      take(static_cast<char>(in_[at_ + 2]), {in_.data() + at_ + 3, size - 1});
+      packet(static_cast<char>(in_[at_ + 2]), at_ + 3, size - 1);
       at_ += 2 + size;
     }
     return state_;
   }
+  State fail(const char* why) {
+    state_ = State::failed;
+    why_ = why;
+    return state_;
+  }
+  [[nodiscard]] State state() const noexcept { return state_; }
   [[nodiscard]] const std::string& why() const noexcept { return why_; }
   // The number of the first live message that is not in the picture.
   [[nodiscard]] std::uint64_t next() const noexcept { return next_; }
@@ -199,21 +232,18 @@ class PictureClient {
   }
 
  private:
-  void fail(const char* why) {
-    state_ = State::failed;
-    why_ = why;
-  }
-  void take(char type, Bytes content) {
+  void packet(char type, std::size_t at, std::size_t size) {
+    const Bytes content{in_.data() + at, size};
     if (type == 'J') {
       fail("the login was refused");
     } else if (type == 'A') {
-      accepted_ = content.size() == 30;
+      accepted_ = size == 30;
     } else if (type == 'Z') {
       fail("the picture has no end");
     } else if (type == 'S' && !accepted_) {
       fail("data before the login was accepted");
     } else if (type == 'S' && !content.empty() && content[0] == 'G') {
-      const auto n = content.size() == kPictureEnd ? get_number(content.subspan(1)) : std::nullopt;
+      const auto n = size == kPictureEnd ? get_number(content.subspan(1)) : std::nullopt;
       if (!n || *n == 0) {
         fail("the end of the picture has no number");
         return;
@@ -221,19 +251,62 @@ class PictureClient {
       next_ = *n;
       state_ = State::complete;
     } else if (type == 'S') {
-      messages_.emplace_back(static_cast<std::size_t>(content.data() - in_.data()), content.size());
+      messages_.emplace_back(at, size);
     }  // heartbeats and remarks do not matter
   }
 
-  Tcp tcp_;
   State state_ = State::coming;
   bool accepted_ = false;
   std::string why_;
   std::uint64_t next_ = 0;
-  std::vector<std::uint8_t> part_ = std::vector<std::uint8_t>(1U << 18U);
   std::vector<std::uint8_t> in_;  // everything that came
   std::size_t at_ = 0;            // up to here it has been read
   std::vector<std::pair<std::size_t, std::size_t>> messages_;
+};
+
+// The client's side. It never waits: read() takes what is there, and in between the caller looks after the live lines.
+class PictureClient {
+ public:
+  using State = PictureReader::State;
+
+  explicit PictureClient(const sockaddr_in& server) : tcp_(::socket(AF_INET, SOCK_STREAM, 0)) {
+    if (::connect(tcp_.fd(), reinterpret_cast<const sockaddr*>(&server), sizeof server) != 0) {
+      reader_.fail("nobody answers");
+      return;
+    }
+    std::uint8_t login[kLogin];
+    std::memset(login, ' ', sizeof login);
+    put16(login, kLogin - 2);
+    login[2] = 'L';
+    put_number(login + 29, 1);
+    if (::write(tcp_.fd(), login, sizeof login) != static_cast<ssize_t>(sizeof login)) {
+      reader_.fail("the login could not be sent");
+    }
+    fcntl(tcp_.fd(), F_SETFL, fcntl(tcp_.fd(), F_GETFL) | O_NONBLOCK);
+  }
+
+  State read() {
+    if (reader_.state() != State::coming) {
+      return reader_.state();
+    }
+    const ssize_t n = ::recv(tcp_.fd(), part_.data(), part_.size(), 0);
+    if (n > 0) {
+      return reader_.take({part_.data(), static_cast<std::size_t>(n)});
+    }
+    if (n == 0) {
+      return reader_.fail("the connection ended too early");
+    }
+    if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+      return reader_.fail("the connection broke");
+    }
+    return State::coming;
+  }
+  [[nodiscard]] const PictureReader& picture() const noexcept { return reader_; }
+
+ private:
+  Tcp tcp_;
+  PictureReader reader_;
+  std::vector<std::uint8_t> part_ = std::vector<std::uint8_t>(1U << 18U);
 };
 
 }  // namespace itchbook::m13

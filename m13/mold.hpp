@@ -11,6 +11,7 @@
 // number that the next message has or would have. A request for a repeat is a
 // header alone: the first number wanted, and how many.
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -99,7 +100,7 @@ class Writer {
   [[nodiscard]] bool fits(std::size_t n) const noexcept { return size_ + 2 + n <= kMaxPacket && h_.count < kEnd - 1; }
   void add(Bytes m) {
     put16(buf_.data() + size_, static_cast<std::uint16_t>(m.size()));
-    std::memcpy(buf_.data() + size_ + 2, m.data(), m.size());
+    std::copy(m.begin(), m.end(), buf_.data() + size_ + 2);
     size_ += 2 + m.size();
     ++h_.count;
   }

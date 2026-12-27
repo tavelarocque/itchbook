@@ -25,7 +25,17 @@ add_executable(mold-replay mold_replay.cpp)
 target_include_directories(mold-replay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 itchbook_set_warnings(mold-replay)
 
-foreach(t itch-send itch-live itch-burst itch-state)
+# Everything that reads bytes from a network, fuzzed (needs clang with libFuzzer, so not Apple's).
+option(ITCHBOOK_BUILD_FUZZ "Build the libFuzzer target" OFF)
+if(ITCHBOOK_BUILD_FUZZ)
+  add_executable(fuzz-feed fuzz/fuzz_feed.cpp ${ROOT}/src/fast_book.cpp ${ROOT}/src/reference_book.cpp)
+  target_include_directories(fuzz-feed PRIVATE ${ROOT}/include ${CMAKE_CURRENT_SOURCE_DIR})
+  target_compile_options(fuzz-feed PRIVATE -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all -g -O1)
+  target_link_options(fuzz-feed PRIVATE -fsanitize=fuzzer,address,undefined)
+  itchbook_set_warnings(fuzz-feed)
+endif()
+
+foreach(t itch-send itch-live itch-picture itch-burst itch-state)
   string(REPLACE "-" "_" src ${t})
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${src}.cpp)
     add_executable(${t} ${src}.cpp ${ROOT}/src/source.cpp ${ROOT}/src/fast_book.cpp ${ROOT}/src/reference_book.cpp)

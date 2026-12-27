@@ -103,6 +103,14 @@ def test_damaged_packets_are_dropped_whole():
     assert out == [1, 2, 3] and n["malformed"] == len(bad)
 
 
+def test_an_absurd_number_does_not_end_the_day():
+    # Without a limit one stray packet would make it give up all numbers before 2^63, and then every real one is old.
+    out, n = feed([(0, 0, p(1, 2)), (1, 0, pack(S, 2**63, [m(9)])), (2, 1, pack(S, 2**40, [], END)), (3, 0, p(3, 3))])
+    assert out == [1, 2, 3] and n["malformed"] == 2 and n["finished"] == 0 and n["holes"] == 0
+    out, _ = feed([(0, 0, p(1, 2)), (1, 0, pack(S, 2**32 + 3, [m(9)])), 101])
+    assert out == [1, 2, ("R", 101, 3, 50)]  # the largest that is believed
+
+
 def test_another_session_is_not_ours():
     other = pack(b"SESSION002", 2, [m(2)])
     out, n = feed([(0, 0, p(1, 1)), (1, 0, other), (2, 0, p(2, 2))])
@@ -209,6 +217,7 @@ def test_a_picture_and_nothing_after_it():
         (soup(HELLO, *ORDERS, b"Z"), "the picture has no end"),
         (soup(HELLO, *ORDERS, b"SG" + b" " * 20), "the end of the picture has no number"),
         (soup(HELLO, *ORDERS, b"SG" + b"%20d" % 0), "the end of the picture has no number"),
+        (soup(HELLO, *ORDERS, b"SG" + b"%20d" % (2**64 + 4)), "the end of the picture has no number"),
         (soup(HELLO, *ORDERS, b"SG" + b"%19d" % 4), "the end of the picture has no number"),
         (soup(HELLO, *ORDERS, b"SG" + b"%19dx" % 4), "the end of the picture has no number"),
         (soup(*ORDERS, b"SG" + b"%20d" % 4), "data before the login was accepted"),

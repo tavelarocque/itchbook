@@ -44,6 +44,8 @@ A receiver that starts ten minutes before the close has missed 399 million messa
 
 **The feed must not stop for it.** Writing out a million orders takes tens of milliseconds, and the picture may not change in between. The server makes a copy of its own process with `fork()`. The copy sees the memory as it was at that moment, and the system copies a page only when one of the two writes to it. So the copy can take its time, and a slow client holds up nobody.
 
+Making the copy still takes some milliseconds, and more late in the day. So there is a second way. `itch-picture` is a program of its own that listens to the live lines like any receiver, keeps the state of the day and serves the pictures. While it copies itself it does not listen, the kernel keeps its packets for that moment, and the feed goes on. Its picture can be a moment behind the feed. That does no harm, because the receiver goes by the number and not by the time, and asks for what it has not heard itself. If a message is lost for good, `itch-picture` closes its door and ends. A wrong picture would spread to everybody who asks for one.
+
 **A picture has no time of its own.** The checksums that this project compares are taken at fixed times of the day. A book that starts with a picture cannot give those from before, and it must not pretend to. So the book is not built when the picture comes. It is built at the first live message after it, whose time says which checksums are still ahead.
 
 **After a loss for good** the receiver throws its book away and asks for a picture, instead of going on with a book that is wrong. The checksums from before the loss were right and stay. In the time between, there is no book. That is on purpose, because somebody who trades on it has to know.
@@ -82,6 +84,8 @@ A receiver that starts ten minutes before the close has missed 399 million messa
 | The picture against the slow one | 48 pictures from six made-up days and 8 over TCP while the feed ran, byte for byte. Also the one after 20 million messages of 30 December 2019, with 1,681,261 orders |
 | Receivers that start late with a picture, and receivers that lose messages for good some 17 times in a day | the book at the end and every checksum they give are the file's |
 | Pictures that are refused, cut off, without an end or without a number | thrown away, and the next one is used. After five in a row the program gives up and says so. With two threads it first died there without a word, because the receiving thread was still running. A slow run under the thread sanitizer showed it, and now there is a test for it |
+| Everything that reads bytes from the network, fuzzed with the address and undefined-behaviour sanitizers | it found one fault, a copy of nothing from nowhere in an empty message, which is harmless in practice and undefined by the language. Seven bugs planted for the fuzzer were all found within 40 seconds each |
+| A packet with an absurd number | thinking about the fuzzer's rules showed it: one stray packet with the right session and a number of 2^63 made the receiver give up the rest of the day. Numbers more than 2^32 ahead are now dropped |
 | Planted bugs | 67 of 67 caught, 27 of them in the picture. In the first version, without the picture, two in the sender were missed at first, and the late start and the packets out of order were added for them. In the picture it was a stock that is told twice, which the made-up days now have |
 
 **How long a packet takes** from the kernel to the book:
@@ -119,7 +123,9 @@ While the book is being built, more packets pile up in the sockets or the ring, 
 
 The other test is five and a half minutes around the open, in which now and then a packet is lost on both lines and the repeat server remembers nothing. With one thread there were 13 losses for good and 13 new books, with two threads 12 and 12. From asking for the picture to having it in the book took 35 to 97 ms before the open and 0.3 to 0.6 seconds after it. All five checksums, one a minute from 09:29 to 09:33, are the file's in both runs.
 
-Two things here would not do for a real exchange. The first is that `fork()` stops the feed for up to 64 milliseconds late in the day. It copies no orders, but it has to copy the table of all memory pages, and that table grows with the day. An exchange would let a second machine follow the feed and serve the pictures, and then the feed never stops. The second is that half a second without a book is long, and nearly all of it goes into a million orders of stocks where nothing was lost.
+The first version had only the sender's own pictures, and `fork()` stopped the feed for up to 64 milliseconds late in the day. It copies no orders, but it has to copy the table of all memory pages, and that table grows with the day. `itch-picture` was built for that, and the same two starts were run with it. At 09:30:10 it did not listen for 4 milliseconds, and ten minutes before the close for 100, on a laptop with other work to do. The feed did not stop at all. Neither `itch-picture` nor the receiver lost a packet or needed a repeat, because the kernel kept what came meanwhile, and all checksums are the file's.
+
+What is left is that half a second without a book is long, and nearly all of it goes into a million orders of stocks where nothing was lost.
 
 **How fast does it have to be?** Three of my four statements were wrong.
 

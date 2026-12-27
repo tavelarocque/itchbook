@@ -119,3 +119,9 @@ jobs:
         run: cmake --preset fuzz -DCMAKE_CXX_COMPILER=clang++-18 && cmake --build --preset fuzz
       - name: Fuzz for 120 seconds
         run: mkdir -p corpus && ./build/fuzz/fuzz/fuzz_stream -max_total_time=120 -max_len=4096 corpus
+      - name: Fuzz what reads from a network for 60 seconds
+        run: |
+          cmake -S m13 -B build/m13-fuzz -G Ninja -DITCHBOOK_BUILD_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++-18
+          cmake --build build/m13-fuzz --target fuzz-feed
+          python3 m13/fuzz/seeds.py corpus-feed
+          ./build/m13-fuzz/fuzz-feed -max_total_time=60 -max_len=4096 corpus-feed

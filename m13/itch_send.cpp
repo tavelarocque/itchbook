@@ -17,10 +17,7 @@
 //
 // Packets are filled the way a server does it: whatever is due when a packet leaves goes into it, up to 1,400 bytes.
 
-#include <sys/wait.h>
-
 #include <chrono>
-#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -124,16 +121,7 @@ class Server {
         random_(o.seed) {
     std::memcpy(session_.data(), "ITCHBOOK13", session_.size());
     if (!o.pictures.empty()) {
-      const sockaddr_in at = address(o.pictures);
-      door_.emplace(::socket(AF_INET, SOCK_STREAM, 0));
-      const int on = 1;
-      setsockopt(door_->fd(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
-      if (::bind(door_->fd(), reinterpret_cast<const sockaddr*>(&at), sizeof at) != 0 ||
-          ::listen(door_->fd(), 8) != 0) {
-        throw failed("the address for pictures");
-      }
-      fcntl(door_->fd(), F_SETFL, fcntl(door_->fd(), F_GETFL) | O_NONBLOCK);
-      std::signal(SIGCHLD, SIG_IGN);  // nobody has to wait for the processes that serve pictures
+      door_.emplace(address(o.pictures));
     }
   }
 
@@ -260,36 +248,17 @@ class Server {
       say(kHeartbeat);
     }
   }
-  // Somebody wants a picture. The feed cannot stop for as long as it takes to write out a million orders, and the
-  // picture must not change meanwhile. So a copy of this process does it: fork() gives it the memory as it is now, and
-  // the system copies a page only when one of the two writes to it.
-  // The copy has this thread alone and not the one that reads the file. It needs neither the file nor the feed's
-  // sockets, and it leaves with _exit(), so that nothing is cleaned up twice.
+  // Somebody wants a picture. itch-picture does this in a program of its own, and then the feed never stands still.
   void picture() {
     if (!door_) {
       return;
     }
-    const int fd = ::accept(door_->fd(), nullptr, nullptr);
-    if (fd < 0) {
-      return;
+    if (const auto stood = door_->look(state_, next_, session_)) {
+      ++pictures_;
+      std::fprintf(stderr,
+                   "itch-send: a picture with %zu orders before message %llu, the feed stood still for %.1f ms\n",
+                   state_.live_orders(), static_cast<ull>(next_), static_cast<double>(*stood) / 1e6);
     }
-    const std::uint64_t before = now_ns();
-    const pid_t child = ::fork();
-    if (child == 0) {
-      fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
-      const timeval patience{5, 0};
-      setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &patience, sizeof patience);
-      std::signal(SIGPIPE, SIG_IGN);
-      const bool good = PictureServer(fd, session_).serve(state_, next_);
-      ::_exit(good ? 0 : 1);
-    }
-    ::close(fd);
-    if (child < 0) {
-      throw failed("fork");
-    }
-    ++pictures_;
-    std::fprintf(stderr, "itch-send: a picture with %zu orders before message %llu, the feed stood still for %.1f ms\n",
-                 state_.live_orders(), static_cast<ull>(next_), static_cast<double>(now_ns() - before) / 1e6);
   }
   // Answer one request, if there is one.
   bool answer() {
@@ -352,7 +321,7 @@ class Server {
   Udp ears_;
   Session session_{};
   std::vector<Kept> kept_;
-  std::optional<Tcp> door_;
+  std::optional<PictureDoor> door_;
   DayState state_;  // only kept if somebody may ask for a picture
   std::uint64_t pictures_ = 0;
   std::uint64_t next_ = 1;  // number of the next message

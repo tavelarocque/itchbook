@@ -65,6 +65,9 @@ class Slow:
         first, count = int.from_bytes(p[10:18], "big"), int.from_bytes(p[18:20], "big")
         if self.next == 0:
             self.next = first
+        if first > self.next + 2**32:  # no day is that long
+            self.n["malformed"] += 1
+            return
         if count == 0xFFFF:
             self.end = first
         self.highest = max(self.highest, first + len(messages))

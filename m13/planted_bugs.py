@@ -26,6 +26,7 @@ BUGS = [
     ("mold.hpp", "messages of any length are taken", "if (n > kMaxMessage || packet.size() - at < n) {", "if (packet.size() - at < n) {"),
     ("arbiter.hpp", "an end of session counts as 65,535 messages", "x.count == kEnd ? 0 : x.count;", "x.count;"),
     ("arbiter.hpp", "every session is ours", "} else if (session_ != x.session) {", "} else if (false) {"),
+    ("arbiter.hpp", "any number is believed", "x.sequence - next_ > kFar", "x.sequence - next_ > UINT64_MAX - 1"),
     ("arbiter.hpp", "a heartbeat tells nothing", "seen_ = std::max(seen_, x.sequence + n);", "seen_ = n == 0 ? seen_ : std::max(seen_, x.sequence + n);"),
     ("arbiter.hpp", "the highest number is the last one heard", "seen_ = std::max(seen_, x.sequence + n);", "seen_ = x.sequence + n;"),
     ("arbiter.hpp", "the end is one too far", "end_ = x.sequence;", "end_ = x.sequence + 1;"),
@@ -72,6 +73,7 @@ BUGS = [
     ("soup.hpp", "a packet is read before it is there", "in_.size() - at_ >= 2U + get16", "in_.size() - at_ >= 1U + get16"),
     ("soup.hpp", "an end without a picture is no matter", 'fail("the picture has no end");', ";"),
     ("soup.hpp", "nobody needs a login", "type == 'S' && !accepted_", "type == 'S' && false"),
+    ("soup.hpp", "a number of twenty digits runs over", "if (v > (UINT64_MAX - (c - '0')) / 10) {", "if (false) {"),
     ("soup.hpp", "the first live message may be number 0", "if (!n || *n == 0) {", "if (!n) {"),
     ("soup.hpp", "a cut picture is a picture", 'fail("the connection ended too early");', "state_ = State::complete;"),
     ("itch_send.cpp", "a message is neither in the picture nor after it", ".serve(state_, next_);", ".serve(state_, next_ + 1);"),
@@ -84,6 +86,10 @@ BUGS = [
     ("itch_live.cpp", "after a loss the wrong book goes on", "if (wrong_ && !o_.pictures.empty()) {\n      // Every", "if (false) {\n      // Every"),
     ("itch_live.cpp", "without a picture the program dies without a word", "    end();\n    throw;", "    throw;"),
     ("itch_live.cpp", "a picture without news after it is lost", "if (!book_ && image_) {", "if (false) {"),
+    ("itch_picture.cpp", "a picture after a loss for good", "      if (lost_) {\n        return 3;\n      }\n", ""),
+    ("itch_picture.cpp", "it never asks for repeats", "        arbiter_.poll(now_ns());", "        static_cast<void>(now_ns());"),
+    ("itch_picture.cpp", "the number is one too large", "door_.look(state_, arbiter_.next(),", "door_.look(state_, arbiter_.next() + 1,"),
+    ("itch_picture.cpp", "it leaves at once at the end of the day", "o_.linger * 1e9", "o_.linger * 0"),
     ("itch_burst.cpp", "everybody waits for the last arrival only", "free_at = t + w + cost;", "free_at = t + cost;"),
     ("itch_burst.cpp", "the time before the open counts", "if (t >= kOpen && t < kClose) {", "if (t < kClose) {"),
     ("itch_burst.cpp", "a window is closed at both ends", "while (in.front() + width <= t) {", "while (in.front() + width < t) {"),
@@ -116,7 +122,7 @@ def caught(bug) -> tuple[bool, str]:
         book = ("src/source.cpp", "src/fast_book.cpp", "src/reference_book.cpp", "-lz")
         for made in (run(*cc, "m13/mold_replay.cpp", "-o", build / "mold-replay"),
                      *(run(*cc, f"m13/{x.replace('-', '_')}.cpp", *book, "-o", build / x)
-                       for x in ("itch-send", "itch-live", "itch-burst", "itch-state"))):  # fmt: skip
+                       for x in ("itch-send", "itch-live", "itch-picture", "itch-burst", "itch-state"))):  # fmt: skip
             if made.returncode:
                 return False, "does not compile: " + made.stderr[-300:]
         r = run(sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "m13/test_feed.py")
