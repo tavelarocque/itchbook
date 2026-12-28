@@ -154,7 +154,7 @@ The table of all stocks with their class, spread, price and volume is published 
 2. M6 and M11 fetch and check the files, and their manifests with the hash of every file are committed.
 3. `m12/registered_run.py` takes the code out of the registered commit, compares every file with its hash, writes down the commit, the tools and the hashes, and refuses to go on until that record is pushed.
 4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again (below), and no result is shown until all of them agree.
-5. The output is committed unedited.
+5. The output is committed unedited. `m12/report.py` turns it into the page with the results. The order of that page, its tables and the sentence for each verdict are part of the registered code.
 
 **The three second looks:**
 

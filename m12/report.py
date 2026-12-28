@@ -229,9 +229,8 @@ def write(r: Results, old: Results, groups: list[list[str]], figure: str, ticks:
         "",
         "The simulated orders change nothing in the market. Which prints fill a resting order rests on rules, and the "
         "two sets differ only in the cases that were in doubt. Both makers are simple on purpose, and a better one "
-        "will have an error of another size. The claims are about the profit per share one second after the fill, not about "
-        "dollars. "
-        "Stocks with a wide spread are not covered. Section 8 of the plan says more.",
+        "will have an error of another size. The claims are about the profit per share one second after the fill, not "
+        "about dollars. Stocks with a wide spread are not covered. Section 8 of the plan says more.",
         "",
     ]
     return "\n".join(out)
