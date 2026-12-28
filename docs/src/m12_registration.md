@@ -153,11 +153,14 @@ The table of all stocks with their class, spread, price and volume is published 
 1. The code and this document are committed and tagged, and this document is registered with the commit's hash, **before any of the thirteen files is downloaded** (for six of them, downloaded again). M6 and M11 are registered first or on the same day, and nothing is fetched for any of the three until all of them are.
 2. M6 and M11 fetch and check the files, and their manifests with the hash of every file are committed.
 3. `m12/registered_run.py` takes the code out of the registered commit, compares every file with its hash, writes down the commit, the tools and the hashes, and refuses to go on until that record is pushed.
-4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again, and no result is shown until all of them agree:
-   - `m12/ref/ticksref.py` measures the spreads of the picked stocks with the simulator's own book;
-   - `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list. A guessed place is a fraction, and when exactly half a share gets past it, the last digit of a sum decides. The two versions may decide such a tie differently, if that alone explains every difference in the run;
-   - `m12/ref/confirmref.py` picks the stocks again and computes every number again from the table of runs. It shares no code with the first program, but it does read the same table. That is why the second check is there.
+4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again (below), and no result is shown until all of them agree.
 5. The output is committed unedited.
+
+**The three second looks:**
+
+- `m12/ref/ticksref.py` measures the spreads of the picked stocks with the simulator's own book;
+- `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list. A guessed place is a fraction, and when exactly half a share gets past it, the last digit of a sum decides. The two versions may decide such a tie differently, if that alone explains every difference in the run;
+- `m12/ref/confirmref.py` picks the stocks again and computes every number again from the table of runs. It shares no code with the first program, but it does read the same table. That is why the second check is there.
 
 If a bug is found after the run, the first results stay, and the repaired ones are written beside them with the reason. No parameter, rule or claim changes after a test file is opened. Every other M12 number on these days is exploratory.
 
