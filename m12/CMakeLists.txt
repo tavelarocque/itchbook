@@ -25,6 +25,12 @@ target_include_directories(itch-events PRIVATE ${ROOT}/include ${CMAKE_CURRENT_S
 target_link_libraries(itch-events PRIVATE ZLIB::ZLIB)
 itchbook_set_warnings(itch-events)
 
+# Which stocks have a one-tick spread on a day (docs/src/m12_registration.md).
+add_executable(itch-ticks itch_ticks.cpp ${ROOT}/src/source.cpp ${ROOT}/src/fast_book.cpp ${ROOT}/src/reference_book.cpp)
+target_include_directories(itch-ticks PRIVATE ${ROOT}/include)
+target_link_libraries(itch-ticks PRIVATE ZLIB::ZLIB)
+itchbook_set_warnings(itch-ticks)
+
 # The exchange itself, loaded by m12/itchsim.py.
 add_library(itchsim SHARED api.cpp)
 target_include_directories(itchsim PRIVATE ${ROOT}/include ${CMAKE_CURRENT_SOURCE_DIR})
