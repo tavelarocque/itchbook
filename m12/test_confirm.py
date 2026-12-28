@@ -483,7 +483,17 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
     assert report.NONE in page([r for r in rows if r["number"] != "place"])
     low = [r | ({"mean": "0.019"} if r["number"] == "stay_median" else {}) for r in rows]
     assert "The middle stock of a day has 0.019, which is not above the bound" in page(low)
-    assert page(rows).count("also above the bound") == 2 and page(low).count("also above the bound") == 1
+    assert page(rows).count(", above the bound.") == 2 and page(low).count(", above the bound.") == 1
+    low = [r | ({"mean": "0.019"} if r["number"] == "stay" else {}) for r in rows]
+    assert "above the bound, unlike the average." in page(low)
+    low = [r | ({"mean": "0.019"} if r["number"] in ("stay", "stay_median") else {}) for r in rows]
+    assert "has 0.019, not above the bound either." in page(low) and "quoted that way" not in page(low)
+    record = tmp_path / "started.json"
+    record.write_text('{"commit": "aaa", "registered_commit": "aaa"}')
+    assert "A repair" not in page(rows)
+    record.write_text('{"commit": "bbb", "registered_commit": "aaa"}')
+    assert "**A repair, and not the registered code.** Registered was commit aaa" in page(rows)
+    record.unlink()
     part = tmp_path / "strict.tsv"
     call = [sys.executable, "-B", ROOT / "m12" / "confirm.py", tmp_path / "runs.tsv", "--days", groups[9:]]
     subprocess.run([*call, "--least-runs", "3", "--tsv", part, "--quiet"], check=True)

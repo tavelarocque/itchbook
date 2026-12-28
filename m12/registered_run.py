@@ -265,6 +265,8 @@ def run(a: argparse.Namespace) -> int:
     files = {r["day"]: a.data / r["file"] for r in record["days"]}
     fresh, agree = compute(here / "code", here, files, the.in_runs(list(files)), the.LEAST_RUNS)
     text = fresh.read_text()
+    if a.repair:
+        agree = f"NOT the registered code, which is {record['registered_commit']}\n{agree}"
     (out / "agreement.txt").write_text(agree)
     for d in files:
         (out / f"ticks_{d}.tsv").write_text((here / "ticks" / f"ticks_{d}.tsv").read_text())
@@ -272,8 +274,6 @@ def run(a: argparse.Namespace) -> int:
     if strict.exists():
         (out / STRICT).write_text(strict.read_text())
     (out / "results.tsv").write_text(text)
-    if a.repair:
-        print(f"NOT the registered code, which is {record['registered_commit']}")
     print(f"registered at {record['registered']}, code of {record['commit']}\n{agree}{text}wrote {at}")
     return 0
 

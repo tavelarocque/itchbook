@@ -229,6 +229,8 @@ def test_a_repair_stands_beside_the_first_results(repo):
     said = repo.do("run", "--repair", 1)
     assert "MATCH" in said and f"NOT the registered code, which is {repo.commit}" in said
     assert (repo.at / run.OUT / "repair_1" / "results.tsv").exists() and (repo.at / run.OUT / "results.tsv").exists()
+    assert (repo.at / run.OUT / "repair_1" / "agreement.txt").read_text().startswith("NOT the registered code")
+    assert "NOT" not in (repo.at / run.OUT / "agreement.txt").read_text()
 
 
 def test_a_repair_is_no_way_around_the_registration(repo):

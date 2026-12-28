@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import sys
 from collections import Counter
@@ -149,12 +150,26 @@ def typical(r: Results, k: str) -> str:
     middle = r.value(f"{k}_median")
     if math.isnan(middle):
         return "The middle stock was not computed."
-    said = f"The middle stock of a day has {middle:.3f}"
+    said, mean = f"The middle stock of a day has {middle:.3f}", r.value(k)
     if middle > BOUND[k]:
-        return f"{said}, also above the bound."
+        return f"{said}, above the bound{'' if mean > BOUND[k] else ', unlike the average'}."
+    if mean <= BOUND[k]:
+        return f"{said}, not above the bound either."
     return (
         f"{said}, which is not above the bound. So whatever the verdict says, it is about the average of the stocks "
         "and not about a typical one, and it must be quoted that way."
+    )
+
+
+def repaired(results: Path) -> str:
+    """Results of a repair stand beside the record of its start, and that names both commits."""
+    at = results.parent / "started.json"
+    record = json.loads(at.read_text()) if at.exists() else {}
+    if record.get("commit") == record.get("registered_commit"):
+        return ""
+    return (
+        f"**A repair, and not the registered code.** Registered was commit {record['registered_commit']}, and these "
+        f"numbers come from {record['commit']}. The first results, if there are any, stand in the folder above."
     )
 
 
@@ -214,8 +229,11 @@ def write(
     figure: str,
     ticks: Path | None,
     why: str | None,
+    other: str = "",
 ) -> str:
     out = ["# What a guessed place in the queue does to a backtest: the registered run", ""]
+    if other:
+        out += [other, ""]
     if why:
         out += [f"**EXPLORATORY, not the registered run: {why}**", ""]
     out += [
@@ -332,7 +350,7 @@ def main() -> int:
         raise SystemExit(f"this report has no place for {', '.join(more)}")
     figure = a.out.with_suffix(".png")
     draw(r, old, groups, figure)
-    a.out.write_text(write(r, old, strict, groups, figure.name, a.ticks, a.exploratory))
+    a.out.write_text(write(r, old, strict, groups, figure.name, a.ticks, a.exploratory, repaired(a.results)))
     print(f"wrote {a.out} and {figure.name}")
     return 0
 
