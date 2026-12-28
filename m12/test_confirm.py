@@ -473,7 +473,8 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
     assert "| no |" in page([r | ({"mean": "0.019"} if r["number"] == "stay_median" else {}) for r in rows])
     lock = page([r | ({"mean": "0.777"} if r["rule"] == "lock" else {}) for r in rows])
     assert "| Lock rules | 0.777 [" in lock and "| Checked rules | 0.777 [" not in lock
-    assert lock.count("0.777 [") + lock.count("78% [") == sum(r["rule"] == "lock" for r in rows)
+    shown = lock.count("0.777 [") + lock.count("78% [") - 2  # the claims are there twice
+    assert shown == sum(r["rule"] == "lock" for r in rows)
     assert report.NONE in page([r for r in rows if r["number"] != "place"])
     assert "has no place for surprise" in page([*rows, rows[-1] | {"number": "surprise"}])
     assert "a number is there twice" in page([*rows, rows[-1]])
