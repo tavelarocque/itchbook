@@ -489,9 +489,11 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
     low = [r | ({"mean": "0.019"} if r["number"] in ("stay", "stay_median") else {}) for r in rows]
     assert "has 0.019, not above the bound either." in page(low) and "quoted that way" not in page(low)
     record = tmp_path / "started.json"
-    record.write_text('{"commit": "aaa", "registered_commit": "aaa"}')
-    assert "A repair" not in page(rows)
-    record.write_text('{"commit": "bbb", "registered_commit": "aaa"}')
+    record.write_text('{"commit": "aaa", "registered_commit": "aaa", "repair": 0}')
+    assert "A repair" not in page(rows) and "A second start" not in page(rows)
+    record.write_text('{"commit": "aaa", "registered_commit": "aaa", "repair": 1}')
+    assert "**A second start with the registered code.**" in page(rows)
+    record.write_text('{"commit": "bbb", "registered_commit": "aaa", "repair": 1}')
     assert "**A repair, and not the registered code.** Registered was commit aaa" in page(rows)
     record.unlink()
     part = tmp_path / "strict.tsv"

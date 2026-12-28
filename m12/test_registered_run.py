@@ -40,9 +40,9 @@ class Repo:
             (self.at / x).mkdir(parents=True)
         self.data.mkdir()
         (self.at / "data").mkdir()
-        (self.at / "data" / "manifest.tsv").write_text("day\tfile\tbytes\tsha256\n")
-        for script in ("m6/registered_run.py", *run.SCRIPTS):
+        for script in run.SCRIPTS:
             (self.at / script).write_bytes((ROOT / script).read_bytes())
+        (self.at / "data" / "manifest.tsv").write_text("day\tfile\tbytes\tsha256\n")
         self.git("init", "-q")
         self.save("the plan")
         self.commit = self.head()
@@ -55,6 +55,12 @@ class Repo:
         self.save("the days")
         self.module, self.seen = load("m12_run_in_repo", self.at / "m12" / "registered_run.py"), []
         monkeypatch.setattr(self.module, "compute", self.compute)
+        monkeypatch.setattr(self.module, "page", lambda code, out, runs: self.pages.append((out.name, runs)))
+        self.pages = []
+
+    def why(self, text="there is a reason") -> None:
+        with (self.at / run.OUT / "again.txt").open("a") as f:
+            f.write(text + "\n")
 
     def compute(self, code, work, files, runs, least_runs):
         self.seen.append((list(files), runs, least_runs, (code / "m12" / "registered_run.py").exists()))
@@ -210,6 +216,11 @@ def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
     repo.manifests(drop=["20251217"])
     repo.push("another opinion")
     assert "are not the ones" in repo.do("run")
+    repo.why("the file of 17 December was damaged")
+    repo.push("why")
+    assert "wrote" in repo.start("--repair", 1)
+    record = json.loads((repo.at / run.OUT / "repair_1" / "started.json").read_text())
+    assert record["dropped"] == ["20251217"] and "20251217" not in [r["day"] for r in record["days"]]
 
 
 def new_code(repo) -> str:
@@ -224,13 +235,19 @@ def test_a_repair_stands_beside_the_first_results(repo):
     repo.push("started")
     repo.do("run")
     repo.push("results")
-    assert "wrote" in repo.start("--repair", 1, commit=new_code(repo))
+    late = new_code(repo)
+    assert "needs its reason" in repo.start("--repair", 1, commit=late)
+    repo.why()
+    assert "needs its reason" in repo.start("--repair", 1, commit=late)  # not committed
+    repo.push("why")
+    assert "wrote" in repo.start("--repair", 1, commit=late)
     repo.push("started again")
     said = repo.do("run", "--repair", 1)
     assert "MATCH" in said and f"NOT the registered code, which is {repo.commit}" in said
     assert (repo.at / run.OUT / "repair_1" / "results.tsv").exists() and (repo.at / run.OUT / "results.tsv").exists()
     assert (repo.at / run.OUT / "repair_1" / "agreement.txt").read_text().startswith("NOT the registered code")
     assert "NOT" not in (repo.at / run.OUT / "agreement.txt").read_text()
+    assert [x for x, _ in repo.pages] == ["test_days", "repair_1"] and repo.pages[0][1].endswith("/20260612")
 
 
 def test_a_repair_is_no_way_around_the_registration(repo):
@@ -263,16 +280,36 @@ def test_a_repair_is_no_way_around_the_registration(repo):
     assert "wrote" in repo.start("--repair", 1, commit=late)
 
 
+def test_a_record_written_by_hand_starts_no_repair(repo):
+    late = new_code(repo)
+    at = repo.at / run.OUT / "repair_1" / "started.json"
+    at.parent.mkdir(parents=True)
+    record = {"registered": URL, "commit": late, "registered_commit": late, "repair": 1}
+    record |= {"days": repo.module.kept_days(repo.data), "dropped": [], "tools": repo.module.the.tools()}
+    at.write_text(json.dumps(record))
+    repo.push("a record by hand")
+    assert "started.json of the first start" in repo.do("run", "--repair", 1)
+    first = repo.at / run.OUT / "started.json"
+    first.write_text(json.dumps(record | {"commit": repo.commit, "registered_commit": repo.commit, "repair": 0}))
+    repo.push("and a first start")
+    assert "another registered commit" in repo.do("run", "--repair", 1)
+    assert repo.seen == []
+
+
 def test_a_repair_after_the_tools_changed(repo, monkeypatch):
     repo.start()
     repo.push("started")
     monkeypatch.setattr(repo.module.the, "tools", lambda: {"python": "4"})
     assert "are not the ones" in repo.do("run")
     late = new_code(repo)
-    assert "needs the first results" in repo.start("--repair", 1, commit=late)
-    (repo.at / run.OUT / "again.txt").write_text("the system was updated\n")
-    repo.save("why")
-    assert "wrote" in repo.start("--repair", 1, commit=late)
+    assert "needs its reason" in repo.start("--repair", 1, commit=late)
+    repo.git("checkout", "-q", repo.commit, "--", "m12/registered_run.py")
+    repo.why("the system was updated")
+    repo.save("why, and the registered code again")
+    assert "wrote" in repo.start("--repair", 1)  # the likely case: other tools, and the same code
+    repo.push("started again")
+    said = repo.do("run", "--repair", 1)
+    assert "A second start with the registered code" in said and "NOT" not in said
 
 
 def test_the_server_itself_is_asked(repo):
@@ -289,14 +326,21 @@ def test_the_manifests_name_the_files_of_the_plan(repo):
     repo.save("another file")
     assert "names another file than the plan" in repo.start()
     at.write_text(text)
-    (repo.at / "data" / "manifest.tsv").write_text(f"day\tfile\tbytes\tsha256\nx\t{NAMES['20210713']}\t1\t{'a' * 64}\n")
-    repo.save("a hash of October")
-    assert "another hash than in October" in repo.start()
-    (repo.at / "data" / "manifest.tsv").write_text("day\tfile\tbytes\tsha256\n")
-    repo.save("no hash of October")
+    repo.save("the right file")
     assert "wrote" in repo.start()
     record = json.loads((repo.at / run.OUT / "started.json").read_text())
     assert record["commits_of_the_manifests"] == {"m6/manifest.tsv": 1, "m11/manifest.tsv": 3}
+
+
+def test_the_hashes_of_october(repo):
+    (repo.at / "data" / "manifest.tsv").write_text(f"day\tfile\tbytes\tsha256\nx\t{NAMES['20210713']}\t1\t{'a' * 64}\n")
+    repo.save("a hash of October")
+    with pytest.raises(SystemExit) as e:
+        repo.module.listed()
+    assert "20210713: m11/manifest.tsv has another hash than in October" in str(e.value)
+    repo.manifests(drop=["20210713"])  # a day that is dropped stops nobody
+    repo.save("dropped")
+    assert repo.module.listed()[1] == ["20210713"]
 
 
 def test_a_disagreement_shows_no_result(tmp_path):
@@ -366,3 +410,9 @@ def test_the_whole_way(tmp_path, capsys):
     strict = (tmp_path / "work" / run.STRICT).read_text().split("\n")[0]
     assert "20200130" in strict and "20251217" not in strict  # one of M6's days
     assert not list((tmp_path / "work").rglob("*.ev"))  # they would fill the disk
+    out = tmp_path / "out"
+    out.mkdir()
+    for f in (fresh, tmp_path / "work" / run.STRICT, *(tmp_path / "work" / "ticks").glob("*.tsv")):
+        (out / f.name).write_bytes(f.read_bytes())
+    run.page(code, out, "/".join(files))
+    assert "## Without M6's five days" in (out / "report.md").read_text() and (out / "report.png").exists()

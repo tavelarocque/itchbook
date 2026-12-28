@@ -165,11 +165,14 @@ def repaired(results: Path) -> str:
     """Results of a repair stand beside the record of its start, and that names both commits."""
     at = results.parent / "started.json"
     record = json.loads(at.read_text()) if at.exists() else {}
-    if record.get("commit") == record.get("registered_commit"):
+    if not record.get("repair"):
         return ""
+    if record["commit"] == record["registered_commit"]:
+        return "**A second start with the registered code.** The reason stands in `again.txt` in the folder above."
     return (
         f"**A repair, and not the registered code.** Registered was commit {record['registered_commit']}, and these "
-        f"numbers come from {record['commit']}. The first results, if there are any, stand in the folder above."
+        f"numbers come from {record['commit']}. The reason stands in `again.txt` in the folder above, beside the first "
+        "results, if there are any."
     )
 
 
