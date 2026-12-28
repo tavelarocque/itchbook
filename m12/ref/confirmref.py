@@ -163,7 +163,7 @@ def main():
 
     # The claims.
     p = {}
-    for claim, bound in (("stay", 0.02), ("leave_more", 0.01)):
+    for claim, bound in (("stay", 0.02), ("leave_more", 0.02)):
         for rule in ("checked", "lock"):
             _, x = summary(f"{claim} {rule}")
             enough = len(x) >= a.least_runs

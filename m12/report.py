@@ -24,22 +24,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NONE = "not computed"
-BOUND = {"stay": 0.02, "leave_more": 0.01}
+BOUND = {"stay": 0.02, "leave_more": 0.02}
 CLAIM = {
     "stay": "For the maker that stays, the error of the uniform guess is above 0.02 ticks a share.",
     "leave_more": "Per filled share, the error for the maker that leaves is larger than the error for the one that "
-    "stays, by more than 0.01 ticks.",
+    "stays, by more than 0.02 ticks.",
 }
 SENTENCE = {
     ("stay", "confirmed"): "On days that nobody had looked at, the uniform guess made the maker that stays look better "
     "than it is, by more than 0.02 ticks a share. It does so under both sets of rules for the fills.",
     ("leave_more", "confirmed"): "On days that nobody had looked at, the uniform guess flattered each share of the "
-    "maker that leaves by over 0.01 ticks more than a share of the one that stays. A guess that was checked with one "
+    "maker that leaves by over 0.02 ticks more than a share of the one that stays. A guess that was checked with one "
     "strategy was not checked for the other.",
     ("stay", "not shown"): "These days do not show an error above 0.02 ticks a share. That is no proof of a smaller "
     "one. The interval says which sizes remain possible.",
     ("leave_more", "not shown"): "These days do not show that the guess flatters the two makers differently by more "
-    "than 0.01 ticks a share. That is no proof that it treats them alike. The interval says what remains possible.",
+    "than 0.02 ticks a share. That is no proof that it treats them alike. The interval says what remains possible.",
 }
 for _k in CLAIM:
     SENTENCE[_k, "depends on the disputed fills"] = (

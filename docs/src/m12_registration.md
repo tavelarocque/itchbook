@@ -9,7 +9,7 @@ A backtest of a strategy that rests orders in the book has to know how many shar
 M12 built an exchange that knows the real place, ran the same simple market makers with the real place and with the guess, and compared the profit per share. That was exploratory, on eight NASDAQ days of 2019 and 2020 that had been used before. This study takes two claims from it, fixed here in full, and tests them on thirteen days that nobody in this project has looked at:
 
 - the uniform guess makes a simple market maker look better than it is, by more than 0.02 ticks a share, and
-- it flatters each share of a maker that leaves the queue on a signal more than a share of one that stays, by more than 0.01 ticks.
+- it flatters each share of a maker that leaves the queue on a signal more than a share of one that stays, by more than 0.02 ticks.
 
 The second is the more useful one. If it holds, a queue model that has been checked with one strategy has not been checked for another, and a comparison of two strategies can come out wrong although both ran on the same data.
 
@@ -24,9 +24,9 @@ Both claims are about the profit **per filled share**. That matters for the seco
 | 1 | Error of the uniform guess, maker that stays | 0.036, 0.025 to 0.045 | 0.037, 0.026 to 0.045 |
 | 2 | The same for the maker that leaves, minus number 1 | 0.033, 0.020 to 0.048 | 0.035, 0.021 to 0.050 |
 
-Both claims hold on each of the eight days under both rules. That is how they were chosen, so it is not evidence.
+Both claims hold on each of the eight days under both rules, claim 2 on the lowest day only just (0.0203 under the checked rules). That is how they were chosen, so it is not evidence.
 
-**How much hangs on the choices.** Per filled share the sign never changes. The size does, and for claim 1 it can come close to the bound. In ticks a day, the last row, the second number changes its sign too. The same eight days, checked rules, with other choices than the ones registered here:
+**How much hangs on the choices.** Per filled share the sign never changes. The size does, and it can come close to the bound, most of all for claim 2. In ticks a day, the last row, the second number changes its sign too. The same eight days, checked rules, with other choices than the ones registered here:
 
 | | Error, stay | Leave minus stay |
 |---|---:|---:|
@@ -39,14 +39,14 @@ Both claims hold on each of the eight days under both rules. That is how they we
 | The fifth with the longest queues | 0.079 | 0.069 |
 | Ticks earned over the day, not per share | 1,508 | -843 |
 
-So claim 1 is mostly a statement about long queues, and a quarter of it is gone when the fill is marked after thirty seconds. The average leans on cheap stocks with very long queues, and the middle stock is nearer to the bound. The first study saw the same: over its 160 stocks the errors were 0.031 and 0.055 if every stock counts the same, and 0.022 and 0.036 if every share does. All these numbers will be worked out for the new days too, beside the claims.
+So claim 1 is mostly a statement about long queues, and a quarter of it is gone when the fill is marked after thirty seconds. The average leans on cheap stocks with very long queues, and the middle stock is nearer to the bound. For claim 2 it is almost on it (0.022), and so is the heap (0.021). The first study saw the same: over its 160 stocks the errors were 0.031 and 0.055 if every stock counts the same, and 0.022 and 0.036 if every share does. All these numbers will be worked out for the new days too, beside the claims.
 
 **Where the claims come from.** The first study used eight stocks and then 160. There the error was 0.033 and 0.031 for the maker that stays, and 0.063 and 0.055 for the one that leaves. Two things changed since.
 
 - *The stocks are picked by a rule, on each day by itself.* The eight stocks were chosen because their spread was nearly always one tick in 2019. Prices have changed since, and which stocks trade at one tick on the new days is not known here. The three main limits of the rule in section 3 (one cent for 90% of the time, 5 dollars, 100,000 shares) are those of the 160 stocks, whose results had been seen. New are the choice day by day, the 20,000 seconds and the kinds of securities. The first two were fixed from the number of stocks that the rule finds. The kinds came out of the review (section 3), and on the old days they move neither mean behind the claims by more than 0.0001, and no single day by more than 0.0003. It finds between 253 and 314 stocks a day, and at most half of them were among the 160. For the others alone the two numbers are about as large (0.035 and 0.032).
-- *Both bounds were set after the old results.* The author's first version of claim 1 said "more than 0.01". The old days would confirm that almost whatever happens, so it was raised to 0.02, the size that M9 fixed as the one that matters and M11 uses too. Claim 2 had a bound of zero until the outside review said that the same argument holds for it. It is now half of the other one. The drafts in the repository show the second change. The first was made before the first draft was saved, so nobody can check it.
+- *Both bounds were set after the old results.* The author's first version of claim 1 said "more than 0.01". The old days would confirm that almost whatever happens, so it was raised to 0.02, the size that M9 fixed as the one that matters and M11 uses too. Claim 2 had a bound of zero until a first outside review said that the same argument holds for it. Then it had half of the other bound, and a second review found no good reason for the half. Now both have the same one. The drafts in the repository show the changes to claim 2. The change to claim 1 was made before the first draft was saved, so nobody can check it.
 
-**How sure is the outcome?** Fairly sure, if the market still works as in 2019 (section 6). So the use of this study is not suspense. It is to find out whether a result of old, much-used days survives six years and a new choice of stocks, with everything written down first. The two claims are also not two independent pieces of evidence. Over the old days their numbers move together (a correlation of 0.75), and a stock with a large error for one maker has a large one for the other.
+**How sure is the outcome?** For claim 1 fairly sure, if the market still works as in 2019 (99%, section 6). For claim 2 less so: 85%, and 36% if the days vary twice as much. So the use of this study is not suspense. It is to find out whether a result of old, much-used days survives six years and a new choice of stocks, with everything written down first. The two claims are also not two independent pieces of evidence. Over the old days their numbers move together (a correlation of 0.75), and a stock with a large error for one maker has a large one for the other.
 
 **The test days.** No price, trade or outcome from them has been read by this project. Everything that section 2 of `docs/src/m11_registration.md` says about these days holds here too: six of the files were downloaded and hashed in October 2026 without being analysed, and none of the thirteen days belongs to this study alone. Five are M6's, all are shared with M11, and eight are also promised to a study of order flow and volatility (https://osf.io/z4t7x). No study reads another's results before its own run. M6's text calls every other analysis of its five days exploratory. That sentence was written to keep out ideas that come after the data are open, and this document is registered before any of the files is downloaded. A reader who prefers the stricter reading can leave those five days out, because the values of all days are printed.
 
@@ -99,13 +99,13 @@ A stock counts on a day if both makers fill at least 1,000 shares with the real 
 ## 5. The claims
 
 1. **For the maker that stays, the error of the uniform guess is above 0.02 ticks a share.**
-2. **Per filled share, the error for the maker that leaves is larger than the error for the one that stays, by more than 0.01 ticks.**
+2. **Per filled share, the error for the maker that leaves is larger than the error for the one that stays, by more than 0.02 ticks.**
 
-The first claim has the bound that M9 and M11 use for a size that matters. The second has half of it. That is a choice and not a result. The same 0.02 would be the simplest measure for both. With it claim 2 would be confirmed 85% of the time if the new days are like the old ones, and 36% if they vary twice as much. Half of it was taken for more power.
+Both claims have the bound that M9 and M11 use for a size that matters. For the second it is a demanding one. The old mean is 0.033 and the middle stock 0.022, so a true effect can miss it. A bound of 0.01 would be passed 99.6% of the time instead of 85% if the new days are like the old ones, but there would be no reason for it except that.
 
 Claim 2 has a second meaning. The error of leave minus the error of stay is the same number as the cost of leaving that the guess hides. On the old days leaving costs 0.049 ticks a share with the real place, and the guess shows only 0.016 of it.
 
-**What the claims do not need.** In the ten made-up markets of M11, where nobody knows anything, the error for the maker that stays lies between -0.004 and 0.016, and the difference between the makers between -0.002 and 0.026. The largest values belong to a market in which orders are mostly withdrawn from the back of the queue. That market lies above the bound of claim 2, and so does one in which some trades move the price (0.020). So claim 2 speaks about queues and about who leaves them, and not about knowledge. The first of the two fits the likely reason for the error: a real order moves up more slowly than the guess believes, because those who leave tend to stand behind it. So "confirmed" would say that the guess is too kind in the real market, and by how much. It would not say that anybody knows where the price goes.
+**What the claims do not need.** In the ten made-up markets of M11, where nobody knows anything, the error for the maker that stays lies between -0.004 and 0.016, and the difference between the makers between -0.002 and 0.026. The largest values belong to a market in which orders are mostly withdrawn from the back of the queue. That market lies above the bound of claim 2, and one in which some trades move the price lies about on it (0.020). So claim 2 speaks about queues and about who leaves them, and not about knowledge. The first of the two markets fits the likely reason for the error: a real order moves up more slowly than the guess believes, because those who leave tend to stand behind it. So "confirmed" would say that the guess is too kind in the real market, and by how much. It would not say that anybody knows where the price goes.
 
 ## 6. The test
 
@@ -126,16 +126,16 @@ A day on which the rule finds no stock, or fewer than 30 that count, has no numb
 
 | | Claim 1 | Claim 2 | Both |
 |---|---:|---:|---:|
-| Five runs, days like the old ones | 99.7% | 99.6% | 99.6% |
-| Four runs | 97.1% | 97.0% | 96.6% |
-| Days that vary twice as much | 70.1% | 69.6% | 65.0% |
-| Only half as far from the bounds as on the old days | 68.2% | 68.1% | 63.0% |
-| Exactly on the bounds, so both just not true | 2.0% | 2.3% | 0.9% |
-| The same, with half of the variance common to the runs of a year | 4.3% | 4.7% | 2.4% |
-| Four runs, and days that vary twice as much | 54.4% | 55.0% | 48.2% |
-| Half as far, and days that vary twice as much | 23.7% | 24.4% | 17.8% |
+| Five runs, days like the old ones | 98.9% | 84.8% | 84.8% |
+| Four runs | 94.0% | 73.1% | 73.1% |
+| Days that vary twice as much | 62.7% | 35.9% | 35.4% |
+| Only half as far from the bounds as on the old days | 62.8% | 36.1% | 35.4% |
+| Exactly on the bounds, so both just not true | 2.4% | 2.6% | 1.2% |
+| The same, with half of the variance common to the runs of a year | 4.6% | 4.9% | 2.5% |
+| Four runs, and days that vary twice as much | 47.8% | 27.5% | 26.3% |
+| Half as far, and days that vary twice as much | 21.3% | 12.3% | 10.4% |
 
-The last two rows are the price of being wrong about how much the days differ from each other. Six years lie between the old days and most of the new ones, so they are not far-fetched. If a claim is not confirmed, the reason can be a changed market. It can also be shorter queues, higher prices or another mix of stocks, with a guess that is as good or as bad as before: over the old stock-days the error grows by 0.017 ticks each time the queue doubles, so with all queues half as long claim 1 would sit at about its bound. The average length of the queue is reported beside the claims for this reason. If the mean of a claim is above its bound and the middle stock is not, the page with the results says that the claim is about the average and not about a typical stock.
+Claim 1 is confirmed a little less often than with a smaller bound for claim 2, because Holm lets a claim pass at 5% only after the other one has passed at 2.5%. The last two rows are the price of being wrong about how much the days differ from each other. Six years lie between the old days and most of the new ones, so they are not far-fetched. If a claim is not confirmed, the reason can be a changed market. It can also be shorter queues, higher prices or another mix of stocks, with a guess that is as good or as bad as before: over the old stock-days the error grows by 0.017 ticks each time the queue doubles, so with all queues half as long claim 1 would sit at about its bound. The average length of the queue is reported beside the claims for this reason. If the mean of a claim is above its bound and the middle stock is not, the page with the results says that the claim is about the average and not about a typical stock.
 
 **Reported and not tested**, for the same days and stocks:
 

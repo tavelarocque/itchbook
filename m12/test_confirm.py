@@ -314,7 +314,7 @@ def test_two_versions_agree(tmp_path, seed):
         44,
         seed,
         error=(0.045, 0.022, 0.0, 0.045)[seed],
-        more=(0.02, 0.0, 0.02, -0.02)[seed],
+        more=(0.03, 0.0, 0.03, -0.02)[seed],
     )
     got = both_versions(tmp_path, tmp_path / "runs.tsv", "a1/b1/c1,c2,c3/d1,d2/e1")
     verdict = {r["number"]: r["verdict"] for r in got if r["rule"] == "checked" and r["p"]}
@@ -474,7 +474,7 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
     low = [
         r | ({"mean": "0.004", "low": "0.001", "high": "0.009"} if r["number"] == "leave_more" else {}) for r in rows
     ]
-    assert "The whole interval lies below the bound of 0.01" in page(low)
+    assert "The whole interval lies below the bound of 0.02" in page(low)
     assert "| no |" in page([r | ({"mean": "0.019"} if r["number"] == "stay_median" else {}) for r in rows])
     lock = page([r | ({"mean": "0.777"} if r["rule"] == "lock" else {}) for r in rows])
     assert "| Lock rules | 0.777 [" in lock and "| Checked rules | 0.777 [" not in lock
@@ -509,7 +509,7 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
 
 def test_what_is_claimed():
     """The registered numbers. A change here is a change of the plan."""
-    assert [(c.key, c.bound, c.sign) for c in confirm.CLAIMS] == [("stay", 0.02, 1), ("leave_more", 0.01, 1)]
+    assert [(c.key, c.bound, c.sign) for c in confirm.CLAIMS] == [("stay", 0.02, 1), ("leave_more", 0.02, 1)]
     assert (confirm.LEAST_SHARES, confirm.LEAST_STOCKS, confirm.LEAST_RUNS) == (1_000, 30, 4)
     assert (confirm_runs.ONE_TICK, confirm_runs.PRICE, confirm_runs.SHARES, confirm_runs.SECONDS) == (
         0.9,

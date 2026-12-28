@@ -43,10 +43,10 @@ LEAST_SHARES = 1_000  # filled, in each of the eight runs of a stock behind the 
 LEAST_STOCKS = 30  # a day with fewer has no number
 LEAST_RUNS = 4
 FIELDS = ("mid", "shares", "marked", "m", "ticks", "early", "mean_ahead", "m5", "m30")
-# 0.02 ticks is the size that matters in M9 and M11. The bound of claim 2 is half of it.
+# 0.02 ticks is the size that matters in M9 and M11, for both claims.
 CLAIMS = (
     Claim("stay", 0.02, 1, "The uniform guess flatters the maker that stays by more than 0.02 ticks a share"),
-    Claim("leave_more", 0.01, 1, "Per share it flatters the maker that leaves by over 0.01 ticks more than that one"),
+    Claim("leave_more", 0.02, 1, "Per share it flatters the maker that leaves by over 0.02 ticks more than that one"),
 )
 
 
