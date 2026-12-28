@@ -26,7 +26,7 @@ Both claims are about the profit **per filled share**. That matters for the seco
 
 Both claims hold on each of the eight days under both rules. That is how they were chosen, so it is not evidence.
 
-**How much hangs on the choices.** The sign never changes. The size does, and for claim 1 it can come close to the bound. The same eight days, checked rules, with other choices than the ones registered here:
+**How much hangs on the choices.** Per filled share the sign never changes. The size does, and for claim 1 it can come close to the bound. In ticks a day, the last row, the second number changes its sign too. The same eight days, checked rules, with other choices than the ones registered here:
 
 | | Error, stay | Leave minus stay |
 |---|---:|---:|
