@@ -1,6 +1,6 @@
 # Pre-registration: how much does a guessed place in the queue flatter a backtest?
 
-_Tave La Rocque. SECOND DRAFT of 27 December 2026, after an outside review, not frozen and not registered. It will be frozen at the tag `m12-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. The simulator and the first study are described in `docs/src/m12_simulator.md`. Where it differs from this document, this document decides._
+_Tave La Rocque. SECOND DRAFT of 27 December 2026, after an outside review, not frozen and not registered. It will be frozen at the tag `m12-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The simulator and the first study are described in `docs/src/m12_simulator.md`. Where it differs from this document, this document decides._
 
 ## 1. The question
 

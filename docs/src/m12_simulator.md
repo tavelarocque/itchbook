@@ -54,9 +54,14 @@ What came out, on 26 December 2026:
 | Random strategy, ten minutes of SBUX, 11 runs | no differences |
 | M8's orders on 30 December 2019 and 30 January 2020, three rules | 1,022,400 orders, no differences |
 | hftbacktest 2.4.4, six stock-days, orders of one share | 55,380 orders. 13,988 filled in both at the same nanosecond, 39,466 in neither, 1,926 differ for a known reason |
-| The makers written again | 72 runs, 4,413 fills, no differences |
+| The makers written again, synthetic days | 72 runs, 4,075 fills, no differences |
+| The makers written again, eight whole real days (added on 27 December 2026) | 560 runs of five stocks a day, 302,401 fills. No differences, apart from one tie |
 | An exchange and the makers written from this document alone, by an outside review | 27 runs on 30 December 2019. At first none agreed, because this text left five things open or told them wrongly. With those settled all 27 agree in every number. They are in the text now |
 | Planted bugs | 106 of 106 caught. At first four in the makers were missed, because their second version was not yet among the checks. The outside review planted 18 more and found ten that nothing noticed, all in the scripts of the study and none in the exchange. They have tests now and are among the 106 |
+
+**What the whole days showed.** Until 27 December 2026 the second version of the makers had only seen synthetic days, and those ended before 15:55. On the first real day it filled one order too many. At 15:55 a maker takes back what still rests, and the second version had forgotten to. The simulator was right, so no number in this document changes. But "no differences" had been said about days on which that line of the code never ran. The synthetic days now go on after the end, and a planted bug makes sure of it (`m12/ref/runsref.py`, `m12/planted_confirm.py`).
+
+The tie is of another kind. A guessed place is a fraction, and once in these runs exactly 77.5 shares got past it. The last digit of a sum decided whether that became 77 or 78, and the two versions add in another order. It moves one share between two prints of the same moment.
 
 The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
 
@@ -171,6 +176,8 @@ Having believed one explanation too early, I tested the second one (`m12/when.py
 I had written down less than 20% too early and at most 5% too many below -0.5, and more than 40% and 20% above 0. All four hold. Two thirds of all fills come when the own side is nearly gone, and there the guess does little harm. It is five times as wrong when the side is full. A maker that avoids the first kind is left with the second.
 
 A queue model that has been tested with one strategy has not been tested for another.
+
+**Per share, and not per day** (added on 28 December 2026, after a second outside review). All of this is about one filled share. In ticks earned over the day it is the other way round. There the uniform guess adds 5,558 ticks a stock for the maker that stays and 2,501 for the one that leaves, on all six days in this order, because the first one fills several times as many shares. So the guess is worse about a share of the second maker, and worse about the day of the first. Both are true, and which one matters depends on what somebody compares: the quality of the fills, or the money of the day.
 
 **A good average can be two errors.** Power3 is right to a thousandth of a tick for the maker that stays. Yet 15% of its fills come too early. It misses about as many others, and the two cancel. For the maker that leaves they do so only in part.
 
