@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -24,6 +25,7 @@ def load(name: str, path: Path):
 
 
 run = load("m12_run", ROOT / "m12" / "registered_run.py")
+NAMES = {**run.load("m6").FILES, **run.the.FILES}
 
 
 class Repo:
@@ -37,7 +39,9 @@ class Repo:
         for x in ("m6", "m11", "m12"):
             (self.at / x).mkdir(parents=True)
         self.data.mkdir()
-        for script in run.SCRIPTS:
+        (self.at / "data").mkdir()
+        (self.at / "data" / "manifest.tsv").write_text("day\tfile\tbytes\tsha256\n")
+        for script in ("m6/registered_run.py", *run.SCRIPTS):
             (self.at / script).write_bytes((ROOT / script).read_bytes())
         self.git("init", "-q")
         self.save("the plan")
@@ -46,7 +50,7 @@ class Repo:
         self.git("init", "-q", "--bare", d / "server")
         self.git("remote", "add", "origin", d / "server")
         for day in run.the.DAYS:
-            (self.data / f"{day}.gz").write_text(f"messages of {day}")
+            (self.data / NAMES[day]).write_text(f"messages of {day}")
         self.manifests()
         self.save("the days")
         self.module, self.seen = load("m12_run_in_repo", self.at / "m12" / "registered_run.py"), []
@@ -60,15 +64,16 @@ class Repo:
         for d in files:
             (work / "ticks" / f"ticks_{d}.tsv").write_text(d)
         (work / "results.tsv").write_text("numbers\n")
+        (work / run.STRICT).write_text("numbers without M6\n")
         return work / "results.tsv", "MATCH\n"
 
     def manifests(self, drop=(), first=None, say="drop"):
         for part, days in (("m6", run.the.M6_DAYS), ("m11", list(run.the.FILES))):
             rows = [["day", "file", "bytes", "sha256", "spy_close", "verdict", "why"]]
             for d in first or days if part == "m6" else days:
-                x = (self.data / f"{d}.gz").read_bytes()
+                x = (self.data / NAMES[d]).read_bytes()
                 verdict = say if d in drop else "keep"
-                rows.append([d, f"{d}.gz", str(len(x)), hashlib.sha256(x).hexdigest(), "1", verdict, "rules"])
+                rows.append([d, NAMES[d], str(len(x)), hashlib.sha256(x).hexdigest(), "1", verdict, "rules"])
             text = f"# registered at {URL}\n" + "\n".join("\t".join(r) for r in rows) + "\n"
             (self.at / part / "manifest.tsv").write_text(text)
 
@@ -118,7 +123,7 @@ def test_an_honest_run(repo):
     assert repo.seen == [
         (run.the.DAYS, f"20210713/20210813/{december}/20260515,20260518/20260612", 4, True),
     ]
-    assert (repo.at / run.OUT / "ticks_20260612.tsv").exists()
+    assert (repo.at / run.OUT / "ticks_20260612.tsv").exists() and (repo.at / run.OUT / run.STRICT).exists()
     assert "used once" in repo.do("run") and "used before" in repo.start()
     repo.save("results")
     repo.git("rm", "-rq", run.OUT)
@@ -164,18 +169,18 @@ def test_the_files_have_to_be_the_checked_ones(repo):
         at.write_text(text + "# more\n")
         assert f"commit {part}/manifest.tsv first" in repo.start()
         at.write_text(text)
-    file = repo.data / "20251217.gz"
+    file = repo.data / NAMES["20251217"]
     text = file.read_text()
     for wrong in (text[:-1] + "x", text + "x"):
         file.write_text(wrong)
-        assert "20251217.gz is not the file that was checked" in repo.start()
+        assert "S121725-v50.txt.gz is not the file that was checked" in repo.start()
     file.unlink()
-    assert "20251217.gz is not the file" in repo.start()
+    assert "S121725-v50.txt.gz is not the file" in repo.start()
     file.write_text(text)
     assert "wrote" in repo.start()
     repo.push("started")
     file.write_text(text[::-1])
-    assert "20251217.gz is not the file" in repo.do("run")
+    assert "S121725-v50.txt.gz is not the file" in repo.do("run")
 
 
 def test_dropped_days(repo):
@@ -207,24 +212,103 @@ def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
     assert "are not the ones" in repo.do("run")
 
 
+def new_code(repo) -> str:
+    at = repo.at / "m12" / "registered_run.py"
+    at.write_text(at.read_text() + "# fixed\n")
+    repo.save("the repair")
+    return repo.head()
+
+
 def test_a_repair_stands_beside_the_first_results(repo):
-    assert "needs the first results" in repo.start("--repair", 1)
     repo.start()
     repo.push("started")
     repo.do("run")
     repo.push("results")
-    (repo.at / "m12" / "registered_run.py").write_text(
-        (repo.at / "m12" / "registered_run.py").read_text() + "# fixed\n"
-    )
-    repo.save("the repair")
-    assert "wrote" in repo.start("--repair", 1, commit=repo.head())
+    assert "wrote" in repo.start("--repair", 1, commit=new_code(repo))
     repo.push("started again")
-    assert "MATCH" in repo.do("run", "--repair", 1)
+    said = repo.do("run", "--repair", 1)
+    assert "MATCH" in said and f"NOT the registered code, which is {repo.commit}" in said
     assert (repo.at / run.OUT / "repair_1" / "results.tsv").exists() and (repo.at / run.OUT / "results.tsv").exists()
 
 
+def test_a_repair_is_no_way_around_the_registration(repo):
+    """An outside review ran code that was never registered as a repair of a run that was never begun."""
+    late = new_code(repo)
+    out = repo.at / run.OUT
+    out.mkdir(parents=True)
+    (out / "again.txt").write_text("there is a reason\n")
+    repo.push("a reason")
+    assert "committed and pushed" in repo.start("--repair", 1, commit=late)
+    (out / "again.txt").unlink()
+    out.rmdir()
+    repo.git("checkout", "-q", repo.commit, "--", "m12/registered_run.py")
+    repo.push("back")
+    assert "wrote" in repo.start()
+    (out / "again.txt").write_text("there is a reason\n")
+    repo.save("started, and not pushed")
+    late = new_code(repo)
+    assert "committed and pushed" in repo.start("--repair", 1, commit=late)
+    repo.push("started")
+    assert "needs the first results" in repo.start("--repair", 1, commit=late)  # nothing broke off, nothing changed
+    record = out / "started.json"
+    text = record.read_text()
+    record.write_text(text.replace(repo.commit, late))
+    repo.push("another commit in the record")
+    assert "does not name the commit of the tag" in repo.start("--repair", 1, commit=late)
+    record.write_text(text)
+    (out / "attempts.txt").write_text("2027-01-01 10:00:00\n")
+    repo.push("an attempt")
+    assert "wrote" in repo.start("--repair", 1, commit=late)
+
+
+def test_a_repair_after_the_tools_changed(repo, monkeypatch):
+    repo.start()
+    repo.push("started")
+    monkeypatch.setattr(repo.module.the, "tools", lambda: {"python": "4"})
+    assert "are not the ones" in repo.do("run")
+    late = new_code(repo)
+    assert "needs the first results" in repo.start("--repair", 1, commit=late)
+    (repo.at / run.OUT / "again.txt").write_text("the system was updated\n")
+    repo.save("why")
+    assert "wrote" in repo.start("--repair", 1, commit=late)
+
+
+def test_the_server_itself_is_asked(repo):
+    repo.start()
+    repo.save("started")
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD")  # this copy believes that it was pushed
+    assert "push the commit" in repo.do("run")
+
+
+def test_the_manifests_name_the_files_of_the_plan(repo):
+    at = repo.at / "m11" / "manifest.tsv"
+    text = at.read_text()
+    at.write_text(text.replace(NAMES["20210713"], "another.gz"))
+    repo.save("another file")
+    assert "names another file than the plan" in repo.start()
+    at.write_text(text)
+    (repo.at / "data" / "manifest.tsv").write_text(f"day\tfile\tbytes\tsha256\nx\t{NAMES['20210713']}\t1\t{'a' * 64}\n")
+    repo.save("a hash of October")
+    assert "another hash than in October" in repo.start()
+    (repo.at / "data" / "manifest.tsv").write_text("day\tfile\tbytes\tsha256\n")
+    repo.save("no hash of October")
+    assert "wrote" in repo.start()
+    record = json.loads((repo.at / run.OUT / "started.json").read_text())
+    assert record["commits_of_the_manifests"] == {"m6/manifest.tsv": 1, "m11/manifest.tsv": 3}
+
+
+def test_a_disagreement_shows_no_result(tmp_path):
+    code = "print('stay checked mean: 0.036, second version 0.035')\nprint('9 numbers, 4 differences')\n"
+    code += "raise SystemExit(1)"
+    with pytest.raises(SystemExit) as e:
+        run.look_again(sys.executable, "-c", code, at=tmp_path, work=tmp_path, what="the numbers")
+    said = str(e.value)
+    assert "4 differences" in said and "0.036" not in said and "0.035" not in said
+    kept = (tmp_path / "the_numbers.txt").read_bytes()
+    assert b"0.036" in kept and hashlib.sha256(kept).hexdigest() in said
+
+
 def test_a_rehearsal_wants_the_old_days(repo):
-    (repo.at / "data").mkdir()
     (repo.at / "data" / "manifest.tsv").write_text(
         "day\tfile\tbytes\tsha256\n" + "".join(f"{d}\t{f}\t1\t{'a' * 64}\n" for d, f in run.OLD_FILES.items())
     )
@@ -260,11 +344,23 @@ def test_the_whole_way(tmp_path, capsys):
         assert a in text
         text = text.replace(a, b)
     ref.write_text(text)
-    for k, d in enumerate(("20191230", "20200130")):
+    for k, d in enumerate(("20191230", "20200130", "20251217")):
         files[d] = tmp_path / f"{d}.gz"
-        files[d].write_bytes(gzip.compress(synth.stream(20_000, seed=40 + k, seconds=400)))
+        data = bytearray(synth.stream(20_000, seed=40 + k, seconds=400))
+        if d == "20251217":  # no flag that says whether something is a fund, so the rule finds nothing
+            i = 0
+            while i < len(data):
+                if data[i + 2 : i + 3] == b"R":
+                    data[i + 2 + 33] = ord(" ")
+                i += 2 + int.from_bytes(data[i : i + 2], "big")
+        files[d].write_bytes(gzip.compress(data))
     fresh, agree = run.compute(code, tmp_path / "work", files, "/".join(files), 2)
-    assert agree.endswith("MATCH\n") and agree.count("MATCH\n") == 3 and "no test" in fresh.read_text()
+    assert agree.endswith("MATCH\n") and agree.count("MATCH\n") == 4 and "no test" in fresh.read_text()
     assert agree.count(": 42 runs, ") == 2  # three stocks on each day once more on the slow exchange
+    said = capsys.readouterr().out
+    assert "finds no stock, so this day has no number" in said and "the numbers of the claims again" in said
+    head, first = (x.split("\t") for x in fresh.read_text().splitlines()[:2])
+    assert first[head.index("20251217")] == "nan" and first[-1].endswith("/0")
+    strict = (tmp_path / "work" / run.STRICT).read_text().split("\n")[0]
+    assert "20200130" in strict and "20251217" not in strict  # one of M6's days
     assert not list((tmp_path / "work").rglob("*.ev"))  # they would fill the disk
-    assert "the second version" in capsys.readouterr().out

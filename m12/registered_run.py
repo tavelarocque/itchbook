@@ -17,8 +17,18 @@ folder, builds it there, and shows no number until the second version has found
 the same ones. Every attempt is counted, and after one that broke off a line in
 again.txt has to say why before the next.
 
-`start --repair N --commit HASH` is for a bug found after the run. It uses other
-code and writes beside the first results, never over them.
+`start --repair N --commit HASH` is for a bug found after the run, or for a run
+that could not end. It wants the record of the first start on the server, and the
+first results, an attempt that broke off, or tools that changed. It uses other
+code, says so, and writes beside the first results, never over them.
+
+When a second version does not agree, only the name of the check and the number
+of differences are shown. The differences themselves could give the results away
+before the code is repaired. They go to a file, and its hash is shown.
+
+No program can stop somebody who deletes files, moves the tag before the days
+are committed, or uses a second copy of the repository. The records on the server
+are what makes that visible.
 
 The parts that have nothing to do with M12 are M11's.
 """
@@ -26,11 +36,14 @@ The parts that have nothing to do with M12 are M11's.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,20 +52,21 @@ OUT = "m12/results/test_days"
 SCRIPTS = ("m12/registered_run.py", "m11/registered_run.py")
 OLD_FILES = {"20191230": "12302019.NASDAQ_ITCH50.gz", "20200130": "01302020.NASDAQ_ITCH50.gz"}
 WORKERS = 4
+STRICT = "without_m6.tsv"  # both claims on the days that are not M6's, reported and not tested
 
 
-def m11():
-    spec = importlib.util.spec_from_file_location("m12_m11_run", ROOT / "m11" / "registered_run.py")
+def load(m: str):
+    spec = importlib.util.spec_from_file_location(f"m12_{m}_run", ROOT / m / "registered_run.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-the = m11()
+the = load("m11")
 stop, git, committed = the.stop, the.git, the.committed
 
 
-def registered_code(commit: str, repair: int) -> None:
+def registered_code(commit: str, repair: int, scripts: bool = True) -> None:
     if not re.fullmatch(r"[0-9a-f]{40}", commit or "") or git("cat-file", "-e", f"{commit}^{{commit}}").returncode:
         stop("give --commit with the full hash of the registered commit")
     if not repair:
@@ -62,15 +76,52 @@ def registered_code(commit: str, repair: int) -> None:
             added = git("log", "--diff-filter=A", "--format=%H", "--", at).stdout.split()
             if not added or commit == added[-1] or git("merge-base", "--is-ancestor", commit, added[-1]).returncode:
                 stop(f"the registered commit has to come before {at}")
-    for at in SCRIPTS:
+    for at in SCRIPTS if scripts else ():
         there = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{at}"], capture_output=True, check=False)
         if there.stdout != (ROOT / at).read_bytes():
             stop(f"{at} is not the one in the registered commit")
 
 
+def on_the_server(at: str) -> bool:
+    """The last commit that touched the file is part of a branch of origin, and origin itself says so."""
+    last = git("log", "-1", "--format=%H", "--", at).stdout.strip()
+    heads = [x.split()[0] for x in git("ls-remote", "--heads", "origin").stdout.splitlines()]
+    return bool(last) and any(git("merge-base", "--is-ancestor", last, h).returncode == 0 for h in heads)
+
+
+def broke_off(tools: dict) -> str:
+    """Why a repair may come without first results, or nothing."""
+    log = ROOT / OUT / "attempts.txt"
+    if log.exists() and log.read_text().strip() and committed(f"{OUT}/attempts.txt"):
+        return "an attempt broke off"
+    return "the tools changed" if tools != the.tools() else ""
+
+
+def first_start(repair: int) -> str:
+    """The registered commit of the first start. There is no repair of something that was never begun."""
+    at = f"{OUT}/started.json"
+    if not committed(at) or not on_the_server(at):
+        stop(f"a repair needs {at} of the first start, committed and pushed")
+    record = json.loads((ROOT / at).read_text())
+    if git("rev-parse", "--verify", "--quiet", f"{TAG}^{{commit}}").stdout.strip() != record["commit"]:
+        stop(f"{at} does not name the commit of the tag {TAG}")
+    registered_code(record["commit"], 0, scripts=False)
+    if not committed(f"{OUT}/results.tsv") and not (committed(f"{OUT}/again.txt") and broke_off(record["tools"])):
+        stop(
+            f"a repair needs the first results in the repository. Without them it needs an attempt that broke off, or "
+            f"tools that changed, and the reason in {OUT}/again.txt, committed"
+        )
+    return record["commit"]
+
+
+def changes(at: str) -> int:
+    return len(git("log", "--format=%H", "--", at).stdout.split())
+
+
 def kept_days(data: Path) -> list[dict[str, str]]:
     """The days that M6's rules kept, after a look at every byte of their files."""
-    kept = []
+    kept, names = [], {**load("m6").FILES, **the.FILES}
+    old = {r["file"]: r["sha256"] for r in the.read_table(ROOT / "data" / "manifest.tsv")}
     for at, days in ((the.M6_MANIFEST, the.M6_DAYS), (the.MANIFEST, list(the.FILES))):
         if not (ROOT / at).exists():
             stop(f"{at} is not there: M6 and M11 fetch and check the files first")
@@ -82,6 +133,8 @@ def kept_days(data: Path) -> list[dict[str, str]]:
         for r in table:
             if r["verdict"] not in ("keep", "drop"):
                 stop(f"{r['day']}: {at} says neither keep nor drop")
+            if r["file"] != names[r["day"]] or old.get(r["file"], r["sha256"]) != r["sha256"]:
+                stop(f"{r['day']}: {at} names another file than the plan, or another hash than in October 2026")
             if r["verdict"] == "drop":
                 continue
             file = data / r["file"]
@@ -102,14 +155,38 @@ def start(a: argparse.Namespace) -> int:
     out = f"{OUT}/repair_{a.repair}" if a.repair else OUT
     if the.ever_committed(f"{out}/started.json") or (ROOT / out).exists():
         stop(f"{out} was used before: the days are used once")
-    if a.repair and not committed(f"{OUT}/results.tsv") and not committed(f"{OUT}/again.txt"):
-        stop(f"a repair needs the first results in the repository, or in {OUT}/again.txt why there are none")
+    first = first_start(a.repair) if a.repair else a.commit
     registered_code(a.commit, a.repair)
-    record = {"registered": a.registered, "commit": a.commit, "days": kept_days(a.data), "tools": the.tools()}
+    record = {"registered": a.registered, "commit": a.commit, "registered_commit": first}
+    record |= {"days": kept_days(a.data), "tools": the.tools()}
+    record["commits_of_the_manifests"] = {at: changes(at) for at in (the.M6_MANIFEST, the.MANIFEST)}
     (ROOT / out).mkdir(parents=True)
     (ROOT / out / "started.json").write_text(json.dumps(record, indent=1) + "\n")
     print(f"wrote {out}/started.json. Commit it, push it, and then: registered_run.py run")
     return 0
+
+
+def look_again(*cmd, at: Path, work: Path, what: str) -> str:
+    """Run a second version. If it does not agree, say that and how often, and not where."""
+    began = time.monotonic()
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR", "CXX", "DEVELOPER_DIR", "SDKROOT")}
+    p = subprocess.run([str(c) for c in cmd], cwd=at, env=env, capture_output=True, text=True, check=False)
+    if p.returncode:
+        file = work / f"{what.replace(' ', '_')}.txt"
+        file.write_text(p.stdout + p.stderr)
+        n = re.findall(r"(\d+) differences", p.stdout)
+        stop(
+            f"{what} do not agree ({n[-1] if n else 'an unknown number of'} differences). They could give the results "
+            f"away, so they are in {file} and not here. SHA-256 {hashlib.sha256(file.read_bytes()).hexdigest()}"
+        )
+    print(f"  {what}: {time.monotonic() - began:.0f} s", flush=True)
+    return p.stdout
+
+
+def without_m6(runs: str) -> str:
+    """The strict reading of M6's plan leaves its five days to M6 alone."""
+    left = [[d for d in g.split(",") if d not in the.M6_DAYS] for g in runs.split("/")]
+    return "/".join(",".join(g) for g in left if g)
 
 
 def compute(code: Path, work: Path, files: dict[str, Path], runs: str, least_runs: int) -> tuple[Path, str]:
@@ -120,38 +197,48 @@ def compute(code: Path, work: Path, files: dict[str, Path], runs: str, least_run
     # The simulator looks for its library in build/m12 beside the code.
     (code / "build").mkdir()
     (code / "build" / "m12").symlink_to(build)
-    ticks, parts, slow_runs = work / "ticks", [], []
+    ticks, parts, slow_runs, empty = work / "ticks", [], [], []
     ticks.mkdir()
     for d, file in files.items():
         print(d, flush=True)
         (ticks / f"ticks_{d}.tsv").write_text(call(build / "itch-ticks", file, at=code, what="the spreads"))
         picked = call(*python, "m12/confirm_runs.py", "pick", ticks / f"ticks_{d}.tsv", at=code, what="the stocks")
         symbols = [s for s in picked.strip().split(",") if s]
+        if not symbols:
+            print("  the rule finds no stock, so this day has no number")
+            empty.append(d)
+            continue
         part, events = work / f"runs_{d}.tsv", work / "events" / d
         parts.append(part)
-        if not symbols:
-            stop(f"{d}: the rule finds no stock at all")
         call(build / "itch-events", "--symbols", ",".join(symbols), "--out", events, file, at=code, what="the events")
         if len(list(events.glob("*.ev"))) != len(symbols):
             stop(f"{d}: {len(symbols)} stocks and another number of files")
-        call(*python, "m12/ref/ticksref.py", ticks / f"ticks_{d}.tsv", events, at=code, what="the spreads again")
+        again = (*python, "m12/ref/ticksref.py", ticks / f"ticks_{d}.tsv", events)
+        look_again(*again, at=code, work=work, what="the spreads again")
         args = ["--events", work / "events", "--ticks", ticks, "--days", d, "--out", part, "--workers", WORKERS]
         call(*python, "m12/confirm_runs.py", "run", *args, at=code, what="the makers")
         # A few stocks of the day again, with the slow makers on the slow exchange and from the messages themselves.
         ref = (*python, "m12/ref/runsref.py", part, "--day", d)
         slow = [*ref, "--raw", file, "--slicer", build / "itch-slice", "--workers", WORKERS]
-        slow_runs.append(d + "\t" + call(*slow, at=code, what="the makers of the sample again"))
+        slow_runs.append(d + "\t" + look_again(*slow, at=code, work=work, what="the makers of the sample again"))
         for x in events.glob("*.ev"):  # several gigabytes a day
             x.unlink()
     table, fresh = work / "runs.tsv", work / "results.tsv"
     texts = [p.read_text().split("\n", 1) for p in parts]
+    if not texts:
+        stop("the rule finds no stock on any day")
     if len({head for head, _ in texts}) != 1:
         stop("the days have different tables")
     table.write_text(texts[0][0] + "\n" + "".join(body for _, body in texts))
-    these = [table, "--days", runs, "--least-runs", least_runs]
-    call(*python, "m12/confirm.py", *these, "--tsv", fresh, "--quiet", at=code, what="the claims")
-    again = ["--against", fresh, "--ticks", ticks]
-    agree = call(*python, "m12/ref/confirmref.py", *these, *again, at=code, what="the second version")
+    agree = ""
+    for days, to, name in ((runs, fresh, "the claims"), (without_m6(runs), work / STRICT, "the claims without M6")):
+        if not days:
+            continue
+        these = [table, "--days", days, "--least-runs", least_runs]
+        none = ",".join(d for d in empty if d in re.split("[,/]", days))
+        call(*python, "m12/confirm.py", *these, "--empty", none, "--tsv", to, "--quiet", at=code, what=name)
+        ref = (*python, "m12/ref/confirmref.py", *these, "--against", to, "--ticks", ticks)
+        agree += look_again(*ref, at=code, work=work, what=f"the numbers of {name} again")
     return fresh, agree + "".join(slow_runs)
 
 
@@ -164,7 +251,7 @@ def run(a: argparse.Namespace) -> int:
         stop("run `start` first")
     if not committed(f"{at}/started.json"):
         stop(f"commit and push {at}/started.json first")
-    if not the.pushed(f"{at}/started.json"):
+    if not on_the_server(f"{at}/started.json"):
         stop(f"push the commit with {at}/started.json first")
     record = json.loads((out / "started.json").read_text())
     registered_code(record["commit"], a.repair)
@@ -181,7 +268,12 @@ def run(a: argparse.Namespace) -> int:
     (out / "agreement.txt").write_text(agree)
     for d in files:
         (out / f"ticks_{d}.tsv").write_text((here / "ticks" / f"ticks_{d}.tsv").read_text())
+    strict = here / STRICT
+    if strict.exists():
+        (out / STRICT).write_text(strict.read_text())
     (out / "results.tsv").write_text(text)
+    if a.repair:
+        print(f"NOT the registered code, which is {record['registered_commit']}")
     print(f"registered at {record['registered']}, code of {record['commit']}\n{agree}{text}wrote {at}")
     return 0
 

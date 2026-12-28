@@ -146,14 +146,15 @@ def main() -> int:
     ap.add_argument("--tsv", type=Path)
     ap.add_argument("--least-runs", type=int, default=LEAST_RUNS, help="for rehearsals and tests")
     ap.add_argument("--least-stocks", type=int, default=LEAST_STOCKS, help="for tests on small made-up days")
+    ap.add_argument("--empty", default="", help="days on which the rule finds no stock: they have no number")
     ap.add_argument("--quiet", action="store_true", help="show nothing: the second version has to agree first")
     a = ap.parse_args()
     split = [x.split(",") for x in a.days.split("/")]
     names = [d for x in split for d in x]
     groups = [[names.index(d) for d in x] for x in split]
     runs = read(a.runs)
-    if gone := set(names) - {d for d, _ in runs}:
-        raise SystemExit(f"no runs at all of {', '.join(sorted(gone))}")
+    if gone := (set(names) - {d for d, _ in runs}) ^ {d for d in a.empty.split(",") if d}:
+        raise SystemExit(f"no runs at all, or runs of a day without stocks: {', '.join(sorted(gone))}")
     got = [day_numbers(runs, d, a.least_stocks) for d in names]
     days, stocks = [g[0] for g in got], "/".join(str(g[1]) for g in got)
     test.CLAIMS = CLAIMS

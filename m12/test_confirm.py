@@ -379,7 +379,11 @@ def test_a_run_that_is_there_twice_or_not_at_all(tmp_path):
     (tmp_path / "runs.tsv").write_text("\n".join(lines) + "\n")
     call = [sys.executable, "-B", ROOT / "m12" / "confirm.py", tmp_path / "runs.tsv", "--days", "a1/b1"]
     r = subprocess.run(call, capture_output=True, text=True, check=False)
-    assert r.returncode == 1 and "no runs at all of b1" in r.stderr
+    assert r.returncode == 1 and "without stocks: b1" in r.stderr
+    r = subprocess.run([*call, "--empty", "b1"], capture_output=True, text=True, check=False)
+    assert r.returncode == 0 and "2/0" in r.stdout
+    r = subprocess.run([*call, "--empty", "a1,b1"], capture_output=True, text=True, check=False)
+    assert r.returncode == 1 and "without stocks: a1" in r.stderr
 
 
 def test_too_few_runs_and_too_few_stocks(tmp_path):
@@ -449,7 +453,8 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
         return (tmp_path / "page.md").read_text() if r.returncode == 0 else r.stderr
 
     whole = page(rows)
-    assert (tmp_path / "page.png").stat().st_size > 10_000 and report.NONE not in whole and "EXPLORATORY" not in whole
+    assert (tmp_path / "page.png").stat().st_size > 10_000 and whole.count(report.NONE) == 1
+    assert "EXPLORATORY" not in whole
     for r in rows:  # the mean of every number, in one of the ways in which numbers are written there
         m = float(r["mean"])
         ways = {f"{m:.3f} [", f"{m:,.0f} [", f"{100 * m:.0f}% [", f"{100 * m:.1f}% ["}
@@ -476,6 +481,15 @@ def test_the_report_shows_everything_and_every_verdict(tmp_path):
     shown = lock.count("0.777 [") + lock.count("78% [") - 2  # the claims are there twice
     assert shown == sum(r["rule"] == "lock" for r in rows)
     assert report.NONE in page([r for r in rows if r["number"] != "place"])
+    low = [r | ({"mean": "0.019"} if r["number"] == "stay_median" else {}) for r in rows]
+    assert "The middle stock of a day has 0.019, which is not above the bound" in page(low)
+    assert page(rows).count("also above the bound") == 2 and page(low).count("also above the bound") == 1
+    part = tmp_path / "strict.tsv"
+    call = [sys.executable, "-B", ROOT / "m12" / "confirm.py", tmp_path / "runs.tsv", "--days", groups[9:]]
+    subprocess.run([*call, "--least-runs", "3", "--tsv", part, "--quiet"], check=True)
+    mean = next(r["mean"] for r in table(part.read_text()) if r["number"] == "stay")
+    assert f"| Error, stay, checked rules | {float(mean):.3f} [" in page(rows, "--strict", part)
+    assert "not a part of these days" in page(rows, "--strict", tmp_path / "r.tsv")
     assert "has no place for surprise" in page([*rows, rows[-1] | {"number": "surprise"}])
     assert "a number is there twice" in page([*rows, rows[-1]])
     assert "not the days" in page(rows, "--days", "20300101/20300201")

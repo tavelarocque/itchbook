@@ -43,7 +43,7 @@ So claim 1 is mostly a statement about long queues, and a quarter of it is gone 
 
 **Where the claims come from.** The first study used eight stocks and then 160. There the error was 0.033 and 0.031 for the maker that stays, and 0.063 and 0.055 for the one that leaves. Two things changed since.
 
-- *The stocks are picked by a rule, on each day by itself.* The eight stocks were chosen because their spread was nearly always one tick in 2019. Prices have changed since, and which stocks trade at one tick on the new days is not known here. The three main limits of the rule in section 3 (one cent for 90% of the time, 5 dollars, 100,000 shares) are those of the 160 stocks, whose results had been seen. New are the choice day by day, the 20,000 seconds and the kinds of securities. The first two were fixed from the number of stocks that the rule finds. The kinds came out of the review (section 3), and on the old days they move no number behind the claims by more than 0.0001. It finds between 253 and 314 stocks a day, and at most half of them were among the 160. For the others alone the two numbers are about as large (0.035 and 0.032).
+- *The stocks are picked by a rule, on each day by itself.* The eight stocks were chosen because their spread was nearly always one tick in 2019. Prices have changed since, and which stocks trade at one tick on the new days is not known here. The three main limits of the rule in section 3 (one cent for 90% of the time, 5 dollars, 100,000 shares) are those of the 160 stocks, whose results had been seen. New are the choice day by day, the 20,000 seconds and the kinds of securities. The first two were fixed from the number of stocks that the rule finds. The kinds came out of the review (section 3), and on the old days they move neither mean behind the claims by more than 0.0001, and no single day by more than 0.0003. It finds between 253 and 314 stocks a day, and at most half of them were among the 160. For the others alone the two numbers are about as large (0.035 and 0.032).
 - *Both bounds were set after the old results.* The author's first version of claim 1 said "more than 0.01". The old days would confirm that almost whatever happens, so it was raised to 0.02, the size that M9 fixed as the one that matters and M11 uses too. Claim 2 had a bound of zero until the outside review said that the same argument holds for it. It is now half of the other one. The drafts in the repository show the second change. The first was made before the first draft was saved, so nobody can check it.
 
 **How sure is the outcome?** Fairly sure, if the market still works as in 2019 (section 6). So the use of this study is not suspense. It is to find out whether a result of old, much-used days survives six years and a new choice of stocks, with everything written down first. The two claims are also not two independent pieces of evidence. Over the old days their numbers move together (a correlation of 0.75), and a stock with a large error for one maker has a large one for the other.
@@ -101,7 +101,7 @@ A stock counts on a day if both makers fill at least 1,000 shares with the real 
 1. **For the maker that stays, the error of the uniform guess is above 0.02 ticks a share.**
 2. **Per filled share, the error for the maker that leaves is larger than the error for the one that stays, by more than 0.01 ticks.**
 
-The first claim has the bound that M9 and M11 use for a size that matters. The second has half of it. That is a choice and not a result: on the old days the two makers really differ by 0.049 ticks a share, and a guess that moves such a difference by a fifth can mislead somebody who compares strategies.
+The first claim has the bound that M9 and M11 use for a size that matters. The second has half of it. That is a choice and not a result. The same 0.02 would be the simplest measure for both. With it claim 2 would be confirmed 85% of the time if the new days are like the old ones, and 36% if they vary twice as much. Half of it was taken for more power.
 
 Claim 2 has a second meaning. The error of leave minus the error of stay is the same number as the cost of leaving that the guess hides. On the old days leaving costs 0.049 ticks a share with the real place, and the guess shows only 0.016 of it.
 
@@ -118,6 +118,8 @@ It is the test of M11, with its reasons in section 7 of `docs/src/m11_registrati
 | **Not shown** | neither |
 | **No test** | fewer than four runs have a day with a number. It still counts as one of the two for Holm |
 
+A day on which the rule finds no stock, or fewer than 30 that count, has no number. If M6's check of the files leaves fewer than four runs of days, nothing is run at all, and the verdict of both claims is "no test".
+
 "Not shown" does not mean that the claim is false. The values of all days are printed either way, and with four runs or more a 95% interval over the runs.
 
 **Power** (`m12/power.py`). If run means are normal, with the means and covariances of the eight old days and a correlation of 0.5 between the days of a run, the claims are confirmed this often:
@@ -133,12 +135,13 @@ It is the test of M11, with its reasons in section 7 of `docs/src/m11_registrati
 | Four runs, and days that vary twice as much | 54.4% | 55.0% | 48.2% |
 | Half as far, and days that vary twice as much | 23.7% | 24.4% | 17.8% |
 
-The last two rows are the price of being wrong about how much the days differ from each other. Six years lie between the old days and most of the new ones, so they are not far-fetched. If a claim is not confirmed, the reason can be a changed market. It can also be shorter queues, higher prices or another mix of stocks, with a guess that is as good or as bad as before: over the old stock-days the error grows by 0.017 ticks each time the queue doubles, so with all queues half as long claim 1 would sit at about its bound. The average length of the queue is reported beside the claims for this reason.
+The last two rows are the price of being wrong about how much the days differ from each other. Six years lie between the old days and most of the new ones, so they are not far-fetched. If a claim is not confirmed, the reason can be a changed market. It can also be shorter queues, higher prices or another mix of stocks, with a guess that is as good or as bad as before: over the old stock-days the error grows by 0.017 ticks each time the queue doubles, so with all queues half as long claim 1 would sit at about its bound. The average length of the queue is reported beside the claims for this reason. If the mean of a claim is above its bound and the middle stock is not, the page with the results says that the claim is about the average and not about a typical stock.
 
 **Reported and not tested**, for the same days and stocks:
 
 - every row of the second table in section 2, and the part of the stocks in which the error and the difference are above zero (old days: 97% and 84%);
 - both numbers behind the claims without the stocks between 9.50 and 10.50 dollars (0.036 and 0.032);
+- both claims without M6's five days, for a reader who takes M6's sentence about them literally (section 2). Four runs of days are left then;
 - the error of the maker that leaves, by itself (0.069), and in the fifths of the stocks with the shortest and the longest queues (0.028 and 0.148);
 - the average number of shares ahead of the staying maker when it joins (4,108);
 - the errors of the pessimistic guess (-0.040 and -0.038) and of hftbacktest's power3 (-0.004 and 0.013);
@@ -153,16 +156,20 @@ The table of all stocks with their class, spread, price and volume is published 
 1. The code and this document are committed and tagged, and this document is registered with the commit's hash, **before any of the thirteen files is downloaded** (for six of them, downloaded again). M6 and M11 are registered first or on the same day, and nothing is fetched for any of the three until all of them are.
 2. M6 and M11 fetch and check the files, and their manifests with the hash of every file are committed.
 3. `m12/registered_run.py` takes the code out of the registered commit, compares every file with its hash, writes down the commit, the tools and the hashes, and refuses to go on until that record is pushed.
-4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again (below), and no result is shown until all of them agree.
+4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again (below), and no result is shown until all of them agree. If one does not, only its name and the number of differences are shown. The differences could give the results away, so they are written to a file, and its hash is shown.
 5. The output is committed unedited. `m12/report.py` turns it into the page with the results. The order of that page, its tables and the sentence for each verdict are part of the registered code.
 
 **The three second looks:**
 
 - `m12/ref/ticksref.py` measures the spreads of the picked stocks with the simulator's own book;
-- `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list. A guessed place is a fraction, and when exactly half a share gets past it, the last digit of a sum decides. The two versions may decide such a tie differently, if that alone explains every difference in the run;
+- `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list. A guessed place is a fraction, and when exactly half a share gets past it, the last digit of a sum decides. The two versions may decide such a tie differently, if that alone explains every difference in the run. A tie is anything within a millionth of half a share, one or two of a run may be turned, and at most 100 choices are tried. On 160 old stock-days one was always enough. If more are needed, the run counts as a disagreement. The sample finds mistakes that touch many stocks. One in a hundred stocks would be missed about half of the time, and would hardly move a mean over 250 of them;
 - `m12/ref/confirmref.py` picks the stocks again and computes every number again from the table of runs. It shares no code with the first program, but it does read the same table. That is why the second check is there.
 
-If a bug is found after the run, the first results stay, and the repaired ones are written beside them with the reason. No parameter, rule or claim changes after a test file is opened. Every other M12 number on these days is exploratory.
+**If a bug is found after the run,** the first results stay. The bug is fixed in a new commit, `start --repair 1` and `run --repair 1` use that commit, and the new results are written beside the first with the reason. **If there are no first results,** because a second version does not agree, a file cannot be read, or the compiler has changed since the start, the reason is committed first, and the same path is used. Such a repair needs the record of the first start on the server, made with the registered commit. It says in its own record and above its results that this is not the registered code. When two versions disagree, the registered one counts unless it is shown to depart from this text.
+
+**Changes.** No parameter, rule or claim changes after a test file is opened. Every other M12 number on these days is exploratory.
+
+**What no program can stop.** Somebody can delete files, move the tag before the lists of the days are committed, change such a list in a second commit, read the working folder of a run that broke off, or use a second copy of the repository. The record of the start names the commit, every file with its hash, and how often the lists were changed. It is on a server that is not the author's before the run, so that others could see it.
 
 ## 8. What this study cannot show
 

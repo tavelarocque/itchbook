@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write the results of the registered run of M12 as a document, from the committed output of confirm.py alone.
 
-    report.py RESULTS.tsv --days A/B,C/D --out REPORT.md [--ticks DIR] [--old m12/results/old_days.tsv]
-              [--exploratory "why"]
+    report.py RESULTS.tsv --days A/B,C/D --out REPORT.md [--strict WITHOUT_M6.tsv] [--ticks DIR]
+              [--old m12/results/old_days.tsv] [--exploratory "why"]
 
 This was written before any test day was downloaded. What is shown, its order
 and the sentence for each verdict are fixed here, so the outcome cannot change
@@ -140,7 +140,39 @@ def claim_text(r: Results, old: Results, k: str, seen: bool) -> str:
         lines.append(f"On the old days it was {before:.3f}, which lies {inside} the interval of the checked rules.")
         if high < BOUND[k]:
             lines.append(f"The whole interval lies below the bound of {BOUND[k]}.")
+    lines.append(typical(r, k))
     return "\n".join(lines) + "\n"
+
+
+def typical(r: Results, k: str) -> str:
+    """The average leans on stocks with long queues. So the middle stock is always named beside it."""
+    middle = r.value(f"{k}_median")
+    if math.isnan(middle):
+        return "The middle stock was not computed."
+    said = f"The middle stock of a day has {middle:.3f}"
+    if middle > BOUND[k]:
+        return f"{said}, also above the bound."
+    return (
+        f"{said}, which is not above the bound. So whatever the verdict says, it is about the average of the stocks "
+        "and not about a typical one, and it must be quoted that way."
+    )
+
+
+def hidden(r: Results) -> str:
+    real, more = r.value("leaving"), r.value("leave_more")
+    if math.isnan(real) or math.isnan(more):
+        return "What leaving costs was not computed."
+    return f"With the real place leaving changes the profit by {real:.3f} a share. The guess shows {real + more:.3f}."
+
+
+def strict_text(s: Results | None) -> str:
+    if s is None:
+        return NONE + "\n"
+    rows = []
+    for k, name in (("stay", "Error, stay"), ("leave_more", "Leave minus stay")):
+        for rule in ("checked", "lock"):
+            rows.append([f"{name}, {rule} rules", s.show(k, rule), f"{float(s.rows[k, rule]['p']):.4f}"])
+    return grid(["", "Mean over the runs, 95% interval", "p against the bound, not a verdict"], rows)
 
 
 def flips(r: Results) -> str:
@@ -174,7 +206,15 @@ def stocks_text(r: Results, ticks: Path | None) -> str:
     return grid(head, rows)
 
 
-def write(r: Results, old: Results, groups: list[list[str]], figure: str, ticks: Path | None, why: str | None) -> str:
+def write(
+    r: Results,
+    old: Results,
+    strict: Results | None,
+    groups: list[list[str]],
+    figure: str,
+    ticks: Path | None,
+    why: str | None,
+) -> str:
     out = ["# What a guessed place in the queue does to a backtest: the registered run", ""]
     if why:
         out += [f"**EXPLORATORY, not the registered run: {why}**", ""]
@@ -190,6 +230,8 @@ def write(r: Results, old: Results, groups: list[list[str]], figure: str, ticks:
         claim_text(r, old, "leave_more", bool(why)),
         flips(r),
         "",
+        hidden(r),
+        "",
         f"![Both numbers on each day, with their bounds.]({figure})",
         "",
         "## Day by day",
@@ -202,7 +244,9 @@ def write(r: Results, old: Results, groups: list[list[str]], figure: str, ticks:
         for d in days:
             values = [r.value(k, rule, d) for k, rule in cells]
             rows.append([str(g), d, *(NONE if math.isnan(v) else f"{v:.3f}" for v in values)])
-    out += [grid(head, rows), "## How much hangs on the choices", ""]
+    out += [grid(head, rows), "## Without M6's five days", ""]
+    out += ["Not tested. M6's plan can be read so strictly that its days belong to it alone.", "", strict_text(strict)]
+    out += ["## How much hangs on the choices", ""]
     out += ["Not tested. The last column says whether both means are above the two bounds.", ""]
     rows = []
     for text, stay, more in CHOICES:
@@ -273,11 +317,14 @@ def main() -> int:
     ap.add_argument("results", type=Path)
     ap.add_argument("--days", required=True, help="A/B,C/D: a slash between runs, a comma inside one")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--strict", type=Path, help="the output for the days that are not M6's")
     ap.add_argument("--ticks", type=Path, help="folder with ticks_DAY.tsv, for the table of the stocks")
     ap.add_argument("--old", type=Path, default=ROOT / "m12" / "results" / "old_days.tsv")
     ap.add_argument("--exploratory", metavar="WHY")
     a = ap.parse_args()
-    r, old = Results(a.results), Results(a.old)
+    r, old, strict = Results(a.results), Results(a.old), Results(a.strict) if a.strict else None
+    if strict and not set(strict.days) < set(r.days):
+        raise SystemExit("--strict is not a part of these days")
     groups = [g.split(",") for g in a.days.split("/")]
     if [d for g in groups for d in g] != r.days:
         raise SystemExit("--days are not the days of the results")
@@ -285,7 +332,7 @@ def main() -> int:
         raise SystemExit(f"this report has no place for {', '.join(more)}")
     figure = a.out.with_suffix(".png")
     draw(r, old, groups, figure)
-    a.out.write_text(write(r, old, groups, figure.name, a.ticks, a.exploratory))
+    a.out.write_text(write(r, old, strict, groups, figure.name, a.ticks, a.exploratory))
     print(f"wrote {a.out} and {figure.name}")
     return 0
 
