@@ -64,6 +64,7 @@ BUGS = [
     ("ref/runsref.py", "the sample is not compared", "                        bad += 1\n", "                        bad += 0\n"),
     ("ref/makerref.py", "the last orders stay in the book", "            for o in work.values():\n", "            for o in ():\n"),
     ("maker.py", "the last orders stay in the book", "    for o in mine:\n        if o is not None:\n            o.cancel()\n", ""),
+    ("ref/runsref.py", "with a tie anything goes", "        if not any(differs(theirs[k], v) for k, v in mine.items()):\n", "        if True:\n"),
     ("ref/runsref.py", "a level that is empty stays", "        if self.size[side][price] == 0:\n            del self.size[side][price]\n", ""),
     ("ref/runsref.py", "of two orders of ours the worse is served first", 'key=lambda o: -o.price if side == "B" else o.price', 'key=lambda o: o.price if side == "B" else -o.price'),
     ("ref/confirmref.py", "a mid from somewhere else is not noticed", "if any(float(r[\"mid\"]) != mid.get(s)", "if False and any(float(r[\"mid\"]) != mid.get(s)"),

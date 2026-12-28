@@ -211,6 +211,34 @@ def test_the_third_exchange_is_the_slow_one(tmp_path):
             ]
 
 
+def test_the_third_exchange_serves_in_the_same_order():
+    import runsref
+
+    slow, quick = exchref.SlowExchange("exact", "checked"), runsref.Exchange("exact", "checked")
+    for x in (slow, quick):
+        x.trading = True
+        for k, (side, price) in enumerate((("B", 9_900), ("B", 10_000), ("S", 10_300), ("B", 9_900), ("S", 10_100))):
+            x.arrive(exchref.Mine(k, side, price, 100, False))
+    assert [o.number for o in slow.served("B")] == [o.number for o in quick.served("B")] == [1, 0, 3]
+    assert [o.number for o in slow.served("S")] == [o.number for o in quick.served("S")] == [4, 2]
+
+
+def test_a_tie_may_go_either_way(tmp_path):
+    import runsref
+
+    import synth
+
+    (tmp_path / "d.itch").write_bytes(synth.stream(6_000, seed=33, start=57_000, seconds=600))
+    run = (tmp_path / "d.itch", 1, "Q", "stay", "uniform", "checked")
+    first, ties = runsref.made(*run)
+    assert ties == 2 and runsref.again((*run, first)) == (first, 2, 0)
+    for tried, turned in enumerate(({0}, {1}), start=1):
+        other, _ = runsref.made(*run, turned)
+        assert other != first and runsref.again((*run, other)) == (other, 2, tried)
+    mine, _, tried = runsref.again((*run, other | {"shares": other["shares"] + 1}))
+    assert mine == first and tried == 0  # a difference that no tie explains stays one
+
+
 def test_the_sample_of_the_runs(tmp_path):
     import synth
 

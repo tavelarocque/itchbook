@@ -107,7 +107,14 @@ class SlowExchange:
         return sum(self.real[x][2] for x in self.before(o)) if any(x is o for x in q) else 0
 
     def first(self, o):
-        return not self.before(o) if self.model == "exact" else o.guess < 0.5
+        return not self.before(o) if self.model == "exact" else self.nobody(o)
+
+    def nobody(self, o):
+        return o.guess < 0.5
+
+    def past(self, o, n):
+        """The whole shares of a trade of n that get past a guessed place."""
+        return math.floor(max(0.0, n - o.guess) + 0.5)
 
     def served(self, side):
         """Our orders on a side in the order in which a trade would meet them."""
@@ -212,7 +219,7 @@ class SlowExchange:
             if self.model == "exact":
                 can = n if self.first(o) else 0
             else:
-                can = math.floor(max(0.0, n - o.guess) + 0.5)
+                can = self.past(o, n)
             o.guess = min(max(0.0, o.guess - n), total - n)
             o.about = 0 if o.paused else can - (n - budget)
             budget -= max(0, min(o.about, o.left))

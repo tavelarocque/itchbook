@@ -155,7 +155,7 @@ The table of all stocks with their class, spread, price and volume is published 
 3. `m12/registered_run.py` takes the code out of the registered commit, compares every file with its hash, writes down the commit, the tools and the hashes, and refuses to go on until that record is pushed.
 4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again, and no result is shown until all of them agree:
    - `m12/ref/ticksref.py` measures the spreads of the picked stocks with the simulator's own book;
-   - `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list;
+   - `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list. A guessed place is a fraction, and when exactly half a share gets past it, the last digit of a sum decides. The two versions may decide such a tie differently, if that alone explains every difference in the run;
    - `m12/ref/confirmref.py` picks the stocks again and computes every number again from the table of runs. It shares no code with the first program, but it does read the same table. That is why the second check is there.
 5. The output is committed unedited.
 
