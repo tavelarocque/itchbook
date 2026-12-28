@@ -27,6 +27,8 @@ UP = {"A_back": 1, "W_own": -1}
 # The claims, and what is reported beside them.
 NUMBERS = [*BOUND, "A_front", "W_follow"] + [f"{w}_no_rebate" for w in ("W_own", "W_follow")]
 NUMBERS += [f"{part}_{who}" for who in ("own", "follow") for part in ("filled", "per_fill")]
+BESIDE = [f"{k}_{what}" for k in BOUND for what in ("middle", "companies", "part")]
+NUMBERS += BESIDE
 KEYS = ["side", "half_hour", "tilt", "place", "length", "pace", "calm"]
 
 
@@ -96,7 +98,7 @@ def places(folder: Path, day: str, rule: int) -> dict[str, dict[str, float]]:
     f["gross"] = f.part * np.where(f.side == 0, f.mid - f.price, f.price - f.mid) / 100
     f["earned"] = f.gross + f.part * f.rebate
     s = s[~s.index.isin(f.row[~f.good]) & (s.end == 0)]
-    out: dict[str, dict[str, float]] = {k: {} for k in NUMBERS if k[0] != "A"}
+    out: dict[str, dict[str, float]] = {k: {} for k in NUMBERS if k[0] != "A" and k not in BESIDE}
     # The owner escapes the same nanosecond too.
     for key, how, like, wait in (("W_own", 1, 0, -1), ("W_follow", 3, 4, MS)):
         late = f[f.ts - f.ts_place > wait].groupby("row")[["part", "gross", "earned"]].sum()
@@ -187,12 +189,23 @@ def main() -> int:
                 got[f"A_{place}", rule] = warning(a.places / folder, d, letter)
             for key, x in places(a.cancels, d, number).items():
                 got[key, rule] = x
+            for k in BOUND:
+                its = got[k, rule]
+                got[f"{k}_middle", rule] = got[f"{k}_part", rule] = its
+                got[f"{k}_companies", rule] = {s: v for s, v in its.items() if s not in ("SPY", "QQQ", "IWM", "TQQQ")}
         for k in NUMBERS:  # the stocks that count under both rules, and at least five of them
             one, two = got[k, "checked"], got[k, "lock"]
             shared = [s for s in one if s in two]
             counts[k, d] = len(shared)
             for rule, x in (("checked", one), ("lock", two)):
-                mine[k, rule, d] = np.mean([x[s] for s in shared]) if len(shared) >= a.least_stocks else math.nan
+                v = np.array([x[s] for s in shared])
+                if k == "A_back_part":
+                    v = v > BOUND["A_back"]
+                if k == "W_own_part":
+                    v = v < BOUND["W_own"]
+                if k.endswith("_middle") and len(v):
+                    v = np.sort(v)[[(len(v) - 1) // 2, len(v) // 2]]
+                mine[k, rule, d] = v.mean() if len(shared) >= a.least_stocks else math.nan
     theirs = pd.read_csv(a.against, sep="\t").set_index(["claim", "rule"])
     worst, p, enough = 0.0 if len(theirs) == 2 * len(NUMBERS) else math.inf, {}, {}
 

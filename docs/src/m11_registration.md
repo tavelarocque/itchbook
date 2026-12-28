@@ -1,6 +1,6 @@
 # Pre-registration: when should a resting order leave the queue?
 
-_Tave La Rocque. FIFTH DRAFT of 25 December 2026, not frozen and not registered. It will be frozen at the tag `m11-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The designs behind the claims are in `docs/src/m7_cancel.md`, `m8_place.md`, `m9_cancels.md` and `m10_follow.md`. Where they differ from this document, this document decides. Where the text leaves room, the appendix decides._
+_Tave La Rocque. SIXTH DRAFT of 28 December 2026, not frozen and not registered. It will be frozen at the tag `m11-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. Commit: COMMIT_HASH. A commit cannot contain its own hash, so the hash is filled in only in the PDF that is registered. The designs behind the claims are in `docs/src/m7_cancel.md`, `m8_place.md`, `m9_cancels.md` and `m10_follow.md`. Where they differ from this document, this document decides. Where the text leaves room, the appendix decides._
 
 ## 1. The question
 
@@ -26,28 +26,34 @@ Both claims hold on each of the eight days under both rules, claim 2 once by onl
 
 **How the claims came about.** Each study was designed with the last one's results in mind, and all eight days had served earlier studies. Claim 1 says "less than 0.02" because the first idea, that a warning in the book helps, came to little.
 
-**What changed since the first draft.** All drafts are of 25 December 2026 and are in the repository's history (commits 2f01d02, cede241, 4359e29, 38d53fc). The first, the third and the fourth were reviewed by three language models that had no part in writing them: each time one wrote a second program from the text alone, one attacked the design, and one compared the code with the text. All of this came before the registration and before any test file was opened. Six of the files had been downloaded and hashed in October, as described below.
+**What changed since the first draft.** The first five drafts are of 25 December 2026, the sixth is of 28 December, and all are in the repository's history (the first four are commits 2f01d02, cede241, 4359e29, 38d53fc). The first, the third and the fourth were reviewed by three language models that had no part in writing them: each time one wrote a second program from the text alone, one attacked the design, and one compared the code with the text. All of this came before the registration and before any test file was opened. Six of the files had been downloaded and hashed in October, as described below.
 
-- *Three claims were dropped.* The first draft had five.
-  - It said that at the front of the queue the warning avoids more of the losing fills than of the others. That holds in random markets where nobody knows anything (`m11/random_markets.py`), so confirming it would have said nothing.
-  - "A front above -0.02" is reported now and not tested. One of its eight old values lies far below the others. If the new days are like that, a t test with five runs would confirm the claim wrongly about one time in five and not one in twenty.
-  - "W follow above -0.02" said that when somebody leaves quietly, the news is worth little to the others in the queue. It rested on an unfair comparison, described next. With the present one it is -0.011 on the old days and not -0.006, and in a made-up market it is -0.012 although nobody knows anything. So it can carry no claim in either direction.
-- *W got a fairer comparison, in three steps.* It should be zero where nobody knows anything, and in random markets it was not.
-  - In the second draft place got five steps and size four, and withdrawals with nobody behind them were left out. Which steps to use was decided on random markets, among nine finer versions of which only the share of matched withdrawals had been seen on real days. The decision was not fully blind: while the cause was being searched for, one still finer version had been run on a quarter of the old withdrawals, and gave -0.010 where the old steps gave -0.009.
-  - The third draft still compared unlike things. A withdrawn order had to be light and to have somebody behind it, and the ordinary order it was compared with did not. A review pointed this out, and that fills in the random markets earned money, while real ones lose it. In markets made in answer, where fills lose, that gave W too high by up to 0.02 (they are not in the repository any more, because the next review found them too simple). So the ordinary orders now have to pass the same conditions.
-  - The fourth draft went one step too far. It also described the book of an ordinary order as if that order had left. But it is still there, and it still holds the price. The review built a market in which a queue that runs out moves the price, and withdrew orders at random: W own was -0.010 there. Now every book is described as it stands: without the order that left, and with the order that stayed. In that market W own is then 0.0004, with an error of 0.0007. A second reviewer found the same in a market of its own, which is now `m11/queue_market.py`.
+- *Three claims were dropped.* The first draft had five. (a) It said that at the front of the queue the warning avoids more of the losing fills than of the others. That holds in random markets where nobody knows anything (`m11/random_markets.py`), so confirming it would have said nothing. (b) "A front above -0.02" is reported now and not tested. One of its eight old values lies far below the others. If the new days are like that, a t test with five runs would confirm the claim wrongly about one time in five and not one in twenty. (c) "W follow above -0.02" said that when somebody leaves quietly, the news is worth little to the others in the queue. It rested on an unfair comparison, described next. With the present one it is -0.011 on the old days and not -0.006, and in a made-up market it is -0.012 although nobody knows anything. So it can carry no claim in either direction.
+- *W got a fairer comparison, in three steps.* It should be zero where nobody knows anything, and in random markets it was not. (a) In the second draft place got five steps and size four, and withdrawals with nobody behind them were left out. Which steps to use was decided on random markets, among nine finer versions of which only the share of matched withdrawals had been seen on real days. The decision was not fully blind: while the cause was being searched for, one still finer version had been run on a quarter of the old withdrawals, and gave -0.010 where the old steps gave -0.009. (b) The third draft still compared unlike things. A withdrawn order had to be light and to have somebody behind it, and the ordinary order it was compared with did not. A review pointed this out, and that fills in the random markets earned money, while real ones lose it. In markets made in answer, where fills lose, that gave W too high by up to 0.02 (they are not in the repository any more, because the next review found them too simple). So the ordinary orders now have to pass the same conditions. (c) The fourth draft went one step too far. It also described the book of an ordinary order as if that order had left. But it is still there, and it still holds the price. The review built a market in which a queue that runs out moves the price, and withdrew orders at random: W own was -0.010 there. Now every book is described as it stands: without the order that left, and with the order that stayed. In that market W own is then 0.0004, with an error of 0.0007. A second reviewer found the same in a market of its own, which is now `m11/queue_market.py`.
 
   The last step was chosen after the old days had been seen with it. Six comparisons were run on them on 25 December 2026, with four and eight steps of size, five and eight steps of pace, and with and without the conditions. W own was between -0.018 and -0.014 in all six, and between -0.011 and -0.007 under the lock rules. The one used here gives -0.016 and -0.008.
 - *The clocks were moved.* The simulated orders of M7 to M10 were posted on round seconds, when computers like to act. Here they are posted 2.137 seconds later, and the ordinary moments of claim 2 fall 0.137 seconds after the quarters. With the round clocks the four means above are 0.004, -0.016, -0.001 and -0.013 (`old_days_round.tsv`).
 - *The test got stricter*, because neighbouring days are not independent (section 7).
 - *Eight days were added.* The first two drafts used only M6's five days. Those are two runs of neighbouring days, too few for an honest test. The eight were set aside for a replication of another study by the author, on order flow and volatility. He decided on 25 December 2026 to share them, before anything from them had been looked at.
 - *Mistakes in the code were repaired.* The two programs cut queue sizes into quarters in different ways, one on logarithms and one on shares. And a run that broke off before its first results could not have been repaired.
+- *The sixth draft changed no claim, bound or test.* It put into words how often claim 2 would be confirmed where nobody knows anything (section 6). It put the middle stock, the companies without the funds and the part of the stocks on the claimed side beside each claim. It checks the recorder behind claim 2 on real stocks of every day (section 8). And it closed ways in which the script of the run could be used wrongly, which a review of the plan for M12 had found in a copy of it.
 
 **Earlier sizes of W own.** It was -0.016 in the first version of M9 on six days with one withdrawal in four, -0.013 with every withdrawal, -0.010 on eight days when matched on the book after the withdrawal, -0.015 with finer steps, -0.014 with the moved clocks, -0.018 in the fourth draft and -0.016 now. On 30 January 2020 another quarter of the withdrawals had once moved it by 0.02. The reason was never found beyond chance, and it is why every withdrawal is used now.
 
 **What was left out.** M9 also looked at a place on the other side of the book, and M8 at the fills that a warning leaves behind. The first can no longer be told from zero by itself. Neither is a claim here.
 
-**Funds and other stocks.** Every stock counts the same. In the four index funds (SPY, QQQ, IWM, TQQQ) W own is -0.035 on the old days, and in the other stocks it is -0.008. Under the lock rules most of the gap is gone: -0.011 and -0.006 (`m11/results/old_days_weights.tsv`). This was seen after the results, and any such split of the new days is exploratory.
+**Funds and other stocks.** Every stock counts the same. In the four index funds (SPY, QQQ, IWM, TQQQ) W own is -0.035 on the old days, and in the other stocks it is -0.008. Under the lock rules most of the gap is gone: -0.011 and -0.006 (`m11/results/old_days_weights.tsv`). This was seen after the results. The middle stock of a day tells the same story: it is nearer to zero than the average. So for the new days three more numbers stand beside each claim. They are not tested, and any other split is exploratory. On the old days, mean and range of the days:
+
+| | Checked rules | Lock rules |
+|---|---|---|
+| A back, the middle stock | 0.001, -0.004 to 0.011 | 0.000, -0.007 to 0.012 |
+| A back, without the funds | 0.004, -0.010 to 0.020 | 0.001, -0.007 to 0.015 |
+| A back, stocks above -0.02 | 84%, 73% to 94% | 87%, 77% to 100% |
+| W own, the middle stock | -0.009, -0.013 to -0.005 | -0.006, -0.011 to 0.005 |
+| W own, without the funds | -0.008, -0.012 to 0.000 | -0.006, -0.011 to 0.002 |
+| W own, stocks below 0 | 87%, 62% to 100% | 76%, 38% to 100% |
+
+If claim 2 is confirmed and the middle stock is not below zero, the claim is about the average of these stocks and not about a typical one, and it is quoted that way.
 
 **The test days.** No price, trade or outcome from them has been read by this project. The author lived through these dates and knows in general terms how markets moved. Three things have to be said.
 
@@ -102,7 +108,7 @@ The order stands at the **back** of the queue it finds. For a number that is rep
 
 A stock counts on a day if it has at least 500 orders that count, 100 that fill, and 30 with a fill that the warning avoids.
 
-> **1.** At the back, A is above -0.02. The warning is worth less than 0.02 ticks a share more than the own-queue rule.
+**1.** At the back, A is above -0.02. The warning is worth less than 0.02 ticks a share more than the own-queue rule.
 
 The claim says that something is small. A would fall below the bound if the other side of the book told much that the order's own queue does not. In the made-up markets of section 6 that have enough orders at the back, A is between -0.006 and 0.008. So "confirmed" would mean that the real market is like them in this.
 
@@ -128,7 +134,7 @@ Every withdrawal is used that is **quiet** (nothing had changed at the two best 
 
 The first three describe the book as it stands once the ghost is there: after a withdrawal without the order that left, and at an ordinary moment with the order that was picked, because it stays. The last two describe it just before. A cell needs five ordinary moments. A stock counts on a day with 500 withdrawals in such cells, 100 of them with a fill, and 100 ordinary moments with a fill in the cells used.
 
-> **2.** W for the owner's place is below 0. The places that owners give up quietly are worse than places that look the same in this table.
+**2.** W for the owner's place is below 0. The places that owners give up quietly are worse than places that look the same in this table.
 
 **What zero means.** W compares, so it should be zero if owners leave at random. That was tried on ten made-up markets, in which every order, trade and withdrawal is drawn without a look at what comes next (`m11/results/random_markets.tsv`). Five are quick variants of M6's synthetic days (48 days each, with a W own on only 22 of them where the last of the queue leaves). In the other five the price moves when a queue is used up (12 long days each).
 
@@ -150,6 +156,17 @@ The first three describe the book as it stands once the ghost is there: after a 
 In eight of the ten W own is within about 0.005 of zero. In two it is not, although nobody knows anything: -0.006 where young orders leave more often, and -0.013 where trades come in runs on one side. The reviewers' own programs gave up to -0.014 for young orders and for lively spells, and -0.08 where one withdrawal sets off the next.
 
 **So claim 2 is a claim about a pattern, and not about knowledge.** The old result is -0.016, and -0.008 under the lock rules. Runs of trades on one side are common in real markets, and such a market alone can give a number of that size, without any owner looking at anything. "Confirmed" would mean one thing: on new days, too, the places that owners give up quietly are worse than places that look the same in these five facts. It would not say that owners saw it coming. No version of this comparison that was tried, also with only the lightest orders, is free of this.
+
+How often would such a market be confirmed? With the test of section 7 and the spread of the eight old days (`m11/no_knowledge.py`):
+
+| W own is, on average, | Checked | Lock | Claim 2 is confirmed |
+|---|---:|---:|---:|
+| as on the old days | -0.016 | -0.008 | 93% |
+| as in the made-up market with trades in runs on one side | -0.013 | -0.013 | 99.9% |
+| as in the made-up market with large trades, where young orders leave more | -0.006 | -0.006 | 68% |
+| zero | 0 | 0 | 2.4% |
+
+So a market in which nobody knows anything can pass this test even more surely than the real one. Whoever quotes a confirmed claim 2 has to quote this table with it.
 
 **Where W comes from** can be read from two numbers beside it: how much more often such places fill, and how much better or worse a filled share does. On the old days most of it is the first. Places that owners give up fill more often, by 5 shares in 100 under the checked rules and by 6 under the lock rules, in a market where a fill loses money. The filled shares themselves do about as badly as elsewhere under the checked rules (-0.004, and the interval includes zero), and better by 0.015 under the lock rules. So claim 2 says that the *place* is worse, and it does not say that each fill is.
 
@@ -192,14 +209,15 @@ For each claim, t is the distance of the mean of the runs from the bound, in the
 2. M6's `fetch` and `check` run as M6's registration says, and `m6/manifest.tsv` is committed. `m11/registered_run.py fetch` and `check` do the same for the other eight days, and `m11/manifest.tsv` is committed. Both commits stand on top of the registered one, and the script refuses anything else.
 3. `m11/registered_run.py start` checks that the tag is at the registered commit, that this commit is older than both manifests, and that checks and manifests agree. It writes down the commit, the tools, and the hash of every file that will be read. That record is committed and **pushed** before the run, and the run refuses without the push, so that its time stands on a server that is not the author's.
 4. `m11/registered_run.py run` takes the code out of the registered commit into a new folder and builds it there. On every day the orders at the back of the queue, with the round clocks, must equal those of a separate recorder byte for byte, or the run stops.
-5. `m11/ref/confirmref.py` recomputes all numbers, the stocks, the intervals, the p values and the verdicts from the recorders' tables. No result is shown or stored in the repository until both agree. A disagreement is a bug.
-6. The output is committed unedited. Every attempt is counted in the repository, and after one that broke off a reason is committed before the next.
+5. The numbers of claim 2 come from a second recorder, `itch-cancels`. `m11/ref/cancelsref.py` checks it on every day with its slow version, which reads the raw messages: of the stocks with at least 100 orders in the first five minutes, the one with the fewest messages for the whole day, against the rows of the registered table, and the first of the others by the SHA-256 of day and name for those five minutes. One wrong field stops the run.
+6. `m11/ref/confirmref.py` recomputes all numbers, the stocks, the intervals, the p values and the verdicts from the recorders' tables. No result is shown or stored in the repository until both agree. A disagreement is a bug. Then only its kind is shown. What the second version says could give the results away, so it is written to a file, and the hash of that file is shown.
+7. The output is committed unedited. Every attempt is counted in the repository, and after one that broke off a reason is committed before the next.
 
 No script can stop somebody who deletes files, swaps one of M6's cuts before the start, reads the working folder of a run that broke off, or uses a second copy of the repository. The pushed record of step 3 is there so that others could see it, and with the hashes in it anybody can cut the public files again and compare.
 
 The order in which this study, M6 and the study of volatility run does not matter: none reads the others' results, and nothing here changes after any of them is seen.
 
-**If a bug is found after the run,** the first results stay. The bug is fixed in a new commit, `start --repair 1` and `run --repair 1` use that commit, and the new results are written beside the first. Both are reported, with the difference in the code. **If there are no first results,** because the two programs disagree, a file cannot be read, or the compiler has changed since the start, the reason is committed first, and the same path is used. It is also used if M6 has to repair the parser after the download.
+**If a bug is found after the run,** the first results stay. The reason is written into `again.txt` and committed, the bug is fixed in a new commit, `start --repair 1` and `run --repair 1` use that commit, and the new results are written beside the first. Both are reported, with the difference in the code. **If there are no first results,** because the two programs disagree, a file cannot be read, or the compiler or a list of days has changed since the start, the same path is used, with the registered code if nothing is wrong with it. It is also used if M6 has to repair the parser after the download. Every repair needs the record of the first start on the server, made with the registered commit. It says in its own record and above its results that it is a second start, and whether it uses the registered code. **If the registered code cannot even start,** the reason and the new code are committed and pushed before anything is run, and nothing that comes out is called registered.
 
 **Changes.** No parameter, rule or claim changes after a test file is opened. Every other number from M7 to M10 on these days is exploratory, also the split by year.
 

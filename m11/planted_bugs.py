@@ -99,19 +99,40 @@ BUGS = [
     ("registered_run.py", "files are fetched before the registration", "    address(a.registered)\n    registered_code(a.commit, 0, before_the_days=False)", "    pass"),
     ("registered_run.py", "prices go to the wrong check", 'if x.split("=")[0] in a.files] for g in given)', "] for g in given)"),
     ("registered_run.py", "the plan may be younger than the days", ' or git("merge-base", "--is-ancestor", commit, added[-1]).returncode:', ":"),
-    ("registered_run.py", "the script may differ", "if mine.stdout != Path(__file__).read_bytes():", "if False:"),
+    ("registered_run.py", "the script may differ", "if script and mine.stdout != Path(__file__).read_bytes():", "if False:"),
     ("registered_run.py", "broken attempts need no reason", "if before != said or", "if"),
     ("registered_run.py", "reasons can be given beforehand", "if before != said or", "if before > said or"),
     ("registered_run.py", "the record may change after the push", 'git("log", "-1", "--format=%H", "--", at)', 'git("log", "--reverse", "--diff-filter=A", "--format=%H", "--", at)'),
     ("registered_run.py", "the start need not be pushed", 'if not pushed(f"{at}/started.json"):', "if False:"),
     ("registered_run.py", "another registration is accepted", "if (ROOT / MANIFEST).exists() and f", "if False and f"),
     ("registered_run.py", "a hash can be replaced", 'os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"', 'os.environ.pop("GIT_NO_REPLACE_OBJECTS", None)'),
-    ("registered_run.py", "the shell's flags are used", 'if k in ("PATH", "HOME", "TMPDIR", "CXX", "DEVELOPER_DIR", "SDKROOT")', 'if not k.startswith("PYTHON")'),
-    ("registered_run.py", "a repair needs results even if there are none", ' and not committed(f"{OUT}/again.txt")', ""),
+    ("registered_run.py", "the shell's flags are used", "# Flags and paths from the author's shell could change what is built.\n    env = {k: v for k, v in os.environ.items() if k in KEPT}", "env = {k: v for k, v in os.environ.items() if not k.startswith(\"PYTHON\")}"),
+    ("registered_run.py", "a repair needs results even if there are none", ' and not could_not_end(record, days)', ""),
     ("registered_run.py", "the reason need not be committed", "for x in (log, reasons) if", "for x in (log,) if"),
     ("registered_run.py", "attempts need not be committed", "for x in (log, reasons) if", "for x in (reasons,) if"),
-    ("registered_run.py", "a repair needs no first results", 'if a.repair and not committed(f"{OUT}/results.tsv") and not', "if False and not"),
+    ("registered_run.py", "a repair needs no first results", 'if not committed(f"{OUT}/results.tsv") and not could_not_end(record, days):', "if False:"),
+    ("registered_run.py", "a repair needs no first start", "first = first_start(days) if a.repair else a.commit", "first = a.commit"),
+    ("registered_run.py", "a repair needs no words", '    if not committed(f"{OUT}/again.txt"):', "    if False:"),
+    ("registered_run.py", "changed days are no reason", ' or record["days"] != days', ""),
+    ("registered_run.py", "changed tools are no reason", 'return record["tools"] != tools() or ', "return "),
+    ("registered_run.py", "a record by hand can be run", 'if a.repair and first_record()["commit"] != record["registered_commit"]:', "if False:"),
+    ("registered_run.py", "every second start is called unregistered", 'if record["commit"] == record["registered_commit"]:', "if False:"),
+    ("registered_run.py", "a dropped day stops everybody", 'if r["verdict"] == "keep" and known.get(', "if known.get("),
+    ("registered_run.py", "the first start may name another commit", '    registered_code(record["commit"], 0, script=False)\n', ""),
+    ("registered_run.py", "the server is not asked", 'git("ls-remote", "--heads", "origin").stdout.splitlines()', 'git("for-each-ref", "refs/remotes", "--format=%(objectname)").stdout.splitlines()'),
+    ("registered_run.py", "a manifest may name any file", 'if r["file"] != names[r["day"]]:', "if False:"),
+    ("registered_run.py", "a disagreement is printed", 'f"{what} does not agree{', 'f"{p.stdout}{what} does not agree{'),
+    ("registered_run.py", "nobody says that the code is not registered", "    if a.repair:\n        agree = ", "    if False:\n        agree = "),
     ("registered_run.py", "a rehearsal may use the new days", "if {c.stat().st_size for c in cuts.values()} & {c.stat().st_size for c in new if c.exists()}:", "if False:"),
+    ("ref/cancelsref.py", "a difference is not counted", "            total += bad\n", ""),
+    ("ref/cancelsref.py", "the quiet stock is not taken from the table", "            if name == quiet:\n                rows_of(", "            if False:\n                rows_of("),
+    ("ref/cancelsref.py", "the fills keep their old rows", 'g.write(f"{new[int(i)]}\\t{rest}")', "g.write(line)"),
+    ("ref/cancelsref.py", "a missing stock is not noticed", "if missing := set(symbols) - set(where):", "if missing := set():"),
+    ("ref/cancelsref.py", "a stock without orders is taken", "[s for s in symbols if early[where[s]] >= ENOUGH]", "symbols"),
+    ("confirm.py", "the middle stock is the average", 'np.median(x) if what == "middle" else np.mean(x)', "np.mean(x)"),
+    ("confirm.py", "the funds are among the companies", ' if what != "companies" or s not in FUNDS}', "}"),
+    ("confirm.py", "the bound itself is on the claimed side", "c.sign * (v - c.bound) > 0 for", "c.sign * (v - c.bound) >= 0 for"),
+    ("confirm.py", "the part ignores the direction", "c.sign * (v - c.bound) > 0 for", "(v - c.bound) > 0 for"),
 ]  # fmt: skip
 
 
@@ -119,7 +140,7 @@ def caught(bug) -> tuple[bool, str]:
     file, _, old, new = bug
     with tempfile.TemporaryDirectory() as d:
         root = Path(d) / "repo"
-        for part in ("m6", "m7", "m9", "m10", "m11", "tools/itchref"):
+        for part in ("m6", "m7", "m8", "m9", "m10", "m11", "tools/itchref", "include", "src"):
             shutil.copytree(ROOT / part, root / part, ignore=shutil.ignore_patterns("__pycache__", "results"))
         (root / "data").mkdir()
         shutil.copy(ROOT / "data" / "manifest.tsv", root / "data")

@@ -104,7 +104,11 @@ PARTS = {
     "W_own": ("W_own_no_rebate", "filled_own", "per_fill_own"),
     "W_follow": ("W_follow_no_rebate", "filled_follow", "per_fill_follow"),
 }
-NUMBERS = [c.key for c in CLAIMS] + ["A_front", "W_follow", *(k for x in PARTS.values() for k in x)]
+# And how much a claim's average leans on a few stocks: its middle stock, the average without the four index funds, and
+# the part of the stocks that lies on the claimed side of the bound.
+FUNDS = ("SPY", "QQQ", "IWM", "TQQQ")
+BESIDE = {f"{c.key}_{what}": (c, what) for c in CLAIMS for what in ("middle", "companies", "part")}
+NUMBERS = [c.key for c in CLAIMS] + ["A_front", "W_follow", *(k for x in PARTS.values() for k in x), *BESIDE]
 
 
 def cells(p) -> np.ndarray:
@@ -155,15 +159,31 @@ def day_numbers(places: Path, cancels: Path, day: str, rebates: dict[str, float]
         for rule in RULES:
             x = out[f"{rule}:{k}"]
             out[f"{rule}:{k}"] = {s: x[s] for s in sorted(both)}
+    stand_beside(out)
     return out
+
+
+def stand_beside(out: dict[str, dict[str, float]]) -> None:
+    """The stocks behind the numbers that say what a claim's average leans on. of_a_day makes the numbers."""
+    for name, (c, what) in BESIDE.items():
+        for rule in RULES:
+            x = out[f"{rule}:{c.key}"]
+            out[f"{rule}:{name}"] = {s: v for s, v in x.items() if what != "companies" or s not in FUNDS}
 
 
 def rebates_of(day: str) -> dict[str, float]:
     return m7.REBATES["2019" if day < CUT else "2026"]
 
 
+def of_a_day(name: str, x: list[float]) -> float:
+    c, what = BESIDE.get(name, (None, "mean"))
+    if what == "part":
+        return float(np.mean([c.sign * (v - c.bound) > 0 for v in x]))
+    return float(np.median(x) if what == "middle" else np.mean(x))
+
+
 def day_means(per: dict[str, dict[str, float]], least: int = LEAST_STOCKS) -> dict[str, float]:
-    return {k: float(np.mean(list(x.values()))) for k, x in per.items() if len(x) >= least}
+    return {k: of_a_day(k.split(":")[1], list(x.values())) for k, x in per.items() if len(x) >= least}
 
 
 def upper_tail(t: float, df: int) -> float:

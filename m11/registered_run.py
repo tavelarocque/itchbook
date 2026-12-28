@@ -22,8 +22,15 @@ there, and shows no number until the second version has found the same ones. Eve
 attempt is counted. After one that broke off, a line in again.txt has to say why
 before the next.
 
-`start --repair N --commit HASH` is for a bug found after the run. It uses other
-code and writes beside the first results, never over them.
+`start --repair N --commit HASH` is for a bug found after the run, or for a run
+that could not end. It wants the record of the first start on the server, a line
+in again.txt, and first results, an attempt that broke off, or tools or lists of
+days that changed. It says what it is, and writes beside the first results, never
+over them.
+
+When a second version does not agree, only the name of the check and the number
+of differences are shown. The differences themselves could give the results away
+before the code is repaired. They go to a file, and its hash is shown.
 
 No program can stop somebody who deletes files or uses a second copy of the
 repository. The pushed record is what makes that visible.
@@ -40,11 +47,19 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "m11-prereg-freeze-v1"
-M6_DAYS = ["20251216", "20251217", "20251218", "20260515", "20260518"]
+M6_FILES = {
+    "20251216": "S121625-v50.txt.gz",
+    "20251217": "S121725-v50.txt.gz",
+    "20251218": "S121825-v50.txt.gz",
+    "20260515": "itch50_05_15.gz",
+    "20260518": "itch50_05_18.gz",
+}
+M6_DAYS = list(M6_FILES)
 FILES = {
     "20210713": "S071321-v50.txt.gz",
     "20210813": "S081321-v50.txt.gz",
@@ -61,6 +76,8 @@ OLD_DAYS = ["20191230", "20200130"]
 RENAMED = "20220609"  # until then META was FB, and in 2021 another fund was called META
 SYMBOLS = "SPY,AMD,AAPL,MSFT,NVDA,META,QQQ,BABA,MU,TSLA,AMZN,T,QCOM,INTC,IWM,TQQQ,CRON,EBAY,VZ,SBUX"
 LEAST_RUNS = 4
+WORKERS = 4
+KEPT = ("PATH", "HOME", "TMPDIR", "CXX", "DEVELOPER_DIR", "SDKROOT")  # of the author's shell
 CLOCKS = {"places": 2137, "cancels": 137}  # ms after the round second and the round quarter of a second
 OUT = "m11/results/test_days"
 M6_MANIFEST, MANIFEST = "m6/manifest.tsv", "m11/manifest.tsv"
@@ -105,7 +122,7 @@ def ever_committed(at: str) -> bool:
 
 
 # ---- what may be used -----------------------------------------------------------------
-def registered_code(commit: str, repair: int, before_the_days: bool = True) -> None:
+def registered_code(commit: str, repair: int, before_the_days: bool = True, script: bool = True) -> None:
     if not re.fullmatch(r"[0-9a-f]{40}", commit or "") or git("cat-file", "-e", f"{commit}^{{commit}}").returncode:
         stop("give --commit with the full hash of the registered commit")
     if not repair:
@@ -118,14 +135,52 @@ def registered_code(commit: str, repair: int, before_the_days: bool = True) -> N
     mine = subprocess.run(
         ["git", "-C", str(ROOT), "show", f"{commit}:m11/registered_run.py"], capture_output=True, check=False
     )
-    if mine.stdout != Path(__file__).read_bytes():
+    if script and mine.stdout != Path(__file__).read_bytes():
         stop("this script is not the one in the registered commit")
 
 
 def pushed(at: str) -> bool:
-    """The last commit that touched the file is on a branch of a server, as far as this repository knows."""
+    """The last commit that touched the file is part of a branch of origin, and origin itself says so."""
     last = git("log", "-1", "--format=%H", "--", at).stdout.strip()
-    return bool(last) and bool(git("branch", "-r", "--contains", last).stdout.strip())
+    heads = [x.split()[0] for x in git("ls-remote", "--heads", "origin").stdout.splitlines()]
+    return bool(last) and any(git("merge-base", "--is-ancestor", last, h).returncode == 0 for h in heads)
+
+
+def first_record() -> dict:
+    """What the first start wrote down. There is no repair of something that was never begun."""
+    at = f"{OUT}/started.json"
+    if not committed(at) or not pushed(at):
+        stop(f"a repair needs {at} of the first start, committed and pushed")
+    record = json.loads((ROOT / at).read_text())
+    registered_code(record["commit"], 0, script=False)
+    return record
+
+
+def could_not_end(record: dict, days: list[dict[str, str]]) -> bool:
+    """A repair without first results is for a run that broke off, or that cannot begin because something changed."""
+    log = ROOT / OUT / "attempts.txt"
+    if log.exists() and log.read_text().strip() and committed(f"{OUT}/attempts.txt"):
+        return True
+    return record["tools"] != tools() or record["days"] != days
+
+
+def first_start(days: list[dict[str, str]]) -> str:
+    """The registered commit, if there is a reason for a repair."""
+    record = first_record()
+    if not committed(f"{OUT}/again.txt"):
+        stop(f"a repair needs its reason in {OUT}/again.txt, one line, committed")
+    if not committed(f"{OUT}/results.tsv") and not could_not_end(record, days):
+        stop(
+            "a repair needs the first results in the repository. Without them it needs an attempt that broke off, or "
+            "tools or lists of days that changed"
+        )
+    return record["commit"]
+
+
+def second_start(record: dict) -> str:
+    if record["commit"] == record["registered_commit"]:
+        return f"A second start with the registered code. {OUT}/again.txt says why"
+    return f"NOT the registered code, which is {record['registered_commit']}. {OUT}/again.txt says why"
 
 
 def address(url: str | None) -> str:
@@ -141,7 +196,7 @@ def read_table(path: Path) -> list[dict[str, str]]:
 
 def kept_days(a: argparse.Namespace) -> list[dict[str, str]]:
     """The days that M6's rules kept, with the hash of the cut that will be read."""
-    kept = []
+    kept, names = [], {**M6_FILES, **FILES}
     for at, days, folder in ((M6_MANIFEST, M6_DAYS, a.m6_work), (MANIFEST, list(FILES), a.cuts)):
         if not (ROOT / at).exists():
             stop(f"{at} is not there: fetch and check come first")
@@ -151,6 +206,8 @@ def kept_days(a: argparse.Namespace) -> list[dict[str, str]]:
         if [r["day"] for r in table] != days:
             stop(f"{at} does not hold the registered days")
         for r in table:
+            if r["file"] != names[r["day"]]:
+                stop(f"{r['day']}: {at} names another file than the plan")
             f = json.loads((folder / f"check_{r['day']}.json").read_text())
             # M6's check says "look" when a person has to decide.
             if f["sha256"] != r["sha256"] or f["verdict"] not in ("look", r["verdict"]):
@@ -205,7 +262,7 @@ def check(a: argparse.Namespace) -> int:
     # The hashes of the days that were downloaded in October 2026 are in the repository.
     known = {r["file"]: r["sha256"] for r in read_table(ROOT / "data" / "manifest.tsv")}
     for r in rows:
-        if known.get(r["file"], "-") not in ("-", r["sha256"]):
+        if r["verdict"] == "keep" and known.get(r["file"], "-") not in ("-", r["sha256"]):
             stop(f"{r['file']} is not the file that was downloaded in October 2026")
         r["cut"] = sha256(a.cuts / f"slice_{r['day']}.itch") if r["verdict"] == "keep" else "-"
     rows.sort(key=lambda r: r["day"])
@@ -235,12 +292,13 @@ def start(a: argparse.Namespace) -> int:
     out = f"{OUT}/repair_{a.repair}" if a.repair else OUT
     if ever_committed(f"{out}/started.json") or (ROOT / out).exists():
         stop(f"{out} was used before: the days are used once")
-    if a.repair and not committed(f"{OUT}/results.tsv") and not committed(f"{OUT}/again.txt"):
-        stop(f"a repair needs the first results in the repository, or in {OUT}/again.txt why there are none")
+    days = kept_days(a)
+    first = first_start(days) if a.repair else a.commit
     registered_code(a.commit, a.repair)
     if (ROOT / MANIFEST).exists() and f"# registered at {a.registered}" not in (ROOT / MANIFEST).read_text():
         stop(f"{MANIFEST} names another registration")
-    record = {"registered": a.registered, "commit": a.commit, "days": kept_days(a), "tools": tools()}
+    record = {"registered": a.registered, "commit": a.commit, "registered_commit": first, "repair": a.repair}
+    record |= {"days": days, "dropped": sorted(set(DAYS) - {k["day"] for k in days}), "tools": tools()}
     (ROOT / out).mkdir(parents=True)
     (ROOT / out / "started.json").write_text(json.dumps(record, indent=1) + "\n")
     print(f"wrote {out}/started.json. Commit it, push it, and then: registered_run.py run")
@@ -251,10 +309,27 @@ def start(a: argparse.Namespace) -> int:
 def call(*cmd, at: Path, what: str) -> str:
     began = time.monotonic()
     # Flags and paths from the author's shell could change what is built.
-    env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR", "CXX", "DEVELOPER_DIR", "SDKROOT")}
+    env = {k: v for k, v in os.environ.items() if k in KEPT}
     p = subprocess.run([str(c) for c in cmd], cwd=at, env=env, capture_output=True, text=True, check=False)
     if p.returncode:
         stop(f"{what} failed\n{p.stdout[-3000:]}{p.stderr[-3000:]}")
+    print(f"  {what}: {time.monotonic() - began:.0f} s", flush=True)
+    return p.stdout
+
+
+def look_again(*cmd, at: Path, work: Path, what: str) -> str:
+    """Run a second version. If it does not agree, say that and how often, and not where."""
+    began = time.monotonic()
+    env = {k: v for k, v in os.environ.items() if k in KEPT}
+    p = subprocess.run([str(c) for c in cmd], cwd=at, env=env, capture_output=True, text=True, check=False)
+    if p.returncode:
+        file = work / f"{what.replace(' ', '_').replace(',', '')}.txt"
+        file.write_text(p.stdout + p.stderr)
+        n = re.findall(r"(\d+) differences", p.stdout)
+        stop(
+            f"{what} does not agree{f' ({n[-1]} differences)' if n else ''}. What it says could give the results away, "
+            f"so it is in {file} and not here. SHA-256 {sha256(file)}"
+        )
     print(f"  {what}: {time.monotonic() - began:.0f} s", flush=True)
     return p.stdout
 
@@ -280,7 +355,7 @@ def compute(code: Path, work: Path, cuts: dict[str, Path], runs: str, least_runs
         same = ["--file", cut, "--day", d, "--symbols", symbols]
         call(*python, "m7/run_day.py", "--bin", build / "m7", *same, "--dir", work / "watch", at=code, what="m7")
         args = ["--bin", build / "m8", *same, "--dir", work / "round", "--m7", work / "watch"]
-        call(*python, "m8/run_day.py", *args, at=code, what="m8, against m7")
+        look_again(*python, "m8/run_day.py", *args, at=code, work=work, what="m8, against m7")
         for folder in ("places", "cancels"):
             (work / folder).mkdir(exist_ok=True)
         args = ["--symbols", symbols, "--offset-ms", CLOCKS["places"], "--out", work / "places", "--day", d, cut]
@@ -288,12 +363,22 @@ def compute(code: Path, work: Path, cuts: dict[str, Path], runs: str, least_runs
         args = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4, "--pairs", 1, "--symbols", symbols]
         args += ["--offset-ms", CLOCKS["cancels"], "--out", work / "cancels" / d, cut]
         call(build / "m9" / "itch-cancels", *args, at=code, what="m9")
+
+    # The slow version of itch-cancels, on two real stocks of every day. It takes minutes, so the days share the cores.
+    def on_real_stocks(d: str) -> str:
+        these = ["--itch-cancels", build / "m9" / "itch-cancels", "--day", d, "--file", cuts[d]]
+        these += ["--symbols", symbols_of(d), "--table", work / "cancels" / d]
+        return look_again(*python, "m11/ref/cancelsref.py", *these, at=code, work=work, what=f"m9 again, {d}")
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        seen = "".join(pool.map(on_real_stocks, cuts))
     these = ["--places", work / "places", "--cancels", work / "cancels", "--days", runs]
     these += ["--least-runs", least_runs]
     fresh = work / "results.tsv"
     call(*python, "m11/confirm.py", *these, "--tsv", fresh, "--quiet", at=code, what="the four numbers")
-    agree = call(*python, "m11/ref/confirmref.py", *these, "--against", fresh, at=code, what="the second version")
-    return fresh, agree
+    ref = (*python, "m11/ref/confirmref.py", *these, "--against", fresh)
+    agree = look_again(*ref, at=code, work=work, what="the second version")
+    return fresh, agree + seen
 
 
 def attempt(out: Path) -> int:
@@ -325,8 +410,13 @@ def run(a: argparse.Namespace) -> int:
         stop(f"push the commit with {at}/started.json first")
     record = json.loads((out / "started.json").read_text())
     registered_code(record["commit"], a.repair)
+    if a.repair and first_record()["commit"] != record["registered_commit"]:
+        stop(f"{at}/started.json names another registered commit than the first start")
     if kept_days(a) != record["days"] or tools() != record["tools"]:
-        stop("the days or the tools are not the ones that were written down at the start")
+        stop(
+            "the days or the tools are not the ones that were written down at the start. If it has to stay so, say why "
+            f"in {OUT}/again.txt, commit it, and use start --repair"
+        )
     work = a.work / (f"repair_{a.repair}" if a.repair else "run")
     here = work / f"attempt_{attempt(out)}"
     if here.exists():
@@ -335,6 +425,8 @@ def run(a: argparse.Namespace) -> int:
     cuts = {r["day"]: Path(r["at"]) for r in record["days"]}
     fresh, agree = compute(here / "code", here, cuts, in_runs(list(cuts)), LEAST_RUNS)
     text = fresh.read_text()
+    if a.repair:
+        agree = f"{second_start(record)}\n{agree}"
     (out / "agreement.txt").write_text(agree)
     (out / "results.tsv").write_text(text)
     print(f"registered at {record['registered']}, code of {record['commit']}\n{agree}{text}wrote {at}")

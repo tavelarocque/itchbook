@@ -145,6 +145,17 @@ def made(rows) -> confirm.m9.Places:
     )  # fmt: skip
 
 
+def test_what_an_average_leans_on():
+    x = {"SPY": -0.9, "AAA": -0.03, "BBB": -0.01, "CCC": 0.01, "DDD": -0.02, "EEE": 0.0}
+    per = {f"{rule}:{k}": x for rule in confirm.RULES for k in ("A_back", "W_own")}
+    confirm.stand_beside(per)
+    got = confirm.day_means(per)
+    assert got["checked:A_back"] == pytest.approx(-0.95 / 6) and got["checked:W_own_middle"] == pytest.approx(-0.015)
+    assert got["checked:W_own_companies"] == pytest.approx(-0.01)
+    assert got["checked:W_own_part"] == pytest.approx(4 / 6)  # zero is not below zero
+    assert got["checked:A_back_part"] == pytest.approx(3 / 6)  # and the bound is not above the bound
+
+
 def test_the_steps_of_the_book():
     def steps(rows):
         return len(np.unique(confirm.cells(made(rows))))
@@ -369,11 +380,12 @@ class Repo:
 
     breaks = False
 
-    def manifest(self, drop=(), days=None, check=None):
+    def manifest(self, drop=(), days=None, check=None, files=None):
         for part, its in (("m6", run.M6_DAYS), ("m11", list(run.FILES))):
             verdict = {d: "drop" if d in drop else "keep" for d in its}
             shown = days if days and part == "m6" else its
-            rows = [["day", "sha256", "verdict"], *([d, "aa", verdict[d]] for d in shown)]
+            names = {**run.M6_FILES, **run.FILES} | (files or {})
+            rows = [["day", "file", "sha256", "verdict"], *([d, names.get(d, "x"), "aa", verdict[d]] for d in shown)]
             text = "# registered at https://osf.io/abcde\n" + "\n".join("\t".join(r) for r in rows) + "\n"
             (self.d / "repo" / part / "manifest.tsv").write_text(text)
             for d in its:
@@ -588,6 +600,9 @@ def test_the_eight_days_are_checked_by_m6s_code(repo, monkeypatch):
     (repo.d / "repo" / "m11" / "manifest.tsv").unlink()
     known.write_text("day\tfile\tsha256\n07132021\tS071321-v50.txt.gz\tanother\n")
     assert "not the file that was downloaded" in repo.do("check", *closes)
+    for f in repo.m11.glob("manifest_*.tsv"):  # the same file, and M6's rules drop its day
+        f.write_text(f.read_text().replace("hash of S071321-v50.txt.gz\tkeep", "hash of S071321-v50.txt.gz\tdrop"))
+    assert "wrote m11/manifest.tsv" in repo.do("check", *closes)
     # And nothing is fetched before the registration.
     asked.clear()
     assert "address" in repo.do("fetch", "--commit", repo.commit)
@@ -640,19 +655,24 @@ def test_the_days_and_tools_cannot_change_after_the_start(repo, monkeypatch):
 
 
 def test_a_repair_stands_beside_the_first_results(repo):
-    assert "needs the first results" in repo.start("--repair", 1)
+    assert "of the first start" in repo.start("--repair", 1)
+    first = repo.commit
     repo.start()
     repo.push("started")
+    assert "needs its reason" in repo.start("--repair", 1)
     repo.do("run")
-    repo.save("results")
+    (repo.d / "repo" / run.OUT / "again.txt").write_text("the sign was wrong\n")
+    repo.save("results, and why")
     (repo.d / "repo" / "fix.txt").write_text("x")
     repo.save("a fix")
     repo.commit = repo.git("rev-parse", "HEAD").strip()
     assert "stopped" not in repo.start("--repair", 1)
     repo.push("started again")
-    assert "MATCH" in repo.do("run", "--repair", 1)
+    said = repo.do("run", "--repair", 1)
+    assert "MATCH" in said and f"NOT the registered code, which is {first}" in said
     out = repo.d / "repo" / run.OUT
-    assert (out / "results.tsv").exists()
+    assert (out / "results.tsv").exists() and "NOT" not in (out / "agreement.txt").read_text()
+    assert (out / "repair_1" / "agreement.txt").read_text().startswith("NOT the registered code")
     assert (out / "repair_1" / "results.tsv").exists()
 
 
@@ -661,13 +681,93 @@ def test_a_repair_when_the_first_run_never_ended(repo):
     repo.push("started")
     repo.breaks = True
     repo.do("run")
-    assert "why there are none" in repo.start("--repair", 1)
+    assert "needs its reason" in repo.start("--repair", 1)
     (repo.d / "repo" / run.OUT / "again.txt").write_text("the two versions disagreed\n")
     repo.save("why")
     assert "stopped" not in repo.start("--repair", 1)
     repo.push("started again")
     repo.breaks = False
-    assert "MATCH" in repo.do("run", "--repair", 1)
+    said = repo.do("run", "--repair", 1)
+    assert "MATCH" in said and "A second start with the registered code" in said and "NOT" not in said
+
+
+def test_a_record_written_by_hand_starts_no_repair(repo):
+    out, url = repo.d / "repo" / run.OUT, "https://osf.io/abcde"
+    (out / "repair_1").mkdir(parents=True)
+    late = repo.git("rev-parse", "HEAD").strip()
+    days = repo.module.kept_days(SimpleNamespace(m6_work=repo.m6, cuts=repo.m11))
+    record = {"registered": url, "commit": late, "registered_commit": late, "repair": 1, "days": days}
+    record |= {"tools": repo.module.tools()}
+    (out / "repair_1" / "started.json").write_text(json.dumps(record))
+    repo.push("a record by hand")
+    assert "of the first start" in repo.do("run", "--repair", 1)
+    (out / "started.json").write_text(json.dumps(record | {"commit": repo.commit, "registered_commit": repo.commit}))
+    repo.push("and a first start")
+    assert "another registered commit" in repo.do("run", "--repair", 1)
+    assert repo.seen == []
+
+
+def test_a_day_may_be_dropped_after_the_start(repo):
+    repo.start()
+    repo.push("started")
+    repo.manifest(drop=["20251217"])
+    repo.push("a damaged file")
+    assert "written down at the start" in repo.do("run")
+    (repo.d / "repo" / run.OUT / "again.txt").write_text("the file was damaged\n")
+    repo.push("why")
+    assert "stopped" not in repo.start("--repair", 1)
+    record = json.loads((repo.d / "repo" / run.OUT / "repair_1" / "started.json").read_text())
+    assert record["dropped"] == ["20251217"] and len(record["days"]) == 12
+
+
+def test_a_repair_is_no_way_around_the_registration(repo, monkeypatch):
+    """An outside review ran code that was never registered as a repair of a run that was never begun."""
+    out = repo.d / "repo" / run.OUT
+    out.mkdir(parents=True)
+    (out / "again.txt").write_text("there is a reason\n")
+    repo.push("a reason and nothing else")
+    assert "of the first start" in repo.start("--repair", 1)
+    (out / "again.txt").unlink()
+    out.rmdir()
+    repo.save("nothing")
+    repo.start()
+    repo.save("started")
+    assert "of the first start" in repo.start("--repair", 1)  # committed and not pushed
+    repo.push("started")
+    (out / "again.txt").write_text("there is a reason\n")
+    repo.push("a reason, and no attempt")
+    assert "needs the first results" in repo.start("--repair", 1)
+    record = json.loads((out / "started.json").read_text())
+    (out / "started.json").write_text(json.dumps(record | {"commit": repo.git("rev-parse", "HEAD").strip()}))
+    repo.push("another first commit")
+    assert "the tag" in repo.start("--repair", 1)
+    (out / "started.json").write_text(json.dumps(record))
+    repo.push("as it was")
+    monkeypatch.setattr(repo.module, "tools", lambda: {"python": "4"})
+    assert "stopped" not in repo.start("--repair", 1)
+
+
+def test_the_server_is_asked(repo):
+    repo.start()
+    repo.push("started")
+    repo.git("fetch", "-q", "origin")
+    repo.git("--git-dir", repo.d / "server", "update-ref", "-d", "refs/heads/main")
+    assert "push the commit" in repo.do("run")
+
+
+def test_the_files_are_those_of_the_plan(repo):
+    repo.manifest(files={"20251208": "S112825-v50.txt.gz"})
+    repo.save("another file")
+    assert "20251208: m11/manifest.tsv names another file" in repo.start()
+
+
+def test_a_disagreement_shows_no_result(tmp_path):
+    code = "print('W 0.0161, second version 0.0162')\nprint('2 differences')\nraise SystemExit(1)"
+    with pytest.raises(SystemExit) as e:
+        run.look_again(sys.executable, "-c", code, at=tmp_path, work=tmp_path, what="the second version")
+    file = tmp_path / "the_second_version.txt"
+    assert "(2 differences)" in str(e.value) and "0.016" not in str(e.value) and run.sha256(file) in str(e.value)
+    assert "0.0161" in file.read_text()
 
 
 def test_a_rehearsal_stays_away_from_the_new_days(repo):
@@ -702,7 +802,8 @@ def test_both_versions_agree_on_messy_days(tmp_path):
     assert [row[0] for row in lines[1::2]] == confirm.NUMBERS
     assert all(x not in ("nan", "") for n, row in enumerate(lines[1:]) for x in row[2 : 6 if n < 4 else 5])
     assert {row[7] for row in lines[5:]} == {"not tested"}
-    assert {row[-1] for row in lines[3:] if row[0] != "A_front"} == {"2/1/2"}  # BBB has no lock fills on day two
+    # BBB has no lock fills on day two.
+    assert {row[-1] for row in lines[3:] if not row[0].startswith("A_")} == {"2/1/2"}
     second = python("ref/confirmref.py", "--against", out)
     assert second.returncode == 0, second.stdout + second.stderr
     # And it notices a number that is off by a thousandth of a tick, in a claim or in what is only reported, another
@@ -714,3 +815,64 @@ def test_both_versions_agree_on_messy_days(tmp_path):
         bad[row][column] = wrong
         out.write_text("\n".join("\t".join(x) for x in bad) + "\n")
         assert python("ref/confirmref.py", "--against", out).returncode == 1
+
+
+def test_the_recorder_of_claim_2_on_the_stocks_of_the_day(tmp_path):
+    """Two stocks go through the slow version. One wrong field, one lost fill or one lost row has to stop the run."""
+    root, tool = HERE.parent, tmp_path / "itch-cancels"
+    source = [root / "m9" / "itch_cancels.cpp", root / "src" / "source.cpp"]
+    where = [f"-I{root / x}" for x in ("include", "m8", "m9")]
+    subprocess.run(["c++", "-std=c++20", "-O1", *where, *source, "-lz", "-o", tool], check=True)
+    sys.path.insert(0, str(root / "m6" / "ref"))
+    import synth
+
+    day, end = tmp_path / "day.itch", 36_045
+    raw = synth.stream(60_000, 7, seconds=60)
+    first = 2 + int.from_bytes(raw[:2], "big")
+    size = 2 + int.from_bytes(raw[first : first + 2], "big")
+    idle = bytearray(raw[first : first + size])  # AAA's line in the list of stocks, for one that never trades
+    idle[3:5], idle[13:21] = (9).to_bytes(2, "big"), b"IDLE    "
+    day.write_bytes(raw[:first] + bytes(idle) + raw[first:])
+    names, table = ",".join([*synth.SYMBOLS, "IDLE"]), tmp_path / "20300101"
+    args = ["--one-in", 1, "--quiet-ms", 10, "--light-under", 4, "--pairs", 1, "--offset-ms", 137, "--symbols", names]
+    subprocess.run([tool, *map(str, args), "--end", str(end), "--out", table, day], check=True, capture_output=True)
+
+    def second(*more) -> tuple[int, str]:
+        cmd = [HERE / "ref" / "cancelsref.py", "--itch-cancels", tool, "--day", "20300101", "--file", day]
+        cmd += ["--symbols", names, "--table", table, "--end", end, *more]
+        r = subprocess.run([sys.executable, "-B", *map(str, cmd)], capture_output=True, text=True, check=False)
+        return r.returncode, r.stdout + r.stderr
+
+    code, said = second()
+    assert code == 0 and said.endswith("MATCH\n") and said.count(", 0 differences") == 2, said
+    quiet = said.split()[1].rstrip(",")
+    assert "the whole day" in said and "the first" in said and "IDLE" not in said
+    assert "not in the file: ZZZ" in second("--symbols", f"{names},ZZZ")[1]
+
+    locate = str(synth.SYMBOLS.index(quiet) + 1)
+    kept = {x: gzip.open(f"{table}.{x}.tsv.gz", "rt").read().splitlines() for x in ("scenes", "fills")}
+    mine = [i for i, r in enumerate(kept["scenes"][1:]) if r.split("\t")[0] == locate]
+    filled = [k for k, r in enumerate(kept["fills"][1:], 1) if int(r.split("\t")[0]) in set(mine)]
+    assert len(mine) > 50 and len(filled) > 10
+    column = kept["scenes"][0].split("\t").index("ahead")
+
+    def damaged(kind: str) -> None:
+        lines = {k: list(v) for k, v in kept.items()}
+        if kind == "field":
+            r = lines["scenes"][mine[9] + 1].split("\t")
+            r[column] = str(int(r[column]) + 100)
+            lines["scenes"][mine[9] + 1] = "\t".join(r)
+        if kind == "fill":
+            del lines["fills"][filled[3]]
+        if kind == "row":
+            lines["scenes"] = lines["scenes"][: mine[-1] + 1]
+        for k, v in lines.items():
+            with gzip.open(f"{table}.{k}.tsv.gz", "wt") as f:
+                f.write("\n".join(v) + "\n")
+
+    for kind in ("field", "fill", "row"):
+        damaged(kind)
+        code, said = second()
+        assert code == 1 and said.endswith("DIFFERENT\n"), kind
+    damaged("nothing")
+    assert second()[0] == 0
