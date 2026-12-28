@@ -432,6 +432,51 @@ def test_a_day_on_paper():
     assert out["checked:stay_pessimistic"] == pytest.approx((4 * -0.10 - 0.20) / 5)
 
 
+def test_the_report_shows_everything_and_every_verdict(tmp_path):
+    import report
+
+    days = ["20300101", "20300201", "20300301", "20300302", "20300401"]
+    groups = "20300101/20300201/20300301,20300302/20300401"
+    made_up(tmp_path / "runs.tsv", days, 40, 3, error=0.045, more=0.03)
+    rows = both_versions(tmp_path, tmp_path / "runs.tsv", groups)
+
+    def page(rows, *more) -> str:
+        text = ["\t".join(rows[0]), *("\t".join(r.values()) for r in rows)]
+        (tmp_path / "r.tsv").write_text("\n".join(text) + "\n")
+        call = [sys.executable, "-B", ROOT / "m12" / "report.py", tmp_path / "r.tsv", "--days", groups]
+        call += ["--out", tmp_path / "page.md", *more]
+        r = subprocess.run(call, capture_output=True, text=True, check=False)
+        return (tmp_path / "page.md").read_text() if r.returncode == 0 else r.stderr
+
+    whole = page(rows)
+    assert (tmp_path / "page.png").stat().st_size > 10_000 and report.NONE not in whole and "EXPLORATORY" not in whole
+    for r in rows:  # the mean of every number, in one of the ways in which numbers are written there
+        m = float(r["mean"])
+        ways = {f"{m:.3f} [", f"{m:,.0f} [", f"{100 * m:.0f}% [", f"{100 * m:.1f}% ["}
+        assert any(w in whole for w in ways), r["number"]
+    assert all(f"| {d} |" in whole for d in days)
+    for verdict in ("confirmed", "depends on the disputed fills", "not shown", "no test"):
+        for k in ("stay", "leave_more"):
+            other = [r | ({"verdict": verdict} if r["number"] == k and r["rule"] == "checked" else {}) for r in rows]
+            assert f"Verdict: **{verdict}**. {report.SENTENCE[k, verdict]}" in page(other)
+    assert "On days that were used before" in page(rows, "--exploratory", "why") and "nobody" not in page(
+        rows, "--exploratory", "why"
+    )
+    ticks = {r["number"]: r for r in rows if r["number"].endswith("_ticks")}
+    for stay, leave, word in (("10", "20", "leaves"), ("20", "10", "stays")):
+        ticks["stay_ticks"]["mean"], ticks["leave_ticks"]["mean"] = stay, leave
+        assert f"flattered the maker that {word} more: {stay} for" in page(rows)
+    low = [
+        r | ({"mean": "0.004", "low": "0.001", "high": "0.009"} if r["number"] == "leave_more" else {}) for r in rows
+    ]
+    assert "The whole interval lies below the bound of 0.01" in page(low)
+    assert "| no |" in page([r | ({"mean": "0.019"} if r["number"] == "stay_median" else {}) for r in rows])
+    assert report.NONE in page([r for r in rows if r["number"] != "place"])
+    assert "has no place for surprise" in page([*rows, rows[-1] | {"number": "surprise"}])
+    assert "a number is there twice" in page([*rows, rows[-1]])
+    assert "not the days" in page(rows, "--days", "20300101/20300201")
+
+
 def test_what_is_claimed():
     """The registered numbers. A change here is a change of the plan."""
     assert [(c.key, c.bound, c.sign) for c in confirm.CLAIMS] == [("stay", 0.02, 1), ("leave_more", 0.01, 1)]
