@@ -59,11 +59,11 @@ What came out, on 26 December 2026:
 | An exchange and the makers written from this document alone, by an outside review | 27 runs on 30 December 2019. At first none agreed, because this text left five things open or told them wrongly. With those settled all 27 agree in every number. They are in the text now |
 | Planted bugs | 106 of 106 caught. At first four in the makers were missed, because their second version was not yet among the checks. The outside review planted 18 more and found ten that nothing noticed, all in the scripts of the study and none in the exchange. They have tests now and are among the 106 |
 
-**What the whole days showed.** Until 27 December 2026 the second version of the makers had only seen synthetic days, and those ended before 15:55. On the first real day it filled one order too many. At 15:55 a maker takes back what still rests, and the second version had forgotten to. The simulator was right, so no number in this document changes. But "no differences" had been said about days on which that line of the code never ran. The synthetic days now go on after the end, and a planted bug makes sure of it (`m12/ref/runsref.py`, `m12/planted_confirm.py`).
+The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
+
+**What the whole days showed.** Until 27 December 2026 the second version of the makers had only seen synthetic days, and those were over before the maker's own day was. On the first real day it filled one order too many. At 15:55 a maker takes back what still rests, and the second version had forgotten to. The simulator was right, so no number in this document changes. But "no differences" had been said about days on which that line of the code never ran. The synthetic days now go on after the end, and a planted bug makes sure of it (`m12/ref/runsref.py`, `m12/planted_confirm.py`).
 
 The tie is of another kind. A guessed place is a fraction, and once in these runs exactly 77.5 shares got past it. The last digit of a sum decided whether that became 77 or 78, and the two versions add in another order. It moves one share between two prints of the same moment.
-
-The known reason is a rule. When our order is alone at its price and a trade takes place beyond it, we count a fill. hftbacktest waits until the other side arrives. Nearly all of those cases are in TSLA, where the spread is wide.
 
 **Speed.** One day of AMD, 1.5 million events, takes 0.06 seconds with a simple strategy written in Python, and one to two seconds with a strategy that looks at every change of size. A study of thousands of runs fits into an evening on a laptop.
 
