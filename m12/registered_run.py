@@ -120,7 +120,7 @@ def compute(code: Path, work: Path, files: dict[str, Path], runs: str, least_run
     # The simulator looks for its library in build/m12 beside the code.
     (code / "build").mkdir()
     (code / "build" / "m12").symlink_to(build)
-    ticks, parts = work / "ticks", []
+    ticks, parts, slow_runs = work / "ticks", [], []
     ticks.mkdir()
     for d, file in files.items():
         print(d, flush=True)
@@ -135,8 +135,12 @@ def compute(code: Path, work: Path, files: dict[str, Path], runs: str, least_run
         if len(list(events.glob("*.ev"))) != len(symbols):
             stop(f"{d}: {len(symbols)} stocks and another number of files")
         call(*python, "m12/ref/ticksref.py", ticks / f"ticks_{d}.tsv", events, at=code, what="the spreads again")
-        args = ["--events", work / "events", "--days", d, "--out", part, "--workers", WORKERS]
+        args = ["--events", work / "events", "--ticks", ticks, "--days", d, "--out", part, "--workers", WORKERS]
         call(*python, "m12/confirm_runs.py", "run", *args, at=code, what="the makers")
+        # A few stocks of the day again, with the slow makers on the slow exchange and from the messages themselves.
+        ref = (*python, "m12/ref/runsref.py", part, "--day", d)
+        slow = [*ref, "--raw", file, "--slicer", build / "itch-slice", "--workers", WORKERS]
+        slow_runs.append(d + "\t" + call(*slow, at=code, what="the makers of the sample again"))
         for x in events.glob("*.ev"):  # several gigabytes a day
             x.unlink()
     table, fresh = work / "runs.tsv", work / "results.tsv"
@@ -148,7 +152,7 @@ def compute(code: Path, work: Path, files: dict[str, Path], runs: str, least_run
     call(*python, "m12/confirm.py", *these, "--tsv", fresh, "--quiet", at=code, what="the claims")
     again = ["--against", fresh, "--ticks", ticks]
     agree = call(*python, "m12/ref/confirmref.py", *these, *again, at=code, what="the second version")
-    return fresh, agree
+    return fresh, agree + "".join(slow_runs)
 
 
 def run(a: argparse.Namespace) -> int:

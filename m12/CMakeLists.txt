@@ -31,6 +31,12 @@ target_include_directories(itch-ticks PRIVATE ${ROOT}/include)
 target_link_libraries(itch-ticks PRIVATE ZLIB::ZLIB)
 itchbook_set_warnings(itch-ticks)
 
+# M6's tool that cuts a few stocks out of a day, for the slow second version of the runs (m12/ref/runsref.py).
+add_executable(itch-slice ${ROOT}/m6/itch_slice.cpp ${ROOT}/src/source.cpp)
+target_include_directories(itch-slice PRIVATE ${ROOT}/include)
+target_link_libraries(itch-slice PRIVATE ZLIB::ZLIB)
+itchbook_set_warnings(itch-slice)
+
 # The exchange itself, loaded by m12/itchsim.py.
 add_library(itchsim SHARED api.cpp)
 target_include_directories(itchsim PRIVATE ${ROOT}/include ${CMAKE_CURRENT_SOURCE_DIR})

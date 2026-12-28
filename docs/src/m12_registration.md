@@ -1,6 +1,6 @@
 # Pre-registration: how much does a guessed place in the queue flatter a backtest?
 
-_Tave La Rocque. FIRST DRAFT of 27 December 2026, not frozen and not registered. `m12/registered_run.py` of section 7 is not written yet. It will be frozen at the tag `m12-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. The simulator and the first study are described in `docs/src/m12_simulator.md`. Where it differs from this document, this document decides._
+_Tave La Rocque. SECOND DRAFT of 27 December 2026, after an outside review, not frozen and not registered. It will be frozen at the tag `m12-prereg-freeze-v1` of https://github.com/tavelarocque/itchbook. The simulator and the first study are described in `docs/src/m12_simulator.md`. Where it differs from this document, this document decides._
 
 ## 1. The question
 
@@ -9,9 +9,11 @@ A backtest of a strategy that rests orders in the book has to know how many shar
 M12 built an exchange that knows the real place, ran the same simple market makers with the real place and with the guess, and compared the profit per share. That was exploratory, on eight NASDAQ days of 2019 and 2020 that had been used before. This study takes two claims from it, fixed here in full, and tests them on thirteen days that nobody in this project has looked at:
 
 - the uniform guess makes a simple market maker look better than it is, by more than 0.02 ticks a share, and
-- it flatters a maker that leaves the queue on a signal more than one that stays.
+- it flatters each share of a maker that leaves the queue on a signal more than a share of one that stays, by more than 0.01 ticks.
 
 The second is the more useful one. If it holds, a queue model that has been checked with one strategy has not been checked for another, and a comparison of two strategies can come out wrong although both ran on the same data.
+
+Both claims are about the profit **per filled share**. That matters for the second. In ticks earned over a whole day the guess flatters the maker that *stays* more, because it fills more than three times as many shares. On the old days that is so on each of the eight.
 
 ## 2. What is already known to the author
 
@@ -20,16 +22,31 @@ The second is the more useful one. If it holds, a queue model that has been chec
 | | Number | Checked rules: mean, range of the days | Lock rules: mean, range of the days |
 |---|---|---|---|
 | 1 | Error of the uniform guess, maker that stays | 0.036, 0.025 to 0.045 | 0.037, 0.026 to 0.045 |
-| 2 | The same for the maker that leaves, minus number 1 | 0.033, 0.021 to 0.048 | 0.035, 0.021 to 0.050 |
+| 2 | The same for the maker that leaves, minus number 1 | 0.033, 0.020 to 0.048 | 0.035, 0.021 to 0.050 |
 
 Both claims hold on each of the eight days under both rules. That is how they were chosen, so it is not evidence.
 
+**How much hangs on the choices.** The sign never changes. The size does, and for claim 1 it can come close to the bound. The same eight days, checked rules, with other choices than the ones registered here:
+
+| | Error, stay | Leave minus stay |
+|---|---:|---:|
+| As registered: the average stock, one second after the fill | 0.036 | 0.033 |
+| The middle stock of the day | 0.026 | 0.022 |
+| All filled shares in one heap | 0.028 | 0.021 |
+| Five seconds after the fill | 0.032 | 0.031 |
+| Thirty seconds after the fill | 0.027 | 0.028 |
+| The fifth of the stocks with the shortest queues | 0.014 | 0.014 |
+| The fifth with the longest queues | 0.079 | 0.069 |
+| Ticks earned over the day, not per share | 1,508 | -843 |
+
+So claim 1 is mostly a statement about long queues, and a quarter of it is gone when the fill is marked after thirty seconds. The average leans on cheap stocks with very long queues, and the middle stock is nearer to the bound. The first study saw the same: over its 160 stocks the errors were 0.031 and 0.055 if every stock counts the same, and 0.022 and 0.036 if every share does. All these numbers will be worked out for the new days too, beside the claims.
+
 **Where the claims come from.** The first study used eight stocks and then 160. There the error was 0.033 and 0.031 for the maker that stays, and 0.063 and 0.055 for the one that leaves. Two things changed since.
 
-- *The stocks are picked by a rule, on each day by itself.* The eight stocks were chosen because their spread was nearly always one tick in 2019. Prices have changed since, and which stocks trade at one tick on the new days is not known here. The rule of section 3 was fixed from the number of stocks that it finds, before any profit with it was seen. It finds between 254 and 315 stocks a day, and fewer than half of them were among the 160.
-- *The bound of claim 1 was set after the old results.* The first version of this draft said "more than 0.01". The old days would confirm that almost whatever happens, so it was raised to 0.02, the size that M9 fixed as the one that matters and M11 uses too. The bound of claim 2 has been zero from the start.
+- *The stocks are picked by a rule, on each day by itself.* The eight stocks were chosen because their spread was nearly always one tick in 2019. Prices have changed since, and which stocks trade at one tick on the new days is not known here. The three main limits of the rule in section 3 (one cent for 90% of the time, 5 dollars, 100,000 shares) are those of the 160 stocks, whose results had been seen. New are the choice day by day, the 20,000 seconds and the kinds of securities. The first two were fixed from the number of stocks that the rule finds. The kinds came out of the review (section 3), and on the old days they move no number behind the claims by more than 0.0001. It finds between 253 and 314 stocks a day, and at most half of them were among the 160. For the others alone the two numbers are about as large (0.035 and 0.032).
+- *Both bounds were set after the old results.* The author's first version of claim 1 said "more than 0.01". The old days would confirm that almost whatever happens, so it was raised to 0.02, the size that M9 fixed as the one that matters and M11 uses too. Claim 2 had a bound of zero until the outside review said that the same argument holds for it. It is now half of the other one. The drafts in the repository show the second change. The first was made before the first draft was saved, so nobody can check it.
 
-**How sure is the outcome?** Fairly sure, if the market still works as in 2019 (section 6). So the use of this study is not suspense. It is to find out whether a result of old, much-used days survives six years and a new choice of stocks, with everything written down first.
+**How sure is the outcome?** Fairly sure, if the market still works as in 2019 (section 6). So the use of this study is not suspense. It is to find out whether a result of old, much-used days survives six years and a new choice of stocks, with everything written down first. The two claims are also not two independent pieces of evidence. Over the old days their numbers move together (a correlation of 0.75), and a stock with a large error for one maker has a large one for the other.
 
 **The test days.** No price, trade or outcome from them has been read by this project. Everything that section 2 of `docs/src/m11_registration.md` says about these days holds here too: six of the files were downloaded and hashed in October 2026 without being analysed, and none of the thirteen days belongs to this study alone. Five are M6's, all are shared with M11, and eight are also promised to a study of order flow and volatility (https://osf.io/z4t7x). No study reads another's results before its own run. M6's text calls every other analysis of its five days exploratory. That sentence was written to keep out ideas that come after the data are open, and this document is registered before any of the files is downloaded. A reader who prefers the stricter reading can leave those five days out, because the values of all days are printed.
 
@@ -49,15 +66,18 @@ NASDAQ TotalView-ITCH 5.0, the same thirteen full-day files as in M11, in the sa
 
 The check of each file and the rules for dropping a day are those of section 3 of M6's registration, and they are run by M6 and M11. This study reads the whole files, not the cuts of twenty stocks.
 
-**The stocks of a day** are all companies that meet five conditions on that day. `m12/itch_ticks.cpp` measures them between 10:00 and 15:55, and it knows nothing of any simulated order:
+**The stocks of a day** are all securities that meet six conditions on that day. `m12/itch_ticks.cpp` measures them between 10:00 and 15:55, and it knows nothing of any simulated order:
 
-1. listed on NASDAQ or the NYSE (market category Q, G, S or N), and not marked as an exchange-traded product;
-2. trading with a valid quote for at least 20,000 of the 21,300 seconds;
-3. a spread of one cent for at least 90% of that time;
-4. an average mid price of at least 5 dollars;
-5. at least 100,000 displayed shares executed on NASDAQ.
+1. listed on NASDAQ or the NYSE (market category Q, G, S or N);
+2. shares of a company, by the day's own directory: common stock, ordinary shares, ADS, shares of beneficial interest or limited partnerships (class C, O, A, S or L), marked as real (authenticity P) and as no exchange-traded product (flag N);
+3. trading with a valid quote for at least 20,000 of the 21,300 seconds;
+4. a spread of one cent for at least 90% of that time;
+5. an average mid price of at least 5 dollars;
+6. at least 100,000 displayed shares executed on NASDAQ.
 
 These are the stocks in which a queue matters. In a stock with a wide spread there is little queue to be wrong about.
+
+The second condition came out of the review. The first draft asked only for the flag, and on the old days it let in an exchange-traded note on four days and NASDAQ's test symbol ZVZZT on one. Units, warrants, preferred shares and notes are out by class now. The shares of blank-cheque companies stay in, because nothing in the data tells them from others. There were many of them in 2021, and most trade near ten dollars. Both numbers behind the claims are therefore also reported without the stocks whose average mid lies between 9.50 and 10.50 dollars.
 
 **One cent is still the tick.** In 2024 the SEC decided on half-cent ticks for exactly such stocks. The start was put off first [to November 2026](https://www.sec.gov/files/rules/exorders/2025/34-104172.pdf) and then [to November 2027](https://www.federalregister.gov/documents/2026/12/23/2026-26206/the-trade-through-rule-and-locked-and-crossed-markets-provisions-of-regulation-nms), so on all thirteen days the tick is one cent.
 
@@ -65,10 +85,10 @@ These are the stocks in which a queue matters. In a stock with a wide spread the
 
 Both run in the simulator of M12, once with the real place and once with the uniform guess. Orders arrive one millisecond after they are sent and never change the real book.
 
-- **stay** keeps one order of 100 shares at the best bid and one at the best ask, from 10:00 to 15:55. When the best price moves, it cancels and joins the new best at the back. It sends nothing on a side where a fill could take its position beyond 1,000 shares.
-- **leave** does the same. It also cancels an order when imbalance turns against it, and joins again when the book is back on its side. Imbalance is (shares on its own side - shares on the other) / (both) at the best prices. "Against" is below -0.5, and "back" is above zero.
+- **stay** keeps one order of 100 shares at the best bid and one at the best ask, from 10:00 to 15:55. When the best price moves, it cancels and joins the new best at the back. It sends nothing on a side where a fill could take its position beyond 1,000 shares, and takes an order back when that becomes so.
+- **leave** cancels for the same reasons, and also when imbalance turns against its order. It joins only when the book is on its side. That holds every time it wants to join: at the start, after a fill, after a move of the price and after it has left. Imbalance is (shares on its own side - shares on the other) / (both) at the best prices. "Against" is below -0.5, and "on its side" is above zero.
 
-**m** is the profit per filled share in ticks: the mid one second after the fill compared with the price paid, in the order's favour, plus the rebate. The rebate is the same with the real place and with the guess, so it drops out of both claims.
+**m** is the profit per filled share in ticks, with every share of the stock's day counted alike: the mid one second after the fill compared with the price paid, in the order's favour, plus the rebate. The rebate is the same with the real place and with the guess, so it drops out of both claims.
 
 **The error of the guess** is m with the uniform guess minus m with the real place, for the same maker, stock and day.
 
@@ -79,11 +99,13 @@ A stock counts on a day if both makers fill at least 1,000 shares with the real 
 ## 5. The claims
 
 1. **For the maker that stays, the error of the uniform guess is above 0.02 ticks a share.**
-2. **The error is larger for the maker that leaves than for the one that stays.**
+2. **Per filled share, the error for the maker that leaves is larger than the error for the one that stays, by more than 0.01 ticks.**
+
+The first claim has the bound that M9 and M11 use for a size that matters. The second has half of it. That is a choice and not a result: on the old days the two makers really differ by 0.049 ticks a share, and a guess that moves such a difference by a fifth can mislead somebody who compares strategies.
 
 Claim 2 has a second meaning. The error of leave minus the error of stay is the same number as the cost of leaving that the guess hides. On the old days leaving costs 0.049 ticks a share with the real place, and the guess shows only 0.016 of it.
 
-**What the claims do not need.** In the ten made-up markets of M11, where nobody knows anything, the error for the maker that stays lies between -0.004 and 0.016, and the difference between the makers between -0.002 and 0.026. The largest values belong to a market in which orders are mostly withdrawn from the back of the queue. That fits the likely reason: a real order moves up more slowly than the guess believes, because those who leave tend to stand behind it. So "confirmed" would say that the guess is too kind in the real market, and by how much. It would not say that anybody knows where the price goes.
+**What the claims do not need.** In the ten made-up markets of M11, where nobody knows anything, the error for the maker that stays lies between -0.004 and 0.016, and the difference between the makers between -0.002 and 0.026. The largest values belong to a market in which orders are mostly withdrawn from the back of the queue. That market lies above the bound of claim 2, and so does one in which some trades move the price (0.020). So claim 2 speaks about queues and about who leaves them, and not about knowledge. The first of the two fits the likely reason for the error: a real order moves up more slowly than the guess believes, because those who leave tend to stand behind it. So "confirmed" would say that the guess is too kind in the real market, and by how much. It would not say that anybody knows where the price goes.
 
 ## 6. The test
 
@@ -96,34 +118,45 @@ It is the test of M11, with its reasons in section 7 of `docs/src/m11_registrati
 | **Not shown** | neither |
 | **No test** | fewer than four runs have a day with a number. It still counts as one of the two for Holm |
 
-"Not shown" does not mean that the claim is false. The values of all days and a 95% interval over the runs are printed either way.
+"Not shown" does not mean that the claim is false. The values of all days are printed either way, and with four runs or more a 95% interval over the runs.
 
 **Power** (`m12/power.py`). If run means are normal, with the means and covariances of the eight old days and a correlation of 0.5 between the days of a run, the claims are confirmed this often:
 
 | | Claim 1 | Claim 2 | Both |
 |---|---:|---:|---:|
-| Five runs, days like the old ones | 99.9% | 100% | 99.9% |
-| Four runs | 98.8% | 99.8% | 98.8% |
-| Days that vary twice as much | 77% | 90% | 77% |
-| Only half as far from the bounds as on the old days | 76% | 90% | 76% |
-| Exactly on the bounds, so both just not true | 2.2% | 2.4% | 1.0% |
+| Five runs, days like the old ones | 99.7% | 99.6% | 99.6% |
+| Four runs | 97.1% | 97.0% | 96.6% |
+| Days that vary twice as much | 70.1% | 69.6% | 65.0% |
+| Only half as far from the bounds as on the old days | 68.2% | 68.1% | 63.0% |
+| Exactly on the bounds, so both just not true | 2.0% | 2.3% | 0.9% |
+| The same, with half of the variance common to the runs of a year | 4.3% | 4.7% | 2.4% |
+| Four runs, and days that vary twice as much | 54.4% | 55.0% | 48.2% |
+| Half as far, and days that vary twice as much | 23.7% | 24.4% | 17.8% |
 
-So if a claim is not confirmed, the market has probably changed, and that would be news.
+The last two rows are the price of being wrong about how much the days differ from each other. Six years lie between the old days and most of the new ones, so they are not far-fetched. If a claim is not confirmed, the reason can be a changed market. It can also be shorter queues, higher prices or another mix of stocks, with a guess that is as good or as bad as before: over the old stock-days the error grows by 0.017 ticks each time the queue doubles, so with all queues half as long claim 1 would sit at about its bound. The average length of the queue is reported beside the claims for this reason.
 
 **Reported and not tested**, for the same days and stocks:
 
-- the error of the maker that leaves, by itself, and both errors in the fifth of the stocks with the shortest and with the longest queues (old days: 0.014 and 0.079 for the one that stays, 0.028 and 0.148 for the one that leaves);
+- every row of the second table in section 2, and the part of the stocks in which the error and the difference are above zero (old days: 97% and 84%);
+- both numbers behind the claims without the stocks between 9.50 and 10.50 dollars (0.036 and 0.032);
+- the error of the maker that leaves, by itself (0.069), and in the fifths of the stocks with the shortest and the longest queues (0.028 and 0.148);
+- the average number of shares ahead of the staying maker when it joins (4,108);
 - the errors of the pessimistic guess (-0.040 and -0.038) and of hftbacktest's power3 (-0.004 and 0.013);
 - how often the real m lies between the pessimistic and the uniform guess (96% and 92% of the stocks);
 - how many more shares the uniform guess fills (4.5% and 12.1%), and how many of them too early (23% and 40%);
 - what leaving costs with the real place (-0.049), and the part of it that is the lost place (-0.037).
+
+The table of all stocks with their class, spread, price and volume is published for every day.
 
 ## 7. Procedure
 
 1. The code and this document are committed and tagged, and this document is registered with the commit's hash, **before any of the thirteen files is downloaded** (for six of them, downloaded again). M6 and M11 are registered first or on the same day, and nothing is fetched for any of the three until all of them are.
 2. M6 and M11 fetch and check the files, and their manifests with the hash of every file are committed.
 3. `m12/registered_run.py` takes the code out of the registered commit, compares every file with its hash, writes down the commit, the tools and the hashes, and refuses to go on until that record is pushed.
-4. It then picks the stocks of each day, runs the makers, and works out the claims. `m12/ref/confirmref.py`, a second program that shares no code with the first, picks the stocks and computes every number again. No result is shown until both agree.
+4. It then picks the stocks of each day, runs the makers, and works out the claims. Three programs look again, and no result is shown until all of them agree:
+   - `m12/ref/ticksref.py` measures the spreads of the picked stocks with the simulator's own book;
+   - `m12/ref/runsref.py` takes five stocks of each day, the first ones by the SHA-256 of the day and the name, and makes all fourteen runs of each again, from the raw messages, with makers and an exchange that were written a second time and count the queue by keeping it as a list;
+   - `m12/ref/confirmref.py` picks the stocks again and computes every number again from the table of runs. It shares no code with the first program, but it does read the same table. That is why the second check is there.
 5. The output is committed unedited.
 
 If a bug is found after the run, the first results stay, and the repaired ones are written beside them with the reason. No parameter, rule or claim changes after a test file is opened. Every other M12 number on these days is exploratory.
@@ -141,9 +174,11 @@ If a bug is found after the run, the first results stay, and the repaired ones a
 
 The makers, the exchange and the guesses are those of `m12/maker.py`, `m12/exchange.hpp` and `m12/itchsim.py` at the registered commit, described in `docs/src/m12_simulator.md`. A second exchange and second makers agree with them on every fill (`m12/ref`).
 
-**The spread of a day.** Time counts while the stock is in the state "trading", both sides have a price, and the ask is above the bid. The state and the prices hold from one message to the next. The average mid is weighted by time. Executed shares are those of messages of type E.
+**The spread of a day.** A file without its end-of-messages event is refused. Time counts while the stock is in the state "trading", both sides have a price, and the ask is above the bid. The state and the prices hold from one message to the next. The average mid is weighted by time. Executed shares are those of messages of type E.
 
 **Unscored fills.** A fill without a valid quote one second later is left out of m and still counts among the 1,000 shares.
+
+**The heap.** All shares of a day that a maker filled in the stocks that count are put together, once with the guess and once with the real place, and the two profits per share are subtracted.
 
 **Fifths.** The stocks that count on a day are ordered by the average number of shares ahead of the staying maker's orders when they join, with the real place, and by name if two are equal. A fifth has a fifth of their number, rounded down.
 

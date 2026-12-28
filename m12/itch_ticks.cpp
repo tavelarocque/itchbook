@@ -32,6 +32,8 @@ struct Stock {
   std::string symbol;
   char category = ' ';
   char etp = ' ';
+  char kind = ' ';  // common stock, unit, warrant, note and so on
+  char real = ' ';  // P, or T for a test symbol
   bool trading = false;
   std::uint32_t bid = 0;
   std::uint32_t ask = 0;
@@ -46,6 +48,7 @@ struct Ticks : itch::NullHandler {
   using NullHandler::on;
   std::vector<Stock> stocks = std::vector<Stock>(65536);
   book::FastBook book;
+  bool ended = false;
 
   // What stood there until t counts.
   static void count(Stock& s, std::uint64_t t) {
@@ -71,6 +74,7 @@ struct Ticks : itch::NullHandler {
       s.ask = ask;
     }
   }
+  void on(const itch::SystemEvent& m) { ended = ended || m.event_code() == 'C'; }
   void on(const itch::StockDirectory& m) {
     Stock& s = stocks[m.stock_locate()];
     s.symbol = m.stock();
@@ -79,6 +83,8 @@ struct Ticks : itch::NullHandler {
     }
     s.category = m.market_category();
     s.etp = m.etp_flag();
+    s.kind = m.issue_classification();
+    s.real = m.authenticity();
   }
   void on(const itch::StockTradingAction& m) {
     Stock& s = stocks[m.stock_locate()];
@@ -131,16 +137,21 @@ int main(int argc, char** argv) {
       std::fprintf(stderr, "itch-ticks: the input is damaged or truncated\n");
       return 2;
     }
-    std::printf("symbol\tcategory\tetp\tseconds\tone_tick\tmid\tshares\n");
+    // The last quote is held until the end of the hours, so a file that was cut between two messages would do harm.
+    if (!h->ended) {
+      std::fprintf(stderr, "itch-ticks: the input has no end of messages\n");
+      return 2;
+    }
+    std::printf("symbol\tcategory\tetp\tclass\tauthenticity\tseconds\tone_tick\tmid\tshares\n");
     for (Stock& s : h->stocks) {
       if (s.symbol.empty()) {
         continue;
       }
       Ticks::count(s, kEnd);
       const auto valid = static_cast<double>(s.valid);
-      std::printf("%s\t%c\t%c\t%.3f\t%.6f\t%.4f\t%llu\n", s.symbol.c_str(), s.category, s.etp, valid / 1e9,
-                  s.valid == 0 ? 0.0 : static_cast<double>(s.one) / valid, s.valid == 0 ? 0.0 : s.mids / valid / 1e4,
-                  static_cast<unsigned long long>(s.shares));
+      std::printf("%s\t%c\t%c\t%c\t%c\t%.3f\t%.6f\t%.4f\t%llu\n", s.symbol.c_str(), s.category, s.etp, s.kind, s.real,
+                  valid / 1e9, s.valid == 0 ? 0.0 : static_cast<double>(s.one) / valid,
+                  s.valid == 0 ? 0.0 : s.mids / valid / 1e4, static_cast<unsigned long long>(s.shares));
     }
     return 0;
   } catch (const std::exception& e) {

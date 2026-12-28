@@ -15,7 +15,7 @@ import sys
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
-from statistics import fmean, stdev
+from statistics import fmean, median, stdev
 
 
 def rows(path):
@@ -50,7 +50,8 @@ def half_width(x):
 def picked(path):
     keep = set()
     for r in rows(path):
-        company = r["category"] in ("Q", "G", "S", "N") and r["etp"] != "Y"
+        company = r["category"] in ("Q", "G", "S", "N") and r["etp"] == "N" and r["authenticity"] == "P"
+        company = company and r["class"] in ("A", "C", "L", "O", "S")
         dear = Fraction(r["mid"]) >= 5 and int(r["shares"]) >= 100_000
         if company and dear and Fraction(r["one_tick"]) >= Fraction(9, 10) and Fraction(r["seconds"]) >= 20_000:
             keep.add(r["symbol"])
@@ -87,11 +88,37 @@ def one_day(table, least):
             put(f"{h}_between checked", math.nan if math.isnan(other) else float(not outside))
             x, y = t[f"{h} uniform checked"], t[f"{h} exact checked"]
             put(f"{h}_shares checked", float(x["shares"]) / float(y["shares"]) - 1)
+            put(f"{h}_ticks checked", float(x["ticks"]) - float(y["ticks"]))
             put(f"{h}_early checked", float(x["early"]) / float(x["shares"]))
             put(f"profit_{h} checked", real)
+        for seconds in ("5", "30"):
+            late = {
+                h: [float(t[f"{h} {g} checked"]["m" + seconds]) for g in ("uniform", "exact")]
+                for h in ("stay", "leave")
+            }
+            put(f"stay_{seconds}s checked", late["stay"][0] - late["stay"][1])
+            put(
+                f"leave_more_{seconds}s checked",
+                late["leave"][0] - late["leave"][1] - late["stay"][0] + late["stay"][1],
+            )
+        far = abs(float(t["stay exact checked"]["mid"]) - 10) > 0.5
+        put("stay_not10 checked", error[s, "checked"]["stay"] if far else math.nan)
+        put("leave_more_not10 checked", error[s, "checked"]["leave"] - error[s, "checked"]["stay"] if far else math.nan)
         put("place checked", value["leave exact checked"] - value["pause exact checked"])
         put("ahead checked", float(t["stay exact checked"]["mean_ahead"]))
-    out = {k: fmean(v for v in x if not math.isnan(v)) for k, x in lists.items()}
+    out = {k: fmean(y) if (y := [v for v in x if not math.isnan(v)]) else math.nan for k, x in lists.items()}
+    for rule in ("checked", "lock"):
+
+        def heap(h, g):
+            rs = [t[f"{h} {g} {rule}"] for t in used.values()]  # noqa: B023
+            return sum(float(x["m"]) * float(x["marked"]) for x in rs) / sum(float(x["marked"]) for x in rs)
+
+        gap = {h: heap(h, "uniform") - heap(h, "exact") for h in ("stay", "leave")}
+        out[f"stay_pooled {rule}"], out[f"leave_more_pooled {rule}"] = gap["stay"], gap["leave"] - gap["stay"]
+    for name in ("stay checked", "stay lock", "leave_more checked", "leave_more lock"):
+        what, rule = name.split()
+        out[f"{what}_median {rule}"] = median(lists[name])
+        out[f"{what}_part {rule}"] = len([v for v in lists[name] if v > 0]) / len(lists[name])
     ranked = sorted((float(t["stay exact checked"]["mean_ahead"]), s) for s, t in used.items())
     k = len(ranked) // 5
     for name, part in (("short", ranked[:k]), ("long", ranked[len(ranked) - k :])):
@@ -120,6 +147,10 @@ def main():
     if a.ticks:
         for d in days:
             want = picked(a.ticks / f"ticks_{d}.tsv")
+            mid = {r["symbol"]: float(r["mid"]) for r in rows(a.ticks / f"ticks_{d}.tsv")}
+            if any(float(r["mid"]) != mid.get(s) for s, t in tables[d].items() for r in t.values()):
+                bad += 1
+                print(f"{d}: a mid in the runs is not the one of the day")
             if want != set(tables[d]):
                 bad += 1
                 print(f"{d}: {len(want)} stocks by the rule, {len(tables[d])} with runs")
@@ -132,7 +163,7 @@ def main():
 
     # The claims.
     p = {}
-    for claim, bound in (("stay", 0.02), ("leave_more", 0.0)):
+    for claim, bound in (("stay", 0.02), ("leave_more", 0.01)):
         for rule in ("checked", "lock"):
             _, x = summary(f"{claim} {rule}")
             enough = len(x) >= a.least_runs

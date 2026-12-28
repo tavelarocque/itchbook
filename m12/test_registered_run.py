@@ -146,6 +146,9 @@ def test_start_refuses(repo):
     late = repo.head()
     repo.git("tag", "-f", run.TAG, late)
     assert "has to come before m6/manifest.tsv" in repo.start(commit=late)
+    repo.save("a plan made after the days")
+    repo.git("tag", "-f", run.TAG, repo.head())
+    assert "has to come before m6/manifest.tsv" in repo.start(commit=repo.head())
 
 
 @pytest.mark.parametrize("script", run.SCRIPTS)
@@ -242,7 +245,7 @@ def test_the_whole_way(tmp_path, capsys):
     code.mkdir()
     tracked = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True, check=True).stdout
     for x in tracked.splitlines():
-        if x.startswith(("include/", "src/", "cmake/", "m7/", "m9/", "m11/", "m12/", "m4", "results/m4")):
+        if x.startswith(("include/", "src/", "cmake/", "m6/", "m7/", "m9/", "m11/", "m12/", "m4", "results/m4")):
             (code / x).parent.mkdir(parents=True, exist_ok=True)
             (code / x).write_bytes((ROOT / x).read_bytes())
     # The synthetic days are short, so the rule for the stocks has to let them through.
@@ -261,6 +264,7 @@ def test_the_whole_way(tmp_path, capsys):
         files[d] = tmp_path / f"{d}.gz"
         files[d].write_bytes(gzip.compress(synth.stream(20_000, seed=40 + k, seconds=400)))
     fresh, agree = run.compute(code, tmp_path / "work", files, "/".join(files), 2)
-    assert agree.endswith("MATCH\n") and "no test" in fresh.read_text()
+    assert agree.endswith("MATCH\n") and agree.count("MATCH\n") == 3 and "no test" in fresh.read_text()
+    assert agree.count(": 42 runs, ") == 2  # three stocks on each day once more on the slow exchange
     assert not list((tmp_path / "work").rglob("*.ev"))  # they would fill the disk
     assert "the second version" in capsys.readouterr().out

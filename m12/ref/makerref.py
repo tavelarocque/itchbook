@@ -29,8 +29,8 @@ import maker  # noqa: E402
 from itchsim import SEC, Day  # noqa: E402
 
 
-def slow_maker(path, locate, how, queue, rule, delay, start, end, limit):
-    x = SlowExchange(queue, rule)
+def slow_maker(path, locate, how, queue, rule, delay, start, end, limit, exchange=SlowExchange):
+    x = exchange(queue, rule)
     way, quotes = [], []  # (arrives, what, order), and (time, bid, ask, trading) after every moment
     work = {"B": None, "S": None}
 
@@ -78,11 +78,17 @@ def slow_maker(path, locate, how, queue, rule, delay, start, end, limit):
         quotes.append((t, bid, ask, trading))
         if start <= t < end:
             decide(t)
+        elif t >= end and not closed[0]:  # the day is over, and whatever still rests is taken back
+            closed[0] = True
+            for o in work.values():
+                if o is not None:
+                    send(t, "cancel", o)
 
     def between(last, t):
-        """The moments strictly between two messages: our arrivals, and the start."""
+        """The moments strictly between two messages: our arrivals, the start and the end."""
         while True:
             soon = [w[0] for w in way[:1]] + ([start] if last < start < t and started[0] is False else [])
+            soon += [end] if last < end < t and not closed[0] else []
             soon = [s for s in soon if s < t]
             if not soon:
                 return
@@ -91,7 +97,7 @@ def slow_maker(path, locate, how, queue, rule, delay, start, end, limit):
             x.now = now
             moment(now)
 
-    started, last = [False], 0
+    started, closed, last = [False], [False], 0
     pending = None
     for b in messages(path):
         if num(b, 1, 2) != locate or chr(b[0]) not in "HAFECXDUP":
@@ -143,7 +149,8 @@ def main() -> int:
     import synth
 
     bad = fills = runs = 0
-    start, end = 36_000 * SEC + 500_000_000, 36_380 * SEC
+    # The synthetic days go on until about 36,340 seconds, so the last orders are still wanted when they are taken back.
+    start, end = 36_000 * SEC + 500_000_000, 36_300 * SEC
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         for k in range(a.days):
