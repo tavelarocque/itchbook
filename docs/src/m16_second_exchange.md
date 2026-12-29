@@ -45,6 +45,30 @@ They are those of M4 and M12, with amounts of the coin instead of shares.
 1. **Who leaves.** For every order that joins the best price behind at least one other, and for every withdrawal at its price while it rests: how far back it stands, r, the amount ahead divided by the amount ahead and behind, and whether what was withdrawn stood ahead of it. The number is the share of withdrawn amount that stood ahead, for r between 0.45 and 0.55. An even guess says 0.5. NASDAQ: 0.04 to 0.05.
 2. **What the guess does to a backtest.** M12's market maker that stays, with its real place and with the even guess. The number is the difference in profit per unit filled, in ticks, one second after the fill. NASDAQ: 0.033, the guess too good.
 
+## How the numbers are made
+
+*Added in the afternoon of 29 December 2026, after the recorder was started and before the first of the three days began. I built and tried all of it on Bitcoin, Ether and made-up streams. No price, order or result of the six pairs has been looked at, only how many messages came.*
+
+`m16/line.py` turns the stream into lines of orders, `m16/study.py` makes the two numbers. It refuses to open the six pairs before the last day is over.
+
+The stream has three traps, and each would have changed the first number:
+
+- An order that trades at once is announced like any other, at its limit, before its trades. Taken at its word it would stand across the other side of the book for a moment and count as the best price. It is kept in hand until its price no longer reaches the other side, and only what is left of it joins a line. Some of these are withdrawn in that same moment.
+- `amount_traded` is what one event traded, not a running sum. Read as a sum, trades turn into withdrawals.
+- A deleted order may have traded or been withdrawn. Only the amount traded in that event tells which.
+
+The whole book that Bitstamp sends lists the orders at a price in the order of their numbers, which is the order in which they came. So an hour counts only if every whole book in it has the same orders, the same amounts **and the same order in every line** as the one that I built. On the Bitcoin and Ether recordings no line differed.
+
+These choices were open in the plan above and are fixed now:
+
+- An order is watched from the moment it joins, also if that was before midnight. Only withdrawals within the good hours of a day count, once for every watched order in the same line, as in M4.
+- A withdrawal and a new order at the same price are two things here. NASDAQ has a message that does both at once, and M4 left those at the same price out.
+- The maker's orders are worth 100 dollars, and it stops adding on a side at 1,000. It runs through every stretch of good hours without a pause, starting with nothing. What it sends arrives after 1 ms, as in M12. The same with 100 ms stands next to it, because a program at home is not faster, and decides nothing.
+- Profit is without fees. They are the same for both runs and fall out of the difference.
+- Bitstamp counts time in whole milliseconds. Within one the simulator shows only the end.
+
+The tests: made-up streams in Bitstamp's words whose lines and answers are known, a second, slow count that takes the trades from the other channel and walks every line from its front, the simulator's book against Bitstamp's own at the time of every whole book, a backtest worked out by hand, and 54 planted bugs that all have to be noticed.
+
 ## What I expect
 
 - **Claim 1.** The share is below 0.25, half of what the even guess says, for USDT/USD on every day. I expect it higher than on NASDAQ, about 0.1 to 0.2. The queues are much shorter and a few programs own much of them. A program that takes back all its orders at once also takes those near the front.
