@@ -7,6 +7,7 @@ python -m itchbook 12302019.NASDAQ_ITCH50.gz AMD      on a day of NASDAQ's, abou
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
 
 from . import ORDERS, PRICE, SEC, Day, Sim, read, sample_day
@@ -74,9 +75,8 @@ def show_order(day: Day) -> None:
         print("No order of this day was filled by the guess before its turn.\n")
         return
     price, seen, filled, early = found
-    print(
-        f"One order: buy 100 at {price / 10_000:.2f}. Of one a minute from 10:00 on, the first the guess fills too early.\n"
-    )
+    print(f"One order: buy 100 at {price / 10_000:.2f}.")
+    print("Of one order a minute from 10:00 on, it is the first that the guess fills too early.\n")
     print("  time       shares ahead    guessed from sizes and trades")
     n = min(len(seen), 8)
     rows = sorted({round(i * (len(seen) - 1) / max(n - 1, 1)) for i in range(n)} | {[s[0] for s in seen].index(early)})
@@ -128,4 +128,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # `| head` is no error
     sys.exit(main())
