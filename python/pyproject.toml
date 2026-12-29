@@ -1,0 +1,37 @@
+[build-system]
+requires = ["scikit-build-core>=0.11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "itchbook"
+version = "0.1.0"
+description = "A backtester that knows its real place in the queue, on NASDAQ TotalView-ITCH 5.0"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tave La Rocque" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0"]
+keywords = ["backtesting", "limit order book", "market microstructure", "NASDAQ", "ITCH", "queue position"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+
+[project.urls]
+Source = "https://github.com/tavelarocque/itchbook"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.24"
+cmake.build-type = "Release"
+build.targets = ["itchsim", "itch-events"]
+wheel.packages = ["src/itchbook"]
+# The library is loaded with ctypes and knows nothing of Python's own interface: one wheel serves every version.
+wheel.py-api = "py3"
