@@ -51,13 +51,16 @@ They are those of M4 and M12, with amounts of the coin instead of shares.
 
 `m16/line.py` turns the stream into lines of orders, `m16/study.py` makes the two numbers. It refuses to open the six pairs before the last day is over.
 
-The stream has three traps, and each would have changed the first number:
+The stream has traps. The first three would have changed the numbers, the last would have thrown away good hours:
 
 - An order that trades at once is announced like any other, at its limit, before its trades. Taken at its word it would stand across the other side of the book for a moment and count as the best price. It is kept in hand until its price no longer reaches the other side, and only what is left of it joins a line. Some of these are withdrawn in that same moment.
 - `amount_traded` is what one event traded, not a running sum. Read as a sum, trades turn into withdrawals.
 - A deleted order may have traded or been withdrawn. Only the amount traded in that event tells which.
+- An order to buy for so many dollars is announced with an amount of zero, because its amount is not known yet.
 
-The whole book that Bitstamp sends lists the orders at a price in the order of their numbers, which is the order in which they came. So an hour counts only if every whole book in it has the same orders, the same amounts **and the same order in every line** as the one that I built. On the Bitcoin and Ether recordings no line differed.
+An hour counts only if every whole book in it has the same orders with the same amounts as mine. On the Bitcoin and Ether recordings none differed.
+
+The order within a line cannot be checked that way, because the whole books list the orders at a price by their numbers. Of two orders sent at the same time the one with the higher number can come first. The trades show who is right: in about an hour of Bitcoin and Ether all 1,732 went to the order that I had first in line. In 4 of them the lowest number was another one. The same count is made for the six pairs and stands next to the results.
 
 These choices were open in the plan above and are fixed now:
 
@@ -67,7 +70,7 @@ These choices were open in the plan above and are fixed now:
 - Profit is without fees. They are the same for both runs and fall out of the difference.
 - Bitstamp counts time in whole milliseconds. Within one the simulator shows only the end.
 
-The tests: made-up streams in Bitstamp's words whose lines and answers are known, a second, slow count that takes the trades from the other channel and walks every line from its front, the simulator's book against Bitstamp's own at the time of every whole book, a backtest worked out by hand, and 54 planted bugs that all have to be noticed.
+The tests: made-up streams in Bitstamp's words whose lines and answers are known, a second, slow count that takes the trades from the other channel and walks every line from its front, the simulator's book against Bitstamp's own at the time of every whole book, a backtest worked out by hand, and 57 planted bugs that all have to be noticed.
 
 ## What I expect
 

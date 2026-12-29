@@ -92,6 +92,28 @@ class Made:
         elif n:
             self.lines[1 - side].setdefault(limit, []).append([me, n])
 
+    def for_dollars(self, side) -> None:
+        """An order for so many dollars: nobody knows its amount before it has traded. It takes from two lines."""
+        self.id += 1
+        me, first = self.id, 0
+        self.say("created", me, 1 - side, 10**9, 0, 0, 0)
+        for _ in range(self.r.randint(1, 3)):
+            price = self.best(side)
+            line = self.lines[side][price]
+            got = line[0][1] if self.r.random() < 0.7 else self.r.randint(1, line[0][1])
+            line[0][1] -= got
+            first += got
+            t = {"microtimestamp": str(self.ts), "type": 1 - side, "amount_str": f"{got / 100:.2f}",
+                 "price_str": f"{price / 100:.2f}", "buy_order_id": line[0][0] if side == 0 else me,
+                 "sell_order_id": me if side == 0 else line[0][0]}  # fmt: skip
+            self.rows.append({"at": self.ts // 1000, "m": {"event": "trade", "data": t}})
+            self.say("changed", me, 1 - side, price, 0, got, first)
+            self.say("changed" if line[0][1] else "deleted", line[0][0], side, price, line[0][1], got, 0)
+            if line[0][1]:
+                break
+            self.drop(side, price, 0)
+        self.say("deleted", me, 1 - side, price, 0, 0, first)
+
     def refused(self, side) -> None:
         """An order that must not trade, but would: created and gone in the same moment."""
         self.id += 1
@@ -132,8 +154,10 @@ class Made:
             elif x < 0.95:
                 if len(line) > self.r.randrange(16):
                     self.leave(side, near, self.pick(line))
-            elif x < 0.96:
+            elif x < 0.955:
                 self.refused(side)
+            elif x < 0.96 and side:  # one can only spend dollars
+                self.for_dollars(side)
             else:
                 n, deep = self.r.randint(1, 4000), self.r.randrange(2)
                 self.trade(side, n, self.best(side) + (deep if side else -deep))
@@ -278,6 +302,9 @@ def test_made_up_lines_are_read_back(tmp_path, seed):
     made.ask_book()
     lines, _, _ = read(made.go(1.5).write())
     assert lines.n["books"] >= 7 and lines.n["lines that differ"] == 0
+    assert lines.n["trades with the first in line"] > 100 and lines.n["trades with somebody else"] == 0
+    assert any(r["m"]["data"]["price_str"] == "10000000.00" for r in made.rows if "m" in r)
+    assert lines.n["stand across the other side"] == 0
     assert lines.n["joined after trading"] > 5 and lines.n["came to trade"] > 100
     for odd in ("breaks", "gaps", "time goes back", "about unknown orders", "amounts that do not add up",
                 "created twice", "moments in which the two sides of the trades differ"):  # fmt: skip
@@ -328,6 +355,43 @@ def test_the_edges_of_the_middle(tmp_path):
     who.step(("leave", 5, 0, 10, 1, 30, 200, True))  # r = 0.6, and it stood ahead
     bins = who.hours[0]
     assert bins[10].tolist() == [60, 0, 30, 1] and bins[12].tolist() == [30, 30, 18, 1] and bins[:, 3].sum() == 2
+
+
+def test_an_order_for_dollars_never_stands(tmp_path):
+    """Nobody ever saw one go a moment after its last trade. If it happens, it must not become the best price."""
+    made = Made(tmp_path / "x", 4)
+    made.ts += 1000
+    made.ask_book()
+    made.ts += 1000
+    made.for_dollars(1)
+    made.rows[-1]["m"]["data"]["microtimestamp"] = str(made.ts + 1000)
+    made.ts += 2000
+    made.ask_book()
+    made.ts += 1000
+    made.join(0, 5, 1)
+    lines, _, _ = read(made.write())
+    assert lines.n["books"] == 1 and lines.n["lines that differ"] == 0 and lines.best(0) < 10**4
+
+
+def test_who_is_served(tmp_path):
+    made = Made(tmp_path / "x", 2)
+    made.ts += 1000
+    made.ask_book()
+    made.go(0.01)
+    line = next(q for q in made.lines[0].values() if len(q) > 2)
+    price = next(p for p, q in made.lines[0].items() if q is line)
+    for p in [p for p in made.lines[0] if p > price]:
+        while p in made.lines[0]:
+            made.leave(0, p, 0)
+    line.insert(0, line.pop())  # the last one comes first
+    made.ts += 1000
+    made.trade(0, line[0][1], price)
+    made.ts += 1000
+    made.ask_book()
+    made.ts += 1000
+    made.join(0, 5, 1)
+    lines, _, _ = read(made.write())
+    assert lines.n["trades with somebody else"] == 1 and lines.n["lines that differ"] == 0
 
 
 def test_which_hours_count(tmp_path):
@@ -386,7 +450,7 @@ def test_which_hours_count(tmp_path):
     assert hours(a_lost_message) == {0, 1, 3}
     assert hours(a_lost_message_that_changes_nothing) == {0, 1, 3}
     assert hours(a_wrong_book) == {0, 2, 3}
-    assert hours(two_in_the_wrong_order) == {0, 1, 3}
+    assert hours(two_in_the_wrong_order) == {0, 1, 2, 3}  # the books list by number, which is not quite the line
     assert hours(no_book_for_an_hour) == {1, 2, 3}
     assert hours(a_gap_over_the_hour) == {2, 3}
 

@@ -17,7 +17,10 @@ Three things about this stream have to be right:
   in hand until its price no longer reaches the other side, and only what is left then joins.
 - `amount_traded` is what this one event traded, not what the order has traded so far. An order that goes with
   nothing traded was withdrawn.
-- Every order that goes and comes back has a new number, so a line is in the order of joining.
+- An order to buy for so many dollars is created with an amount of zero, because nobody knows yet how much that is.
+
+A line is in the order of joining, as the stream tells it. The whole books list the orders at a price by their numbers.
+That is nearly the same: of two orders sent at once the one with the higher number can come first.
 """
 
 from __future__ import annotations
@@ -72,6 +75,7 @@ class Lines:
         self.books: Counter = Counter()  # hour -> whole books that the lines were compared with
         self.orders: dict[int, list] = {}  # id -> [side, price, amount], in the order of joining
         self.size: tuple[dict, dict] = ({}, {})  # price -> amount there
+        self.line: tuple[dict, dict] = ({}, {})  # price -> the numbers of the orders there, the first in line first
         self.heap: tuple[list, list] = ([], [])
         self.hand: dict[int, list] = {}
         self.known = False
@@ -95,35 +99,46 @@ class Lines:
             heapq.heappush(self.heap[side], price if side else -price)
         self.orders[i] = [side, price, amount]
         self.size[side][price] = there + amount
+        self.line[side].setdefault(price, {})[i] = True
         return "join", self.ts, side, price, i, amount, there, best
 
     def take(self, what: str, i: int, amount: int) -> tuple:
         side, price, left = o = self.orders[i]
         there, best = self.size[side][price], price == self.best(side)
+        line = self.line[side][price]
+        if what == "trade":
+            first, lowest = next(iter(line)) == i, min(line) == i
+            self.n["trades with the first in line"] += first
+            self.n["trades with somebody else"] += not first
+            if first != lowest:
+                self.n["of these the lowest number" if lowest else "trades with the first, not the lowest number"] += 1
         o[2] = left - amount
         if not o[2]:
-            del self.orders[i]
+            del self.orders[i], line[i]
         if there == amount:
-            del self.size[side][price]
+            del self.size[side][price], self.line[side][price]
         else:
             self.size[side][price] = there - amount
         return what, self.ts, side, price, i, amount, there, best
 
     def begin(self, book: list) -> tuple:
-        self.orders, self.size, self.heap, self.hand = {}, ({}, {}), ([], []), {}
+        self.orders, self.size, self.line, self.heap, self.hand = {}, ({}, {}), ({}, {}), ([], []), {}
         for side, price, i, amount in book:
             self.join(i, side, price, amount)
         self.known = True
         return "start", self.ts, book
 
     def compare(self, book: list) -> bool:
-        """The same orders with the same amounts, and at every price in the same order?"""
+        """The same orders with the same amounts at every price? The order in line cannot be compared: see above."""
         ours, theirs = defaultdict(list), defaultdict(list)
         for i, (side, price, amount) in self.orders.items():
             ours[side, price].append((i, amount))
         for side, price, i, amount in book:
             theirs[side, price].append((i, amount))
-        wrong = [k for k in ours.keys() | theirs.keys() if ours.get(k) != theirs.get(k)]
+        wrong = [k for k in ours.keys() | theirs.keys() if sorted(ours.get(k, ())) != sorted(theirs.get(k, ()))]
+        self.n["lines in another order than by number"] += sum(
+            ours.get(k) != q and k not in wrong for k, q in theirs.items()
+        )
         self.n["books"] += 1
         self.n["orders in books"] += len(book)
         self.n["lines in books with two or more"] += sum(len(q) > 1 for q in theirs.values())
@@ -231,12 +246,13 @@ class Lines:
         # What an order had is what traded, what was withdrawn and what stays.
         stays = 0 if gone else left
         withdrawn = mine[2] - traded - stays
-        if withdrawn < 0 or (gone and withdrawn != left) or (withdrawn and not gone):
+        for_dollars = i in self.hand and not mine[2]
+        if not for_dollars and (withdrawn < 0 or (gone and withdrawn != left) or (withdrawn and not gone)):
             self.n["amounts that do not add up"] += 1
         if i in self.hand:
             self.taken += traded
             mine[2] = stays
-            if gone or not stays:
+            if gone:
                 del self.hand[i]
         else:
             if whole(d["price_str"], self.price_digits) != mine[1]:
@@ -255,8 +271,9 @@ class Lines:
     def moment(self) -> Iterator[tuple]:
         """A moment is over. Whoever is still in hand has to stand somewhere."""
         for k, (side, price, amount) in list(self.hand.items()):
-            self.n["stand across the other side"] += 1
-            yield self.join(k, side, price, amount)
+            if amount:
+                self.n["stand across the other side"] += 1
+                yield self.join(k, side, price, amount)
         self.hand = {}
         self.n["moments in which the two sides of the trades differ"] += self.taken != 0
         self.taken = 0
