@@ -34,7 +34,7 @@ A place in a queue matters only where there is a queue. Bitcoin moves in steps o
 
 ## The days
 
-Whole days in UTC, from the first midnight after this document is committed, for as long as the recorder runs. At least three. An hour with a gap in the connection is left out as a whole, and a day with fewer than 20 good hours too. An hour is good if the chain has no break and every whole book in it is matched by the stream.
+Whole days in UTC: 30 and 31 December 2026 and 1 January 2027. The recorder starts on the afternoon before, and what it hears before the first midnight does not count. An hour with a gap in the connection is left out as a whole, and a day with fewer than 20 good hours too. An hour is good if the chain has no break and every whole book in it is matched by the stream.
 
 These are the last days of the year, and that is not a normal week. But the market never closes, and there is no choice of days here: they are simply the next ones.
 
@@ -51,7 +51,7 @@ They are those of M4 and M12, with amounts of the coin instead of shares.
 - **Claim 2.** The even guess makes the maker look better than it is, for USDT/USD on every day. I do not say by how much.
 - If claim 1 fails, "cancellations come from behind" is a fact about NASDAQ and not about queues. Then the README has to say so, and that is worth knowing.
 
-With three or four days neither claim is a test in the sense of M11 and M12. It is a prediction written down first, and it can be wrong.
+With three days neither claim is a test in the sense of M11 and M12. It is a prediction written down first, and it can be wrong.
 
 ## What this cannot say
 

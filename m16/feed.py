@@ -100,7 +100,5 @@ def check(folder: str | Path) -> Counter:
 if __name__ == "__main__":
     for folder in sys.argv[1:]:
         c = check(folder)
-        print(
-            folder,
-            ", ".join(f"{k} {c[k]:,}" for k in ("events", "trades", "gaps", "breaks", "books", "orders", "different")),
-        )
+        words = ("events", "trades", "gaps", "breaks", "books", "orders", "different")
+        print(folder, ", ".join(f"{k} {c[k]:,}" for k in words))
