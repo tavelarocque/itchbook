@@ -43,7 +43,7 @@ If you only have price-level data: `"power3"`, which needs no fit, came closest 
 | `parts.py` | what is inside "the signal" and "the lost place" |
 | `when.py` | at which moments the guess is wrong |
 | `chance.py` | the makers in M11's made-up markets |
-| `itch_ticks.cpp`, `confirm_runs.py`, `confirm.py`, `power.py` | the plan to confirm two claims on new days ([draft](../docs/src/m12_registration.md)): which stocks, the runs, the claims, and how often they would pass |
+| `itch_ticks.cpp`, `confirm_runs.py`, `confirm.py`, `power.py` | the plan to confirm two claims on new days ([plan](../docs/src/m12_registration.md)): which stocks, the runs, the claims, and how often they would pass |
 | `registered_run.py`, `test_registered_run.py` | the registered run, and what it refuses |
 | `report.py` | the page with the results, whose words and order were fixed before there were any |
 | `test_confirm.py`, `planted_confirm.py` | checks of the plan's code, and wrong lines that they must notice |
