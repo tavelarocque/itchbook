@@ -1,0 +1,43 @@
+name: publish
+
+# Puts the package on PyPI when a GitHub release with a tag such as python-v0.1.0 is published. Nothing else starts it.
+# PyPI trusts this file by its name, so there is no password or token anywhere.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    if: startsWith(github.event.release.tag_name, 'python-v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: The tag names the version of the package
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, tomllib
+          want = os.environ["TAG"].removeprefix("python-v")
+          have = tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"]
+          code = re.search(r'__version__ = "(.*)"', open("python/src/itchbook/__init__.py").read())[1]
+          assert want == have == code, f"tag {want}, pyproject.toml {have}, __init__.py {code}"
+          PY
+
+  build:
+    needs: version
+    uses: ./.github/workflows/package.yml
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: pypi # set to need Tave's approval, in the settings of the repository
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with: {path: dist, merge-multiple: true}
+      - uses: pypa/gh-action-pypi-publish@release/v1

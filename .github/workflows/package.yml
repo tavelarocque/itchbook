@@ -1,0 +1,88 @@
+name: package
+
+# The Python package in python/. It is built, installed and tested here, and published nowhere: the files can be
+# downloaded from the run.
+on:
+  push:
+    paths: ["python/**", "m12/**", "include/**", "src/**", "cmake/**", ".github/workflows/package.yml"]
+  pull_request:
+    paths: ["python/**", "m12/**", "include/**", "src/**", "cmake/**", ".github/workflows/package.yml"]
+  workflow_dispatch:
+  workflow_call: # publish.yml builds with it
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Lint
+        run: uvx ruff@0.16.9 check --config pyproject.toml python && uvx ruff@0.16.9 format --config pyproject.toml --check python
+      - name: Make the source archive
+        run: python3 python/scripts/gather.py dist
+      - name: What PyPI will say about it
+        run: uvx twine check --strict dist/*.tar.gz
+      - uses: actions/upload-artifact@v5
+        with: {name: archive, path: dist/*.tar.gz}
+
+  wheel:
+    name: wheel on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Build, install and test
+        run: uvx cibuildwheel@4.4.0 python --output-dir dist
+      - uses: actions/upload-artifact@v5
+        with: {name: "wheel-${{ matrix.os }}", path: dist/*.whl}
+
+  install:
+    # What a stranger does: a clean Python, one command, the demonstration. From the wheel, and from the archive, which
+    # compiles the simulator on his machine.
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    needs: [archive, wheel]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        python: ["3.11", "3.14"]
+        include:
+          - {os: ubuntu-24.04, wheel: "*manylinux*x86_64.whl"}
+          - {os: macos-15, wheel: "*macosx*arm64.whl"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v5
+        with: {path: dist, merge-multiple: true}
+      - name: Tools for the archive
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev
+      - name: From the wheel
+        run: |
+          uv venv --python ${{ matrix.python }} wheel
+          uv pip install --python wheel/bin/python dist/${{ matrix.wheel }} pytest
+          wheel/bin/python -m itchbook
+          wheel/bin/python -m pytest -q -p no:cacheprovider python/tests
+      - name: The simulator's own tests on the installed library
+        run: |
+          export ITCHSIM=$(wheel/bin/python -c "import itchbook; print(itchbook.LIBRARY)")
+          wheel/bin/python -m pytest -q -p no:cacheprovider m12/test_sim.py
+          mkdir -p build/m12 && cp "$(dirname "$ITCHSIM")/itch-events" build/m12/
+          wheel/bin/python m12/ref/exchref.py
+      - name: From the archive
+        run: |
+          uv venv --python ${{ matrix.python }} archive
+          uv pip install --python archive/bin/python dist/*.tar.gz pytest
+          archive/bin/python -m pytest -q -p no:cacheprovider python/tests
