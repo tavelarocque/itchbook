@@ -12,9 +12,22 @@ M14 makes it one command to install and one to see it work. It adds no result ab
 
 The obvious way to make a package is to copy the code into a folder with the layout that Python likes. Then there are two simulators. Someone repairs a bug in one of them, and from that day on the package and the study no longer say the same.
 
-So `python/` contains no simulator. Its `CMakeLists.txt` adds the folder `m12/` as it is, builds two of the programs named there, and installs three files: the library, the reader and `itchsim.py`. M12's Python file looks for its library two folders up, in `build/m12`. The package installs the files in the same places relative to each other, so that line works without a change. A test compares the installed Python file with the one of the study, byte for byte.
+So `python/` contains no simulator, only a thin layer in front of it. Its `CMakeLists.txt` adds the folder `m12/` as it is, builds two of the programs named there, and installs three files: the library, the reader and `itchsim.py`. M12's Python file looks for its library two folders up, in `build/m12`. The package installs the files in the same places relative to each other, so that line works without a change. A test compares the installed Python file with the one of the study, byte for byte.
 
 There is one place where this does not work. PyPI wants a source archive, and an archive holds only what lies under `python/`. `scripts/gather.py` therefore copies the package and the frozen files into an empty folder and makes the archive there. The copy lives inside the archive and never in the repository.
+
+## Questions asked first
+
+M12's Python file was written for the person who wrote it. Someone new makes other mistakes, and many of them were taken without a word. I found some by trying things. The better list came from an outside review, made by a language model in the role of a stranger: it got the README and nothing else, wrote three strategies, and only then read the code.
+
+- **Half a cent.** `sim.bid + 1` looks like "one better" and is a hundredth of a cent. An order there stood alone at a price that nobody can use, in front of the whole queue. On the made-up day this turned the loss of a simple maker, 168 dollars, into a profit of 648. A tool that exists to stop backtests from inventing a better place must not hand one out itself.
+- **Unsigned numbers.** NASDAQ's prices and sizes are unsigned, and the tables kept them so. In unsigned numbers 100 - 200 is 4,294,967,196. The obvious line that adds up a position from the fills gave four trillion shares instead of 147.
+- **Time in seconds.** `run(until=36_000)` lay in the past, so nothing happened, and a loop around it never ended.
+- **The place of an order on its way.** `order.ahead` was 0 until the order had arrived, which reads like the front of the queue.
+
+The frozen file cannot change, so `_sim.py` puts a thin class in front of it. It refuses what cannot be meant, with a sentence that says what is wrong, and gives tables with signed numbers. Every fill is still decided by the frozen code, and a test compares all fills and orders of both. A price between two cents is refused only if the stock was not quoted in such prices that day, because half cents are coming.
+
+It paid at once. My own demonstration asked for a time that had passed whenever an order had rested for longer than a minute. So it said one order a minute, and in a quiet stock it sent hundreds in a row.
 
 ## One file for every Python
 
@@ -26,13 +39,15 @@ The price of `ctypes` is that the two sides have to agree on the layout of the d
 
 `read(file, "AMD")` starts M12's reader as a program of its own, in a temporary folder, and loads what it wrote. A program of its own is less elegant than a function in the library. But the reader is frozen as a program, and a damaged file can only bring down that program and not the notebook of the person who opened it.
 
-Most of the new code is about mistakes, because a stranger makes them first. A download that broke off, a table in CSV, a name in small letters, a stock that had another name that day: each gives one sentence that says what is wrong. With `out=` the days are kept, and they are written in a temporary folder beside their final place and moved at the end. A file that exists is therefore whole.
+Most of the new code is about mistakes, because a stranger makes them first. A download that broke off, a table in CSV, a name in small letters, a stock that had another name that day: each gives one sentence that says what is wrong. With `out=` the days are kept, and they are written in a temporary folder beside their final place and moved at the end. A file that exists is therefore whole. It does not know its date, so a second day does not replace the first unless one says so.
+
+One case has no certain answer. If an unpacked file was cut exactly between two messages, nothing in it is damaged. Only the message that closes a day is missing, so `read` looks for it and gives a warning.
 
 One mistake was mine. On a Mac `T.ev` and `t.ev` are the same file, so asking for both ended in an error about a file that cannot be renamed. The two old days that I looked at have 8,915 and 8,713 names, none with a small letter. So small letters are now refused.
 
 ## A made-up day
 
-The package cannot contain NASDAQ's data, not even a little of it. So it makes up a day: one stock at 20 dollars, a spread of mostly one cent, 196,767 messages. They are written in NASDAQ's format and then read by the same reader as a real file.
+The package cannot contain NASDAQ's data, not even a little of it. So it makes up a day: one stock at 20 dollars, a spread of mostly one cent, 195,544 messages. They are written in NASDAQ's format and then read by the same reader as a real file.
 
 Three decisions deserve a word.
 
@@ -52,9 +67,11 @@ Three decisions deserve a word.
 | Reading T and AMD of 30 January 2020 | the same bytes as the files of the study |
 | The made-up day on an ARM Mac and on an Intel-type Linux machine | the same bytes for four seeds |
 | `tools/itchref`, the independent parser, on a made-up day | no unknown and no bad message |
-| Tests of the package on the Mac, Python 3.11 to 3.15, from the ready-made file and from the archive | all pass |
+| 103 tests of the package on the Mac, Python 3.11 to 3.15, from the ready-made file and from the archive | all pass |
 | The same on Linux, Python 3.11 to 3.14, from the ready-made file | all pass |
 | The README | its code runs, and the output it shows is compared with the real one |
+| A stranger with nothing but the README | 19 findings, all settled here except one about a page of M12 |
+| Wrong lines planted in the package | 82 of 82 noticed. At first 7 of 59 were missed, and later 2 of 82. Tests were added for them |
 
 The first comparison failed at first, on every run. The table of orders has a few unused bytes that C++ never sets, and I had compared those too. Every number was the same.
 

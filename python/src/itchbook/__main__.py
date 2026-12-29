@@ -11,14 +11,10 @@ import signal
 import sys
 
 from . import ORDERS, PRICE, SEC, Day, Sim, read, sample_day
+from ._sim import clock
 
 START, END = 36_000 * SEC, 57_300 * SEC  # 10:00 to 15:55
 MINUTE = 60 * SEC
-
-
-def clock(ts: int) -> str:
-    s = ts // SEC
-    return f"{s // 3600:02}:{s // 60 % 60:02}:{s % 60:02}"
 
 
 def maker(sim: Sim) -> None:
@@ -45,6 +41,8 @@ def follow(day: Day) -> tuple[int, list[tuple[int, int, float | None]], int, int
     ahead by the guess or None once that filled it), when it was really filled, and when the guess had it filled."""
     real, guess = Sim(day), Sim(day, queue="uniform")
     for start in range(START, END, MINUTE):
+        if start < real.now:  # the last order rested for longer than a minute
+            continue
         for sim in (real, guess):
             sim.run(start)
         price = real.bid
@@ -72,19 +70,22 @@ def follow(day: Day) -> tuple[int, list[tuple[int, int, float | None]], int, int
 def show_order(day: Day) -> None:
     found = follow(day)
     if found is None:
-        print("No order of this day was filled by the guess before its turn.\n")
+        print(
+            "One order was sent every minute from 10:00 on. The guess filled none of those that were really filled well"
+        )
+        print("before its turn.\n")
         return
     price, seen, filled, early = found
-    print(f"One order: buy 100 at {price / 10_000:.2f}.")
-    print("Of one order a minute from 10:00 on, it is the first that the guess fills too early.\n")
+    print(f"One order: buy 100 at {price / 10_000:.2f}. One is sent every minute from 10:00 on, and this is the first")
+    print("that was really filled and that the guess had filled well before its turn.\n")
     print("  time       shares ahead    guessed from sizes and trades")
     n = min(len(seen), 8)
     rows = sorted({round(i * (len(seen) - 1) / max(n - 1, 1)) for i in range(n)} | {[s[0] for s in seen].index(early)})
     for i in rows:
         ts, ahead, guessed = seen[i]
         what = f"{guessed:12,.0f}" if guessed is not None else "      filled"
-        print(f"  {clock(ts)}   {ahead:12,}    {what}")
-    print(f"  {clock(filled)}         filled\n")
+        print(f"  {clock(ts // SEC * SEC)}   {ahead:12,}    {what}")
+    print(f"  {clock(filled // SEC * SEC)}         filled\n")
     ahead = next(a for t, a, _ in seen if t == early)
     print(f"The guess had it filled while {ahead:,} shares were still ahead of it.\n")
 
@@ -97,11 +98,8 @@ def show_day(day: Day) -> None:
         maker(sim)
         fills = sim.fills()
         early = (fills["shares"] * (fills["ahead"] > 0)).sum() / max(fills["shares"].sum(), 1)
-        worth = sim.cash
-        if sim.position:
-            worth += sim.position * float(day.mid([END])[0]) / 10_000
         name = "real" if queue == "exact" else f"guess: {queue}"
-        print(f"  {name:20} {len(fills):6,} {early:23.0%} {worth:20,.2f}")
+        print(f"  {name:20} {len(fills):6,} {early:23.0%} {sim.worth():20,.2f}")
 
 
 def main(argv: list[str] | None = None) -> int:

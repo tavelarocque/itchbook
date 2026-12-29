@@ -11,7 +11,7 @@ python -m itchbook
 
 Installing compiles a small C++ library, which takes a few seconds. You need Linux or macOS, Python 3.11 or later, a C++20 compiler (GCC 13+, Clang 17+ or Xcode's command line tools 15+) and zlib, which is `sudo apt install zlib1g-dev` on Ubuntu and already there on a Mac.
 
-The second command makes up a trading day and follows one order through it:
+The second command makes up a trading day, follows one order through it and then runs a simple strategy for the whole day. The first half of what it prints:
 
 ```
   time       shares ahead    guessed from sizes and trades
@@ -27,6 +27,16 @@ The second command makes up a trading day and follows one order through it:
   10:16:08         filled
 
 The guess had it filled while 1,040 shares were still ahead of it.
+```
+
+And the second half:
+
+```
+  place in the queue    fills    filled before their turn    dollars, before fees and rebates
+  real                    811                      0%               -82.99
+  guess: pessimistic      812                      0%               -86.30
+  guess: uniform        1,127                     31%               -70.97
+  guess: optimistic     1,038                     41%               -39.91
 ```
 
 The made-up day says nothing about real markets. In it most cancellations come from the back of the queue because it was built that way, after what was [measured on real days](https://github.com/tavelarocque/itchbook/blob/main/docs/src/m4_queue.md). It is there so that you can try things without downloading anything.
@@ -49,22 +59,68 @@ while bid.live and sim.now < 37_200 * SEC:
         bid.cancel()
         sim.run(until=sim.now + sim.delay)  # the cancel needs its millisecond too
 
-print(bid.status, sim.position, sim.cash)
+print(bid)
 print(sim.fills())  # each fill, with the shares that were really still ahead
 ```
 
-`queue="uniform"` replaces the real place by a guess: cancellations fall evenly over the queue. `"pessimistic"` puts them all behind you and `"optimistic"` all in front. The other names are in `itchbook.MODELS`. Run a strategy with `"exact"` and with a guess, and the difference is what the guess does to it.
+The loop needs the time in its condition. An order that nobody reaches stays there for good, and `run` returns at once when it is `until` already.
+
+## What the guess does to a strategy
+
+This is what the package is for. Write the strategy once and run it with the real place and with guesses:
+
+```python
+from itchbook import ORDERS, PRICE, SEC, Sim, sample_day
+
+START, END = 36_000 * SEC, 57_300 * SEC  # 10:00 to 15:55
+
+
+def maker(sim, limit=300):
+    """Bid for 100 shares at the best price and offer 100 at the best price, and hold no more than `limit`."""
+    mine = {}
+    sim.run(START)
+    while sim.now < END:
+        for send, price, room in ((sim.buy, sim.bid, limit - sim.position), (sim.sell, sim.ask, limit + sim.position)):
+            order = mine.get(send.__name__)
+            if order and order.live:  # also while a cancel is on its way, because until then it can be filled
+                if order.price != price:
+                    order.cancel()
+            elif room >= 100 and sim.trading and 0 < sim.bid < sim.ask:
+                mine[send.__name__] = send(price, 100)
+        sim.run(END, wake=PRICE | ORDERS)
+
+
+day = sample_day()
+for queue in ("exact", "pessimistic", "uniform"):
+    sim = Sim(day, queue=queue)
+    maker(sim)
+    shares = sim.fills()["shares"].sum()
+    print(f"{queue:12} {shares:8,} shares {sim.worth():9.2f} dollars {100 * sim.worth() / shares:7.3f} cents a share")
+```
+
+```
+exact         141,526 shares   -151.77 dollars  -0.107 cents a share
+pessimistic   139,140 shares   -165.14 dollars  -0.119 cents a share
+uniform       150,024 shares    -87.83 dollars  -0.059 cents a share
+```
+
+`"uniform"` says that cancellations fall evenly over the queue, `"pessimistic"` puts them all behind you and `"optimistic"` all in front. The other names are in `itchbook.MODELS`. Two of them, `"calibrated"` and `"drawn"`, need a curve of 20 numbers as `phi=`.
+
+## What there is
 
 | | |
 |---|---|
-| `sim.bid`, `sim.ask`, `sim.bid_size`, `sim.ask_size` | the best prices and what is displayed there |
-| `sim.depth("B", 5)`, `sim.size_at("B", price)` | deeper prices |
-| `sim.buy(price, shares)`, `sim.sell(price, shares)` | send an order. One that would trade on arrival is rejected, unless `take=True`: then it trades at once against what is displayed |
-| `order.status`, `order.ahead`, `order.left`, `order.cancel()` | one of your orders |
-| `sim.position`, `sim.cash` | shares held, and dollars before fees and rebates |
-| `sim.fills()`, `sim.orders()`, `day.quotes()` | everything afterwards, as numpy arrays |
+| `sim.bid`, `sim.ask`, `sim.bid_size`, `sim.ask_size`, `sim.trading` | the best prices, what is displayed there, and whether the stock trades |
+| `sim.depth("B", 5)`, `sim.size_at("B", price)` | deeper prices, `"B"` for bids and `"S"` for offers |
+| `sim.run(until, wake)` | go on, and stop early when something in `wake` changes: `PRICE`, `SIZE`, `ORDERS`, `TRADING`. Returns what did |
+| `sim.buy(price, shares)`, `sim.sell(price, shares)` | send an order. One that would trade on arrival is rejected, unless `take=True`: then it trades with what is displayed up to its price, and the rest is cancelled |
+| `order.status` | `sent`, `resting`, `filled`, `cancelled`, `rejected` or `halted` |
+| `order.ahead`, `order.left`, `order.live`, `order.cancel()` | the shares before it (`None` until it has arrived), the shares it still wants, whether it can still trade |
+| `sim.position`, `sim.cash`, `sim.worth()` | shares held, dollars without them, and dollars with them at the last mid price. Before fees and rebates |
+| `sim.fills()` | a numpy table: `ts`, `order`, `price`, `shares`, `ahead`, `side` (0 bought, 1 sold), `why` (a place in `itchbook.WHY`) |
+| `sim.orders()`, `day.quotes()`, `day.mid(ts)` | every order, every best bid and ask of the day, and the mid price at a time |
 
-Prices are whole numbers of 1/10,000 dollar, as in the feed: 200800 is $20.08, and one cent is `itchbook.TICK`. Times are nanoseconds after midnight in New York.
+Prices are whole numbers of 1/10,000 dollar, as in the feed: 200800 is $20.08, and one cent is `itchbook.TICK`. Times are nanoseconds after midnight in New York, and 10:00 is `36_000 * SEC`. The usual slips, such as a time in seconds, a price in dollars or half a cent, are refused with a sentence that says what is wrong.
 
 ## A real day
 
@@ -78,18 +134,20 @@ python -m itchbook 12302019.NASDAQ_ITCH50.gz AMD
 ```python
 from itchbook import Day, read
 
-days = read("12302019.NASDAQ_ITCH50.gz", ["AMD", "INTC", "T"], out="days")  # about a minute, for any number of stocks
+days = read("12302019.NASDAQ_ITCH50.gz", ["AMD", "INTC", "T"], out="days/20191230")  # a minute at most
 amd = days["AMD"]
 
-amd = Day("days/AMD.ev")  # later, at once
+amd = Day("days/20191230/AMD.ev")  # later, at once
 ```
+
+A real day starts at about 4:00 and ends at 20:00, and `sim.trading` is true for nearly all of it. Before 9:30 and after 16:00 spreads are wide and queues short, so give a strategy a time to start and one to end.
 
 ## What it does not know
 
-- **The market does not notice you.** The day goes on as it did. If your order takes a trade, the order behind you still gets its own. For 100 shares among thousands that is a small error, for large orders a big one.
+- **The market does not notice you.** The day goes on as it did. If your order takes a trade, the order behind you still gets its own, and what you take is there again a moment later. For one order of 100 shares among thousands that is a small error. For a strategy that is always there it is not: the simple maker in the design document traded as much as 12% of all shares in its stocks, and in life those would have been missing for others.
 - **One exchange.** The feed has NASDAQ's own orders, not those of other exchanges. Hidden orders show only when they trade.
 - **No auctions, fees, rebates or odd-lot rules**, and a halt cancels your orders.
-- **A fill is a rule.** You are filled when an order that stood behind you or at a worse price trades, and when a trade empties your whole price. `rule="strict"` leaves the second out, and `rule="lock"` adds a case. The [design document](https://github.com/tavelarocque/itchbook/blob/main/docs/src/m12_simulator.md) explains them.
+- **A fill is a rule.** You are filled when nobody is ahead of you and an order that stood behind you or at a worse price trades, and when a trade empties your whole price. `rule="strict"` leaves the second out. `rule="lock"` replaces it: you are filled when a new order from the other side reaches your price. The [design document](https://github.com/tavelarocque/itchbook/blob/main/docs/src/m12_simulator.md) explains them.
 
 ## How it is checked
 

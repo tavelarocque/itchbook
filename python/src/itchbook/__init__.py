@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ._read import read
 from ._sample import sample_day, sample_file
+from ._sim import Day, Order, Sim
 from .m12.itchsim import (
     MODELS,
     ORDERS,
@@ -15,9 +16,6 @@ from .m12.itchsim import (
     TICK,
     TRADING,
     WHY,
-    Day,
-    Order,
-    Sim,
 )
 
 __version__ = "0.1.0"

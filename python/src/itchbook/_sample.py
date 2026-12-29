@@ -8,7 +8,7 @@ from pathlib import Path
 from random import Random
 
 from ._read import read
-from .m12.itchsim import SEC, TICK, Day
+from ._sim import SEC, TICK, Day
 
 SYMBOL = "MADEUP"
 OPEN, CLOSE = 34_200 * SEC, 57_600 * SEC

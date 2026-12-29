@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import itchbook as ib
@@ -86,7 +87,7 @@ def test_numbers_of_the_demonstration(day, queue, fills, early, cash):
     sim = ib.Sim(day, queue=queue)
     demo.maker(sim)
     f = sim.fills()
-    worth = sim.cash + sim.position * float(day.mid([demo.END])[0] if sim.position else 0) / 10_000
+    worth = sim.cash + sim.position * day.mid(demo.END) / 10_000
     share = 100 * (f["shares"] * (f["ahead"] > 0)).sum() / f["shares"].sum()
     assert (len(f), round(share), round(worth, 2)) == (fills, early, cash)
 
@@ -112,6 +113,39 @@ def test_it_runs_as_a_program(file):
     assert out.returncode == 1 and out.stderr.startswith("itchbook: there is no file") and out.stdout == ""
 
 
+def test_orders_are_sent_on_the_minute(day, monkeypatch):
+    sent = []
+
+    class Watched(ib.Sim):
+        def buy(self, *order):
+            sent.append(self.now)
+            return super().buy(*order)
+
+    monkeypatch.setattr(demo, "Sim", Watched)
+    demo.follow(day)
+    assert len(sent) > 10 and all(t % (60 * SEC) == 0 for t in sent)
+
+
+def test_the_table_counts_what_is_still_held(day, monkeypatch, capsys):
+    """At 15:55 of the sample day nothing is, so a minute and a half earlier is a better test."""
+    monkeypatch.setattr(demo, "END", 57_200 * SEC)
+    demo.show_day(day)
+    rows = capsys.readouterr().out.splitlines()[-4:]
+    assert [rows[0].split()[-1], rows[2].split()[-1]] == ["-83.49", "-71.47"]
+
+
+def test_a_day_without_such_an_order(day, monkeypatch, capsys):
+    monkeypatch.setattr(demo, "START", demo.END)
+    demo.show_order(day)
+    assert "The guess filled none of those" in capsys.readouterr().out
+
+
+def test_another_made_up_day(capsys):
+    assert demo.main(["--seed", "2"]) == 0
+    first = capsys.readouterr().out.partition("\n")[0]
+    assert first == "A made-up day of a made-up stock, 196,307 events. It says nothing about a real market."
+
+
 # ---- reading --------------------------------------------------------------------------------------------------------
 def test_one_name_or_several(file, day):
     one, many = ib.read(file, "MADEUP"), ib.read(file, ["MADEUP", "MADEUP"])
@@ -122,7 +156,9 @@ def test_one_name_or_several(file, day):
 def test_packed_and_unpacked_are_the_same(file, day, tmp_path):
     packed = tmp_path / "day.gz"
     packed.write_bytes(gzip.compress(file.read_bytes(), 1))
-    assert ib.read(packed, "MADEUP").events.tobytes() == day.events.tobytes()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert ib.read(packed, "MADEUP").events.tobytes() == day.events.tobytes()
 
 
 def test_days_are_kept_on_request(file, day, tmp_path, monkeypatch):
@@ -140,12 +176,54 @@ def test_nothing_is_left_behind(file, tmp_path, monkeypatch):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_a_day_is_not_replaced_by_accident(file, tmp_path):
+    ib.read(file, "MADEUP", out=tmp_path)
+    other = ib.sample_file(tmp_path / "other", seed=2)
+    before = (tmp_path / "MADEUP.ev").read_bytes()
+    with pytest.raises(FileExistsError, match="its own folder"):
+        ib.read(other, "MADEUP", out=tmp_path)
+    assert (tmp_path / "MADEUP.ev").read_bytes() == before
+    ib.read(other, "MADEUP", out=tmp_path, overwrite=True)
+    assert (tmp_path / "MADEUP.ev").read_bytes() != before
+
+
+def test_what_was_found_is_kept_although_a_name_is_missing(file, tmp_path):
+    with pytest.raises(LookupError, match="day.itch: AMD.*The other 1 are in"):
+        ib.read(file, ["AMD", "MADEUP"], out=tmp_path / "a")
+    assert [p.name for p in (tmp_path / "a").iterdir()] == ["MADEUP.ev"]
+    with pytest.raises(LookupError):
+        ib.read(file, "AMD", out=tmp_path / "b")
+    assert not (tmp_path / "b").exists()  # made for nothing, so gone again
+
+
+@pytest.mark.parametrize("closing", [b"", b"\0\0"])
+def test_an_unpacked_file_cut_between_two_messages(file, tmp_path, closing):
+    """Nothing in it is damaged, so only the missing end tells."""
+    (tmp_path / "x").write_bytes(file.read_bytes()[:-14] + closing)
+    with pytest.warns(UserWarning, match="only the first part"):
+        ib.read(tmp_path / "x", "MADEUP")
+    (tmp_path / "y").write_bytes(file.read_bytes() + closing)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        ib.read(tmp_path / "y", "MADEUP")
+
+
+def test_the_reader_itself_fails(file, tmp_path, monkeypatch):
+    broken = tmp_path / "reader"
+    broken.write_text("#!/bin/sh\necho no room on the disk >&2\nexit 1\n")
+    broken.chmod(0o755)
+    monkeypatch.setattr("itchbook._read.READER", broken)
+    with pytest.raises(OSError, match="no room on the disk"):
+        ib.read(file, "MADEUP")
+
+
+@pytest.mark.filterwarnings("ignore:.*only the first part")
 @pytest.mark.parametrize("cut", [1, 50, 3_000_000])
 def test_a_file_cut_short(file, tmp_path, cut):
     (tmp_path / "x").write_bytes(file.read_bytes()[:-cut])
     with pytest.raises(ValueError, match="damaged, cut short"):
         ib.read(tmp_path / "x", "MADEUP", out=tmp_path / "out")
-    assert list((tmp_path / "out").iterdir()) == []
+    assert not (tmp_path / "out").exists()
 
 
 def test_a_packed_file_cut_short(file, tmp_path):
@@ -155,6 +233,7 @@ def test_a_packed_file_cut_short(file, tmp_path):
         ib.read(tmp_path / "x.gz", "MADEUP")
 
 
+@pytest.mark.filterwarnings("ignore:.*only the first part")
 @pytest.mark.parametrize("what", [b"", b"time,price\n1,2\n", bytes(range(256)) * 20])
 def test_not_such_a_file(tmp_path, what):
     (tmp_path / "x").write_bytes(what)
