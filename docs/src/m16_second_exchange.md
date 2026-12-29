@@ -60,7 +60,7 @@ The stream has traps. The first three would have changed the numbers, the last w
 
 An hour counts only if every whole book in it has the same orders with the same amounts as mine. On the Bitcoin and Ether recordings none differed.
 
-The order within a line cannot be checked that way, because the whole books list the orders at a price by their numbers. Of two orders sent at the same time the one with the higher number can come first. The trades show who is right: in about an hour of Bitcoin and Ether all 1,732 went to the order that I had first in line. In 4 of them the lowest number was another one. The same count is made for the six pairs and stands next to the results.
+The order within a line cannot be checked that way, because the whole books list the orders at a price by their numbers. Of two orders sent at the same time the one with the higher number can come first. The trades show who is right: in one hour of Bitcoin and Ether all 1,940 went to the order that I had first in line. In 4 of them the lowest number was another one. The same count is made for the six pairs and stands next to the results.
 
 These choices were open in the plan above and are fixed now:
 
