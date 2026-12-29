@@ -1,0 +1,63 @@
+# M14: The backtester as a package
+
+*itchbook design document, milestone 14, 29 December 2026*
+
+## Why this milestone
+
+M12 built a backtester that knows its real place in the queue. To use it, somebody had to clone this repository, build C++ with CMake, download several gigabytes from NASDAQ, turn them into another format and point Python at the right folder. Nobody does that to find out whether a tool is any good.
+
+M14 makes it one command to install and one to see it work. It adds no result about markets. It also changes nothing in the simulator, and that was the hard condition: M12's files are frozen, because a registered test on new days will run on them.
+
+## One simulator and not two
+
+The obvious way to make a package is to copy the code into a folder with the layout that Python likes. Then there are two simulators. Someone repairs a bug in one of them, and from that day on the package and the study no longer say the same.
+
+So `python/` contains no simulator. Its `CMakeLists.txt` adds the folder `m12/` as it is, builds two of the programs named there, and installs three files: the library, the reader and `itchsim.py`. M12's Python file looks for its library two folders up, in `build/m12`. The package installs the files in the same places relative to each other, so that line works without a change. A test compares the installed Python file with the one of the study, byte for byte.
+
+There is one place where this does not work. PyPI wants a source archive, and an archive holds only what lies under `python/`. `scripts/gather.py` therefore copies the package and the frozen files into an empty folder and makes the archive there. The copy lives inside the archive and never in the repository.
+
+## One file for every Python
+
+Compiled packages usually need one build for each version of Python, because they use Python's own C interface. M12 uses `ctypes` instead: the library has plain C functions and does not know that Python exists. That was chosen for M12 because it is short. Here it pays a second time. One file per system serves every Python from 3.11 on.
+
+The price of `ctypes` is that the two sides have to agree on the layout of the data by hand. If a field moves in C++, Python reads nonsense and nobody complains. M12 checks this with a slow second version, and that check runs against the installed library too.
+
+## Reading a file, and what goes wrong
+
+`read(file, "AMD")` starts M12's reader as a program of its own, in a temporary folder, and loads what it wrote. A program of its own is less elegant than a function in the library. But the reader is frozen as a program, and a damaged file can only bring down that program and not the notebook of the person who opened it.
+
+Most of the new code is about mistakes, because a stranger makes them first. A download that broke off, a table in CSV, a name in small letters, a stock that had another name that day: each gives one sentence that says what is wrong. With `out=` the days are kept, and they are written in a temporary folder beside their final place and moved at the end. A file that exists is therefore whole.
+
+One mistake was mine. On a Mac `T.ev` and `t.ev` are the same file, so asking for both ended in an error about a file that cannot be renamed. The two old days that I looked at have 8,915 and 8,713 names, none with a small letter. So small letters are now refused.
+
+## A made-up day
+
+The package cannot contain NASDAQ's data, not even a little of it. So it makes up a day: one stock at 20 dollars, a spread of mostly one cent, 196,767 messages. They are written in NASDAQ's format and then read by the same reader as a real file.
+
+Three decisions deserve a word.
+
+**What it copies from real days.** In the made-up day most cancellations come from the back of the queue. The chance that a cancelled order stood in the first part r of the queue is r to the fifth power, which is close to what M4 measured. This is put in by hand, and it is what makes the guess wrong. The demonstration therefore proves nothing about markets, and it says so in its first line. What it shows is the mechanism.
+
+**Prices jump.** In my first version a simple strategy that bids at the best price and offers at the best price made money. On the real days it loses. The reason was that nothing ever happened to the price except by chance, so resting orders earned the spread for nothing. A demonstration that shows an easy profit teaches the wrong thing. Now the price jumps now and then, through one to three prices at once. That was changed once, and nothing was tuned afterwards.
+
+**The same day everywhere.** A seed gives the same bytes on every machine, so the numbers in the README can be tested. That is less natural than it sounds. Logarithms and powers may differ in the last digit between two systems, and one digit would shift every message after it. The generator only adds, multiplies and compares, and it uses only `random()`, the one function whose sequence Python promises to keep. The power of five is the largest of five random numbers.
+
+## How it is checked
+
+| Check | Result |
+|---|---|
+| The package against the repository, AMD, T and QQQ on eight old days, 10 queues and 3 rules each | 720 runs, every fill and every order the same |
+| M12's tests of the simulator, on the installed library | 27 of 27 |
+| M12's slow second version, on the installed library | 360 runs, no differences |
+| Reading T and AMD of 30 January 2020 | the same bytes as the files of the study |
+| The made-up day on an ARM Mac and on an Intel-type Linux machine | the same bytes for four seeds |
+| `tools/itchref`, the independent parser, on a made-up day | no unknown and no bad message |
+| Tests of the package on the Mac, Python 3.11 to 3.15, from the ready-made file and from the archive | all pass |
+| The same on Linux, Python 3.11 to 3.14, from the ready-made file | all pass |
+| The README | its code runs, and the output it shows is compared with the real one |
+
+The first comparison failed at first, on every run. The table of orders has a few unused bytes that C++ never sets, and I had compared those too. Every number was the same.
+
+## Limits
+
+There is no version for Windows, because M12 names its library as Linux and the Mac do. The ready-made file for the Mac was built for macOS 11 and later, and has only run on one Mac with a newer system. Everything that M12 cannot do, the package cannot do either: the market does not notice the orders, there is one exchange, and there are no auctions and no fees.
