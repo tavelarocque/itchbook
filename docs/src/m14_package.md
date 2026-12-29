@@ -18,14 +18,17 @@ There is one place where this does not work. PyPI wants a source archive, and an
 
 ## Questions asked first
 
-M12's Python file was written for the person who wrote it. Someone new makes other mistakes, and many of them were taken without a word. I found some by trying things. The better list came from an outside review, made by a language model in the role of a stranger: it got the README and nothing else, wrote three strategies, and only then read the code.
+M12's Python file was written for the person who wrote it. Someone new makes other mistakes, and many of them were taken without a word. I found some by trying things. The better list came from two outside reviews, made by a language model in the role of a stranger: it got the README and nothing else, wrote some strategies, and only then read the code. The second one saw the repaired package and did not know the first.
 
 - **Half a cent.** `sim.bid + 1` looks like "one better" and is a hundredth of a cent. An order there stood alone at a price that nobody can use, in front of the whole queue. On the made-up day this turned the loss of a simple maker, 168 dollars, into a profit of 648. A tool that exists to stop backtests from inventing a better place must not hand one out itself.
 - **Unsigned numbers.** NASDAQ's prices and sizes are unsigned, and the tables kept them so. In unsigned numbers 100 - 200 is 4,294,967,196. The obvious line that adds up a position from the fills gave four trillion shares instead of 147.
 - **Time in seconds.** `run(until=36_000)` lay in the past, so nothing happened, and a loop around it never ended.
+- **Time since 1970.** That is what pandas gives. It lay after the end of the day, so the whole day ran at once and nobody complained.
 - **The place of an order on its way.** `order.ahead` was 0 until the order had arrived, which reads like the front of the queue.
 
 The frozen file cannot change, so `_sim.py` puts a thin class in front of it. It refuses what cannot be meant, with a sentence that says what is wrong, and gives tables with signed numbers. Every fill is still decided by the frozen code, and a test compares all fills and orders of both. A price between two cents is refused only if the stock was not quoted in such prices that day, because half cents are coming.
+
+Such a layer has faults of its own, and the second review found them. It stopped a program that sent 1,500 orders at one moment, because it took that for a loop that is stuck. And `worth()`, which it adds, went through all quotes since the morning each time. On one day of QQQ, asked at every change of price, that took 88 seconds instead of 0.6.
 
 It paid at once. My own demonstration asked for a time that had passed whenever an order had rested for longer than a minute. So it said one order a minute, and in a quiet stock it sent hundreds in a row.
 
@@ -67,11 +70,11 @@ Three decisions deserve a word.
 | Reading T and AMD of 30 January 2020 | the same bytes as the files of the study |
 | The made-up day on an ARM Mac and on an Intel-type Linux machine | the same bytes for four seeds |
 | `tools/itchref`, the independent parser, on a made-up day | no unknown and no bad message |
-| 103 tests of the package on the Mac, Python 3.11 to 3.15, from the ready-made file and from the archive | all pass |
+| 119 tests of the package on the Mac, Python 3.11 to 3.15, from the ready-made file and from the archive | all pass |
 | The same on Linux, Python 3.11 to 3.14, from the ready-made file | all pass |
 | The README | its code runs, and the output it shows is compared with the real one |
-| A stranger with nothing but the README | 19 findings, all settled here except one about a page of M12 |
-| Wrong lines planted in the package | 82 of 82 noticed. At first 7 of 59 were missed, and later 2 of 82. Tests were added for them |
+| A stranger with nothing but the README, twice | 19 findings and then 11, all settled here except two about how M12 words things |
+| Wrong lines planted in the package | 107 of 107 noticed. At first 7 of 59 were missed, later 2 of 82, and of 17 that the second review planted 14. Tests were added for them |
 
 The first comparison failed at first, on every run. The table of orders has a few unused bytes that C++ never sets, and I had compared those too. Every number was the same.
 

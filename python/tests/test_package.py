@@ -180,7 +180,9 @@ def test_a_day_is_not_replaced_by_accident(file, tmp_path):
     ib.read(file, "MADEUP", out=tmp_path)
     other = ib.sample_file(tmp_path / "other", seed=2)
     before = (tmp_path / "MADEUP.ev").read_bytes()
-    with pytest.raises(FileExistsError, match="its own folder"):
+    with pytest.raises(
+        FileExistsError, match=r"open it with Day\(.*MADEUP.ev.\)\. If it is another one, give each day its own folder"
+    ):
         ib.read(other, "MADEUP", out=tmp_path)
     assert (tmp_path / "MADEUP.ev").read_bytes() == before
     ib.read(other, "MADEUP", out=tmp_path, overwrite=True)

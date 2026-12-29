@@ -29,15 +29,17 @@ The second command makes up a trading day, follows one order through it and then
 The guess had it filled while 1,040 shares were still ahead of it.
 ```
 
-And the second half:
+And the second half. A guess fills orders while others are really still ahead of them:
 
 ```
-  place in the queue    fills    filled before their turn    dollars, before fees and rebates
-  real                    811                      0%               -82.99
-  guess: pessimistic      812                      0%               -86.30
-  guess: uniform        1,127                     31%               -70.97
-  guess: optimistic     1,038                     41%               -39.91
+  place in the queue    fills    with others still ahead    dollars, before fees and rebates
+  real                    811                     0%               -82.99
+  guess: pessimistic      812                     0%               -86.30
+  guess: uniform        1,127                    31%               -70.97
+  guess: optimistic     1,038                    41%               -39.91
 ```
+
+Not every one of those fills came too early. When one large order takes everything at a price, the last in the queue is filled in the same moment as the first, and then the guess was only wrong about the order of things.
 
 The made-up day says nothing about real markets. In it most cancellations come from the back of the queue because it was built that way, after what was [measured on real days](https://github.com/tavelarocque/itchbook/blob/main/docs/src/m4_queue.md). It is there so that you can try things without downloading anything.
 
@@ -112,15 +114,17 @@ uniform       150,024 shares    -87.83 dollars  -0.059 cents a share
 |---|---|
 | `sim.bid`, `sim.ask`, `sim.bid_size`, `sim.ask_size`, `sim.trading` | the best prices, what is displayed there, and whether the stock trades |
 | `sim.depth("B", 5)`, `sim.size_at("B", price)` | deeper prices, `"B"` for bids and `"S"` for offers |
-| `sim.run(until, wake)` | go on, and stop early when something in `wake` changes: `PRICE`, `SIZE`, `ORDERS`, `TRADING`. Returns what did |
-| `sim.buy(price, shares)`, `sim.sell(price, shares)` | send an order. One that would trade on arrival is rejected, unless `take=True`: then it trades with what is displayed up to its price, and the rest is cancelled |
+| `sim.run(until, wake)` | go on, and stop early when something in `wake` changes: `PRICE`, `SIZE`, `ORDERS`, `TRADING`. Returns everything that changed on the way, so ask `sim.run(...) & ORDERS` whether it was one of yours |
+| `sim.buy(price, shares)`, `sim.sell(price, shares)` | send an order. One that would trade on arrival is rejected, unless `take=True`: then it trades with what is displayed up to its price, and the rest is cancelled. For a market order, take with a price some cents beyond the best, such as `sim.ask + 10 * TICK` |
 | `order.status` | `sent`, `resting`, `filled`, `cancelled`, `rejected` or `halted` |
-| `order.ahead`, `order.left`, `order.live`, `order.cancel()` | the shares before it (`None` until it has arrived), the shares it still wants, whether it can still trade |
+| `order.ahead`, `order.left`, `order.live`, `order.cancel()` | the shares before it (`None` if it has no place, as before it has arrived), the shares it still wants, whether it can still trade |
 | `sim.position`, `sim.cash`, `sim.worth()` | shares held, dollars without them, and dollars with them at the last mid price. Before fees and rebates |
-| `sim.fills()` | a numpy table: `ts`, `order`, `price`, `shares`, `ahead`, `side` (0 bought, 1 sold), `why` (a place in `itchbook.WHY`) |
-| `sim.orders()`, `day.quotes()`, `day.mid(ts)` | every order, every best bid and ask of the day, and the mid price at a time |
+| `sim.fills()` | a numpy table, and pandas takes it as it is: `ts`, `order` (its row in `sim.orders()`), `price`, `shares`, `ahead`, `side` (0 bought, 1 sold), `why` (a place in `itchbook.WHY`) |
+| `sim.orders()` | one row for each order. `help(sim.orders)` names the columns |
+| `day.quotes()` | every best bid and ask of the day: `ts`, `bid`, `ask`, `trading` |
+| `day.mid(ts)` | the mid price after everything that happened at a time. For the one before a fill ask `day.mid(ts - 1)` |
 
-Prices are whole numbers of 1/10,000 dollar, as in the feed: 200800 is $20.08, and one cent is `itchbook.TICK`. Times are nanoseconds after midnight in New York, and 10:00 is `36_000 * SEC`. The usual slips, such as a time in seconds, a price in dollars or half a cent, are refused with a sentence that says what is wrong.
+Prices are whole numbers of 1/10,000 dollar, as in the feed: 200800 is $20.08, and one cent is `itchbook.TICK`. Times are nanoseconds after midnight in New York, and 10:00 is `36_000 * SEC`. The usual slips, such as a time in seconds or since 1970, a price in dollars or half a cent, are refused with a sentence that says what is wrong.
 
 ## A real day
 
@@ -144,7 +148,7 @@ A real day starts at about 4:00 and ends at 20:00, and `sim.trading` is true for
 
 ## What it does not know
 
-- **The market does not notice you.** The day goes on as it did. If your order takes a trade, the order behind you still gets its own, and what you take is there again a moment later. For one order of 100 shares among thousands that is a small error. For a strategy that is always there it is not: the simple maker in the design document traded as much as 12% of all shares in its stocks, and in life those would have been missing for others.
+- **The market does not notice you.** The day goes on as it did. If your order takes a trade, the order behind you still gets its own, and what you take is there again a moment later. For one order of 100 shares among thousands that is a small error. For a strategy that is always there it is not: the simple maker in the design document traded as much as 12% of all shares of a stock, and 35% of one on one day. In life those would have been missing for others.
 - **One exchange.** The feed has NASDAQ's own orders, not those of other exchanges. Hidden orders show only when they trade.
 - **No auctions, fees, rebates or odd-lot rules**, and a halt cancels your orders.
 - **A fill is a rule.** You are filled when nobody is ahead of you and an order that stood behind you or at a worse price trades, and when a trade empties your whole price. `rule="strict"` leaves the second out. `rule="lock"` replaces it: you are filled when a new order from the other side reaches your price. The [design document](https://github.com/tavelarocque/itchbook/blob/main/docs/src/m12_simulator.md) explains them.

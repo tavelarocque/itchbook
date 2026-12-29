@@ -92,14 +92,14 @@ def show_order(day: Day) -> None:
 
 def show_day(day: Day) -> None:
     print("One strategy, 10:00 to 15:55: bid for 100 shares at the best price, then offer them at the best price.\n")
-    print("  place in the queue    fills    filled before their turn    dollars, before fees and rebates")
+    print("  place in the queue    fills    with others still ahead    dollars, before fees and rebates")
     for queue in ("exact", "pessimistic", "uniform", "optimistic"):
         sim = Sim(day, queue=queue)
         maker(sim)
         fills = sim.fills()
         early = (fills["shares"] * (fills["ahead"] > 0)).sum() / max(fills["shares"].sum(), 1)
         name = "real" if queue == "exact" else f"guess: {queue}"
-        print(f"  {name:20} {len(fills):6,} {early:23.0%} {sim.worth():20,.2f}")
+        print(f"  {name:20} {len(fills):6,} {early:22.0%} {sim.worth():20,.2f}")
 
 
 def main(argv: list[str] | None = None) -> int:

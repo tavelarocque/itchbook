@@ -45,11 +45,13 @@ def test_every_name_in_the_table_exists():
     order = sim.buy(sim.bid, 100)
     table = TEXT[TEXT.index("| | |") : TEXT.index("Prices are whole numbers")]
     names = re.findall(r"`(sim|order|day)\.(\w+)", table)
-    assert len(names) == 22
+    assert len(names) == 26
     for what, name in names:
         assert hasattr({"sim": sim, "order": order, "day": sim.day}[what], name), name
     row = next(line for line in table.splitlines() if "sim.fills()" in line)
     assert re.findall(r"`(\w+)`", row) == list(sim.fills().dtype.names)
+    row = next(line for line in table.splitlines() if "day.quotes()" in line)
+    assert re.findall(r"`(\w+)`", row) == list(sim.day.quotes().dtype.names)
     row = next(line for line in table.splitlines() if "order.status" in line)
     assert re.findall(r"`(\w+)`", row) == list(ib.STATUS)
     assert len(sim.depth("B", 5)) == 5 and sim.size_at("B", sim.bid) == sim.bid_size

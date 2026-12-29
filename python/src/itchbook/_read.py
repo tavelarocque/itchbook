@@ -58,8 +58,9 @@ def read(path, symbols, out=None, overwrite=False):
     there = [s for s in names if (out / f"{s}.ev").exists()]
     if there and not overwrite:
         raise FileExistsError(
-            f"{out / there[0]}.ev is there already, perhaps from another day. "
-            "Give each day its own folder, or say overwrite=True"
+            f"{out / there[0]}.ev is there already. If it is this day, open it with "
+            f"Day({str(out / there[0]) + '.ev'!r}). "
+            "If it is another one, give each day its own folder, or say overwrite=True"
         )
     new = not out.exists()
     out.mkdir(parents=True, exist_ok=True)
