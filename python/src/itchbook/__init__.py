@@ -1,5 +1,7 @@
 """A backtester that knows its real place in the queue, on NASDAQ TotalView-ITCH 5.0."""
 
+from ._read import read
+from ._sample import sample_day, sample_file
 from .m12.itchsim import (
     MODELS,
     ORDERS,
@@ -31,4 +33,7 @@ __all__ = [
     "Day",
     "Order",
     "Sim",
+    "read",
+    "sample_day",
+    "sample_file",
 ]
